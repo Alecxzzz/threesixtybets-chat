@@ -644,6 +644,18 @@ function DashboardSkeleton() {
   );
 }
 
+/** Texto del avance del trabajo de generacion (el servidor lo reporta). */
+function textoProgreso(p) {
+  const hecho = p?.hecho ?? 0;
+  const total = p?.total ?? 0;
+  if (!total) {
+    return "⏳ Recopilando partidos en el servidor… puede tardar varios minutos.";
+  }
+  const fase = p?.fase === "datos" ? "Recopilando datos (ESPN + cuotas)" : "Generando picks";
+  const generados = p?.generados ?? 0;
+  return `⏳ ${fase}: ${hecho}/${total} partidos | ${generados} picks generados`;
+}
+
 export default function Dashboard({ session, onIrACreditos }) {
   const [data, setData] = useState(null);
   const [vista, setVista] = useState("dia"); // "dia" | "acertados"
@@ -755,7 +767,11 @@ export default function Dashboard({ session, onIrACreditos }) {
       // El trabajo corre en segundo plano en el servidor y puede tardar
       // varios minutos: sin este aviso el boton bloqueado parece colgado.
       setAdminMsg({ tipo: "ok", texto: "⏳ Generando y analizando en el servidor… puede tardar varios minutos." });
-      const g = await generateDashboard(session, 120, true);
+      // El servidor reporta el avance (partidos hechos, picks generados): asi
+      // el panel se mueve en vez de quedarse minutos con el mismo texto.
+      const g = await generateDashboard(session, 120, true, (progreso) => {
+        setAdminMsg({ tipo: "ok", texto: textoProgreso(progreso) });
+      });
       const a = await analizarPendientes(session, { limite: 12 });
       const s = a?.resumen ?? {};
       // El modelo cuantitativo cubre FÚTBOL (Poisson de goles) y NBA (normal

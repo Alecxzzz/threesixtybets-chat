@@ -67,7 +67,7 @@ function authHeaders(session) {
 const TRABAJO_POLL_MS = 3000;
 const TRABAJO_MAX_MS = 30 * 60 * 1000;
 
-async function esperarTrabajo(session, inicio, base = API_URL) {
+async function esperarTrabajo(session, inicio, base = API_URL, onProgreso = null) {
   // Backend antiguo (sin trabajos): la respuesta ya trae el resultado.
   if (!inicio?.trabajo) return inicio;
 
@@ -78,6 +78,15 @@ async function esperarTrabajo(session, inicio, base = API_URL) {
       headers: authHeaders(session),
     });
     const t = await readJson(res);
+    // Avance del trabajo (fase, partidos hechos, picks generados): sin esto
+    // el panel se queda minutos con el mismo texto y parece colgado.
+    if (onProgreso && t?.progreso) {
+      try {
+        onProgreso(t.progreso);
+      } catch {
+        // el aviso es informativo: nunca rompe la espera
+      }
+    }
     if (t?.estado === "ok") return t.resultado ?? {};
     if (t?.estado === "error") {
       throw new Error(t.error || "El trabajo fallo en el servidor.");
@@ -861,7 +870,12 @@ export async function revisarDashboard(session, corregir = false) {
  * liga: prioriza las ligas de mejor ROI). forzar=true regenera aunque
  * ya existan picks vigentes.
  */
-export async function generateDashboard(session, maxPartidos = 8, forzar = false) {
+export async function generateDashboard(
+  session,
+  maxPartidos = 8,
+  forzar = false,
+  onProgreso = null
+) {
   const params = new URLSearchParams({
     max_partidos: String(maxPartidos),
     forzar: String(!!forzar),
@@ -871,7 +885,7 @@ export async function generateDashboard(session, maxPartidos = 8, forzar = false
     headers: authHeaders(session),
   });
   const inicio = await readJson(res);
-  return esperarTrabajo(session, inicio, API_URL);
+  return esperarTrabajo(session, inicio, API_URL, onProgreso);
 }
 
 /**
