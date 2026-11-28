@@ -35,26 +35,8 @@ function restar(iso) {
 const STREAM_FIJO = "https://barinaslive1.boldmss.com/ESPN_2/ESPN_2.isml/ESPN_2.m3u8";
 const FALLBACK_STREAM = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_FIJO)}`;
 
-// FINAL COPA LIBERTADORES 2026: Palmeiras vs Estudiantes, sabado 28 de
-// noviembre, Estadio Centenario (Montevideo), 17:00 UTC-3.
-const LIBERTADORES = {
-  titulo: "🏆 FINAL COPA LIBERTADORES",
-  subtitulo: "Palmeiras vs Estudiantes · Estadio Centenario, Montevideo",
-  opciones: [
-    {
-      label: "BEIN SPORTS USA",
-      // Host con CORS abierto: se pide directo, sin pasar por /hls-proxy.
-      url: "https://bigboss.bemtv.cn/STREAM/1716/playlist.m3u8",
-    },
-    {
-      label: "PLUTO TV",
-      // Pluto manda CORS solo para pluto.tv: va por el proxy del backend.
-      url: `${API_URL}/hls-proxy?url=${encodeURIComponent(
-        'https://ipv4.pluto.tv/api/tn/video/playout/v2/stitch/hls/channel/5dcde07af1c85b0009b18651/3321280/playlist.m3u8?sid=115baaf3-a4dd-4d0f-a59c-1e83b610ace1&deviceId=2883e6e6-a46f-463d-8ff2-14089e3e7e8d&appName=web&deviceMake=Chrome'
-      )}`,
-    },
-  ],
-};
+// Stream del partido destacado (embed de gooz).
+const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 
 // DASH: se carga desde el CDN SOLO si el partido trae una opcion .mpd
 // (dash.js pesa ~300 KB y el 90% de las señales son HLS). El paquete npm
@@ -141,15 +123,18 @@ export default function ESPNGratis() {
 
   return (
     <div style={DARK}>
-      <div style={{ maxWidth: 900, margin: "0 auto" }}>
-        {/* STREAM DE LA FINAL DE LA LIBERTADORES */}
-        <StreamSimple
-          titulo={LIBERTADORES.titulo}
-          subtitulo={LIBERTADORES.subtitulo}
-          opciones={LIBERTADORES.opciones}
-        />
+            <div style={{ maxWidth: 900, margin: "0 auto" }}>
+        <header style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+          <img src="/logo.png" alt="" width={34} height={34} style={{ borderRadius: 8 }} />
+          <div>
+            <div style={{ fontWeight: 800, fontSize: 15 }}>📺 Partido en vivo</div>
+            <div style={{ fontSize: 12, color: "#8b95a1" }}>
+              Transmisión en vivo del partido destacado
+            </div>
+          </div>
+        </header>
 
-        {/* MARCADOR + ESTADISTICAS DE LA FINAL (el backend elige el partido) */}
+        {/* MARCADOR DEL PARTIDO (el backend elige el partido) */}
         {match?.teams?.length ? (
           <>
             <div style={{
@@ -176,6 +161,18 @@ export default function ESPNGratis() {
               </div>
             </div>
 
+            {/* STREAM DEL PARTIDO */}
+            <div style={{ marginBottom: 14, borderRadius: 14, overflow: "hidden", border: "1px solid #22303c", background: "#000" }}>
+              <iframe
+                title="Stream del partido"
+                src={STREAM_EMBED}
+                style={{ width: "100%", aspectRatio: "16/9", display: "block", border: 0, background: "#000" }}
+                allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="origin"
+              />
+            </div>
+
             {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
             {esFutbol && match.event_id ? (
               <>
@@ -198,16 +195,6 @@ export default function ESPNGratis() {
             ) : null}
           </>
         ) : null}
-
-        <header style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-          <img src="/logo.png" alt="" width={34} height={34} style={{ borderRadius: 8 }} />
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 15 }}>📺 Partido en vivo</div>
-            <div style={{ fontSize: 12, color: "#8b95a1" }}>
-              Transmisión en vivo del partido destacado
-            </div>
-          </div>
-        </header>
 
         {cargando ? (
           <p style={{ color: "#8b95a1" }}>Cargando el partido...</p>
