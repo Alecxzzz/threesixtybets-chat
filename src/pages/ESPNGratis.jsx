@@ -123,7 +123,7 @@ export default function ESPNGratis() {
 
   return (
     <div style={DARK}>
-            <div style={{ maxWidth: 900, margin: "0 auto" }}>
+      <div style={{ maxWidth: 900, margin: "0 auto" }}>
         <header style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
           <img src="/logo.png" alt="" width={34} height={34} style={{ borderRadius: 8 }} />
           <div>
@@ -171,6 +171,11 @@ export default function ESPNGratis() {
                 allowFullScreen
                 referrerPolicy="origin"
               />
+            </div>
+            <div style={{ textAlign: "center", marginBottom: 14 }}>
+              <a href={STREAM_EMBED} target="_blank" rel="noreferrer" style={{ color: "#4ade80", fontSize: 12, fontWeight: 700 }}>
+                Abrir la señal en otra pestaña
+              </a>
             </div>
 
             {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
