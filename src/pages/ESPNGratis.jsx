@@ -80,24 +80,6 @@ function cargarDashJs() {
 export default function ESPNGratis() {
   const [match, setMatch] = useState(null);
   const [cargando, setCargando] = useState(true);
-  const [playerState, setPlayerState] = useState("cargando"); // cargando|listo|antes|fuera|error
-  const [restanteMs, setRestanteMs] = useState(0);
-  const videoRef = useRef(null);
-  const hlsRef = useRef(null);
-  const dashRef = useRef(null);
-  const reintentosRef = useRef(0);
-  const opcionesRef = useRef([]);
-  const cambiarOpcionRef = useRef(null);
-  const [opcionActiva, setOpcionActiva] = useState(0);
-  const [embedUrl, setEmbedUrl] = useState("");
-  const muVideoRef = useRef(null);
-  const muHlsRef = useRef(null);
-  const [muOpcion, setMuOpcion] = useState(0);
-  const MU_OPCIONES = [
-    { label: "Opción 1", url: `${API_URL}/hls-proxy?url=${encodeURIComponent("https://wapa-updater.onrender.com/WAPA-TV-4-1.m3u8")}` },
-    { label: "Opción 2", url: `${API_URL}/hls-proxy?url=${encodeURIComponent("http://190.11.225.124:5000/live/telemundo_hd/playlist.m3u8")}` },
-    { label: "Opción 3", url: `${API_URL}/hls-proxy?url=${encodeURIComponent("http://168.228.44.241:9997/play/a07g/index.m3u8")}` },
-  ];
 
   // El CSS global de la app pone body { overflow: hidden } (layout del chat):
   // en esta pagina independiente lo reactivamos para que se pueda scrollear.
@@ -110,242 +92,35 @@ export default function ESPNGratis() {
     };
   }, []);
 
-  // Stream de Miss Universo: reproductor con Opcion 1/2/3.
-  useEffect(() => {
-    const video = muVideoRef.current;
-    if (!video) return;
-    const url = MU_OPCIONES[muOpcion]?.url;
-    if (!url) return;
-    if (muHlsRef.current) {
-      muHlsRef.current.destroy();
-      muHlsRef.current = null;
-    }
-    if (Hls.isSupported()) {
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
-      muHlsRef.current = hls;
-      hls.loadSource(url);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        video.play().catch(() => {});
-      });
-      hls.on(Hls.Events.ERROR, (_e, data) => {
-        if (!data?.fatal) return;
-        // Si falla, probar la siguiente opcion
-        setMuOpcion((prev) => (prev + 1) % MU_OPCIONES.length);
-      });
-    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = url;
-      video.play().catch(() => {});
-    }
-    return () => {
-      if (muHlsRef.current) {
-        muHlsRef.current.destroy();
-        muHlsRef.current = null;
-      }
-    };
-  }, [muOpcion]);
-
-  // Esta pagina ahora solo muestra el stream de Miss Universo.
-  useEffect(() => { setCargando(false); }, []);
-
-  // Reproductor: pide al backend hasta 3 senales validadas (Opcion 1/2/3).
-  // Auto-reintento: si la senal muere, prueba la siguiente opcion sola.
+  // Marcador y estadisticas de la final: el partido lo decide el backend desde
+  // su programacion (FREE_ESPN_EVENTOS); la pagina solo pinta.
   useEffect(() => {
     let alive = true;
-    async function cargarOpciones() {
+    async function cargarPartido() {
       try {
-        const r = await fetch(`${API_URL}/tv-live/stream`);
-        if (!alive) return null;
-        if (r.status === 403) {
-          setPlayerState((match?.apertura && new Date(match.apertura) > new Date()) ? "antes" : "fuera");
-          return null;
-        }
-        if (!r.ok) return null;
+        const r = await fetch(`${API_URL}/tv-live/match`);
+        if (!r.ok) return;
         const d = await r.json();
-        return d?.opciones || (d?.url ? [{ label: "Opción 1", url: d.url }] : null);
+        if (alive && d?.teams?.length) setMatch(d);
       } catch {
-        return null;
+        /* backend/ESPN caidos: se queda con lo ultimo que hubiera */
       }
     }
-    // --- Utilidades del reproductor -------------------------------------
-    function soltarDash() {
-      if (dashRef.current) {
-        try {
-          dashRef.current.reset();
-        } catch {
-          /* el player ya estaba muerto */
-        }
-        dashRef.current = null;
-      }
-    }
-
-    /** Pasa a la siguiente opcion cuando una señal muere. */
-    function siguienteOpcion(urlActual) {
-      const idx = opcionesRef.current.findIndex((o) => o.url === urlActual);
-      const siguiente = opcionesRef.current[(idx + 1) % Math.max(1, opcionesRef.current.length)];
-      if (reintentosRef.current < 6 && siguiente) {
-        reintentosRef.current += 1;
-        setTimeout(() => { if (alive) iniciar(siguiente.url); }, 2500);
-      } else {
-        setPlayerState("error");
-      }
-    }
-
-    /** DASH (.mpd): hls.js no lo reproduce. Con llave ClearKey el navegador
-     *  descifra solo (CDM org.w3.clearkey), sin servidor de licencias. */
-    async function iniciarDash(opcion, video) {
-      let dashjs;
-      try {
-        dashjs = await cargarDashJs();
-      } catch {
-        if (alive) setPlayerState("error");
-        return;
-      }
-      if (!alive || !video) return;
-      soltarDash();
-      const player = dashjs.MediaPlayer().create();
-      dashRef.current = player;
-      const drm = opcion.drm;
-      if (drm?.type === "clearkey" && drm.kid && drm.key) {
-        player.setProtectionData({
-          "org.w3.clearkey": {
-            clearkeys: { [String(drm.kid).toLowerCase()]: String(drm.key).toLowerCase() },
-          },
-        });
-      }
-      player.on("error", () => {
-        if (dashRef.current !== player) return;
-        setPlayerState("cargando");
-        siguienteOpcion(opcion.url);
-      });
-      player.initialize(video, opcion.url, true);
-      reintentosRef.current = 0;
-      setPlayerState("listo");
-    }
-
-    async function iniciar(urlPropia) {
-      setPlayerState("cargando");
-      const video = videoRef.current;
-      if (!video) return;
-      try {
-        let url = urlPropia;
-        if (!url) {
-          if (opcionesRef.current.length) {
-            url = opcionesRef.current[0].url;
-          } else {
-            const ops = await cargarOpciones();
-            if (!alive) return;
-            if (ops) opcionesRef.current = ops;
-            url = opcionesRef.current[0]?.url || FALLBACK_STREAM;
-          }
-        }
-        if (!alive) return;
-
-        // Señal tipo embed (pagina HTML con su propio player): va en iframe.
-        const opcion = opcionesRef.current.find((o) => o.url === url);
-        if (opcion?.embed) {
-          if (hlsRef.current) {
-            hlsRef.current.destroy();
-            hlsRef.current = null;
-          }
-          soltarDash();
-          if (video) {
-            try {
-              video.pause();
-              video.removeAttribute("src");
-              video.load();
-            } catch {
-              /* el video puede no haber cargado nada */
-            }
-          }
-          setEmbedUrl(url);
-          setPlayerState("listo");
-          return;
-        }
-        setEmbedUrl("");
-
-        if (!alive || !video) return;
-
-        // DASH (.mpd): hls.js no lo abre -> dash.js (+ ClearKey si trae llave).
-        if (opcion?.dash) {
-          await iniciarDash(opcion, video);
-          return;
-        }
-
-        if (hlsRef.current) {
-          hlsRef.current.destroy();
-          hlsRef.current = null;
-        }
-        soltarDash();
-        if (Hls.isSupported()) {
-          const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
-          hlsRef.current = hls;
-          hls.loadSource(url);
-          hls.attachMedia(video);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            reintentosRef.current = 0; // senal viva: reiniciar el contador
-            video.play().catch(() => { /* autoplay bloqueado: el usuario da play */ });
-          });
-          hls.on(Hls.Events.ERROR, (_e, data) => {
-            if (!data?.fatal) return;
-            // Senal congelada/muerta: cambiar SOLO a la siguiente opcion
-            // (el backend entrega opciones validadas en vivo).
-            siguienteOpcion(url);
-          });
-        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-          video.src = url;
-          video.play().catch(() => {});
-        } else {
-          setPlayerState("error");
-          return;
-        }
-        setPlayerState("listo");
-      } catch {
-        if (alive) setPlayerState("error");
-      }
-    }
-    function cambiarOpcion(idx) {
-      const op = opcionesRef.current[idx];
-      if (!op) return;
-      reintentosRef.current = 0;
-      setOpcionActiva(idx);
-      iniciar(op.url);
-    }
-    cambiarOpcionRef.current = cambiarOpcion;
-    window.__cambiarSenal = cambiarOpcion;
-
-    if (!match) return; // esperando datos del backend
-    if (!match.teams) {
-      // Partido no encontrado en ESPN: reproducir igual con el stream fijo
-      iniciar(FALLBACK_STREAM);
-      return;
-    }
-    if (match.disponible) iniciar();
-    else setPlayerState(match?.apertura ? "antes" : "fuera");
+    cargarPartido();
+    const id = setInterval(cargarPartido, 30000);
     return () => {
       alive = false;
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
-      if (dashRef.current) {
-        try {
-          dashRef.current.reset();
-        } catch {
-          /* ya estaba destruido */
-        }
-        dashRef.current = null;
-      }
+      clearInterval(id);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [match?.disponible, !!match?.teams]);
+  }, []);
+
+  useEffect(() => { setCargando(false); }, []);
 
   const home = match?.teams?.[0] || {};
   const away = match?.teams?.[1] || {};
   const enVivo = match?.estado === "in";
   // Cuartos y boxscore SOLO con el partido ya iniciado (antes no existen).
   const iniciado = match?.estado === "in" || match?.estado === "post";
-  const minutosRestantes = Math.ceil(restanteMs / 60000);
   // Futbol: alineaciones y estadisticas/tracker de FotMob. La pagina es
   // publica, asi que se piden a /tv-live/* (sin sesion).
   const esFutbol = (match?.sport || "soccer") === "soccer";
@@ -374,64 +149,55 @@ export default function ESPNGratis() {
           opciones={LIBERTADORES.opciones}
         />
 
-        {/* STREAM DE MISS UNIVERSO (WAPA TV) */}
-        <div style={{ marginBottom: 18, textAlign: "center" }}>
-          <img src="/miss-universe-logo.svg" alt="Miss Universe" style={{ height: 32, marginBottom: 6, maxWidth: "80%" }} />
-          <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: "1px solid #22303c", background: "#000" }}>
-            <video
-              ref={muVideoRef}
-              controls
-              playsInline
-              style={{ width: "100%", aspectRatio: "16/9", display: "block", background: "#000" }}
-            />
-          </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
-            {MU_OPCIONES.map((o, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setMuOpcion(i)}
-                style={{
-                  padding: "9px 16px", borderRadius: 9, fontWeight: 800, fontSize: 13, cursor: "pointer",
-                  border: i === muOpcion ? "1px solid #4ade80" : "1px solid #3a4450",
-                  background: i === muOpcion ? "rgba(74,222,128,0.15)" : "transparent",
-                  color: i === muOpcion ? "#4ade80" : "#8b95a1",
-                }}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* MARCADOR + ESTADISTICAS DE LA FINAL (el backend elige el partido) */}
+        {match?.teams?.length ? (
+          <>
+            <div style={{
+              display: "flex", alignItems: "center", justifyContent: "space-between",
+              gap: 10, background: "#111820", border: "1px solid #22303c",
+              borderRadius: 14, padding: "14px 16px", marginBottom: 14,
+            }}>
+              <div style={{ flex: 1, textAlign: "center" }}>
+                <img src={home.logo} alt="" width={44} height={44} style={{ display: "block", margin: "0 auto 6px" }} />
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{home.name}</div>
+              </div>
+              <div style={{ textAlign: "center" }}>
+                <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
+                  {home.score ?? "-"} : {away.score ?? "-"}
+                </div>
+                <div style={{ fontSize: 12, color: enVivo ? "#4ade80" : "#8b95a1", fontWeight: 700 }}>
+                  {enVivo ? `● EN VIVO ${match.reloj || ""}` : match.status || match.estado}
+                </div>
+                <div style={{ fontSize: 11, color: "#5c6670" }}>{match.liga}</div>
+              </div>
+              <div style={{ flex: 1, textAlign: "center" }}>
+                <img src={away.logo} alt="" width={44} height={44} style={{ display: "block", margin: "0 auto 6px" }} />
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{away.name}</div>
+              </div>
+            </div>
 
-        {/* PREDICCION POLYMARKET: Miss Universo 2026 */}
-        <div style={{ marginBottom: 18, textAlign: "center" }}>
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebPage",
-            "name": "¿Ganará Nicaragua Miss Universo 2026?",
-            "description": "Prediction market: Sí 20% · No 80% on Polymarket.",
-            "url": "https://polymarket.com/event/miss-universe-2026-winner",
-            "publisher": { "@type": "Organization", "name": "Polymarket", "url": "https://polymarket.com" }
-          }) }} />
-          <figure className="polymarket-embed" aria-label="Polymarket prediction market: ¿Ganará Nicaragua Miss Universo 2026?" style={{ position: "relative", display: "inline-block", margin: 0 }}>
-            <iframe
-              title="¿Ganará Nicaragua Miss Universo 2026? — Polymarket Prediction Market"
-              src="https://embed.polymarket.com/market?market=will-nicaragua-win-miss-universe-2026&theme=dark&liveactivity=true&border=true&height=300"
-              width="400"
-              height="300"
-              frameBorder="0"
-              allowTransparency="true"
-              style={{ maxWidth: "100%" }}
-            />
-            <a href="https://polymarket.com/event/miss-universe-2026-winner" aria-label="View on Polymarket" target="_blank" rel="noopener" style={{ position: "absolute", top: 16, right: 20, width: 120, height: 24, zIndex: 10 }} />
-            <figcaption style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0,0,0,0)", whiteSpace: "nowrap", border: 0 }}>
-              <strong>¿Ganará Nicaragua Miss Universo 2026?</strong><br />
-              Sí 20% · No 80%<br />
-              <a href="https://polymarket.com/event/miss-universe-2026-winner">View full market &amp; trade on Polymarket</a>
-            </figcaption>
-          </figure>
-        </div>
+            {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
+            {esFutbol && match.event_id ? (
+              <>
+                <h3 style={{ margin: "4px 0 8px", fontSize: 15 }}>👥 Alineaciones</h3>
+                <Alineacion
+                  sport="soccer"
+                  eventId={match.event_id}
+                  league={match.league_code || null}
+                  publico
+                />
+
+                <h3 style={{ margin: "16px 0 8px", fontSize: 15 }}>📊 Estadisticas del partido</h3>
+                <EstadisticasPartido
+                  eventId={match.event_id}
+                  league={match.league_code || null}
+                  respaldo={respaldoStats}
+                  publico
+                />
+              </>
+            ) : null}
+          </>
+        ) : null}
 
         <header style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
           <img src="/logo.png" alt="" width={34} height={34} style={{ borderRadius: 8 }} />
