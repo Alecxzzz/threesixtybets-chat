@@ -35,6 +35,27 @@ function restar(iso) {
 const STREAM_FIJO = "https://barinaslive1.boldmss.com/ESPN_2/ESPN_2.isml/ESPN_2.m3u8";
 const FALLBACK_STREAM = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_FIJO)}`;
 
+// FINAL COPA LIBERTADORES 2026: Palmeiras vs Estudiantes, sabado 28 de
+// noviembre, Estadio Centenario (Montevideo), 17:00 UTC-3.
+const LIBERTADORES = {
+  titulo: "🏆 FINAL COPA LIBERTADORES",
+  subtitulo: "Palmeiras vs Estudiantes · Estadio Centenario, Montevideo",
+  opciones: [
+    {
+      label: "BEIN SPORTS USA",
+      // Host con CORS abierto: se pide directo, sin pasar por /hls-proxy.
+      url: "https://bigboss.bemtv.cn/STREAM/1716/playlist.m3u8",
+    },
+    {
+      label: "PLUTO TV",
+      // Pluto manda CORS solo para pluto.tv: va por el proxy del backend.
+      url: `${API_URL}/hls-proxy?url=${encodeURIComponent(
+        'https://ipv4.pluto.tv/api/tn/video/playout/v2/stitch/hls/channel/5dcde07af1c85b0009b18651/3321280/playlist.m3u8?sid=115baaf3-a4dd-4d0f-a59c-1e83b610ace1&deviceId=2883e6e6-a46f-463d-8ff2-14089e3e7e8d&appName=web&deviceMake=Chrome'
+      )}`,
+    },
+  ],
+};
+
 // DASH: se carga desde el CDN SOLO si el partido trae una opcion .mpd
 // (dash.js pesa ~300 KB y el 90% de las señales son HLS). El paquete npm
 // dash.js@4 trae el campo "exports" mal formado y rompe el build de Vite.
@@ -346,6 +367,13 @@ export default function ESPNGratis() {
   return (
     <div style={DARK}>
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
+        {/* STREAM DE LA FINAL DE LA LIBERTADORES */}
+        <StreamSimple
+          titulo={LIBERTADORES.titulo}
+          subtitulo={LIBERTADORES.subtitulo}
+          opciones={LIBERTADORES.opciones}
+        />
+
         {/* STREAM DE MISS UNIVERSO (WAPA TV) */}
         <div style={{ marginBottom: 18, textAlign: "center" }}>
           <img src="/miss-universe-logo.svg" alt="Miss Universe" style={{ height: 32, marginBottom: 6, maxWidth: "80%" }} />
@@ -460,6 +488,103 @@ export default function ESPNGratis() {
           <a href="mailto:3sixtybets@gmail.com" style={{ color: "#4ade80", fontWeight: 700 }}>Soporte</a>
           <span style={{ color: "#5c6670" }}>Solo mayores de 18 años</span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Reproductor HLS sencillo con selector de señales y salto automatico a la
+ *  siguiente opcion si la actual muere (mismo criterio que el reproductor
+ *  principal de la pagina). */
+function StreamSimple({ titulo, subtitulo, opciones = [] }) {
+  const videoRef = useRef(null);
+  const hlsRef = useRef(null);
+  const [idx, setIdx] = useState(0);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const op = opciones[idx];
+    if (!video || !op) return undefined;
+    setError(false);
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+    const siguiente = () => {
+      if (opciones.length > 1) setIdx((prev) => (prev + 1) % opciones.length);
+      else setError(true);
+    };
+    if (Hls.isSupported()) {
+      const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      hlsRef.current = hls;
+      hls.loadSource(op.url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(() => { /* autoplay bloqueado: el usuario da play */ });
+      });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data?.fatal) siguiente();
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = op.url;
+      video.play().catch(() => {});
+    } else {
+      setError(true);
+    }
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, opciones]);
+
+  return (
+    <div style={{ marginBottom: 18, textAlign: "center" }}>
+      <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 2 }}>{titulo}</div>
+      <div style={{ fontSize: 12, color: "#8b95a1", marginBottom: 8 }}>{subtitulo}</div>
+      <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: "1px solid #22303c", background: "#000" }}>
+        <video
+          ref={videoRef}
+          controls
+          playsInline
+          style={{ width: "100%", aspectRatio: "16/9", display: "block", background: "#000" }}
+        />
+        {error && (
+          <div style={{
+            position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", gap: 8, padding: 16,
+            background: "rgba(0,0,0,0.75)",
+          }}>
+            <p style={{ margin: 0 }}>No se pudo conectar con la señal.</p>
+            <button
+              type="button"
+              onClick={() => { setError(false); setIdx((prev) => (prev + 1) % Math.max(1, opciones.length)); }}
+              style={{ padding: "10px 18px", border: "1px solid #4ade80", borderRadius: 10, background: "rgba(74,222,128,0.12)", color: "#4ade80", fontWeight: 800, cursor: "pointer" }}
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+      </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
+        {opciones.map((o, i) => (
+          <button
+            key={o.label || i}
+            type="button"
+            onClick={() => setIdx(i)}
+            style={{
+              padding: "9px 16px", borderRadius: 9, fontWeight: 800, fontSize: 13, cursor: "pointer",
+              border: i === idx ? "1px solid #4ade80" : "1px solid #3a4450",
+              background: i === idx ? "rgba(74,222,128,0.15)" : "transparent",
+              color: i === idx ? "#4ade80" : "#8b95a1",
+            }}
+          >
+            {o.label || `Opción ${i + 1}`}
+          </button>
+        ))}
       </div>
     </div>
   );
