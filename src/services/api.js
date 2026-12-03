@@ -144,7 +144,9 @@ export async function signIn({ username, password }) {
 // devuelve al frontend con ?google_token=<token> o ?google_error=<motivo>.
 
 export function getGoogleAuthUrl() {
-  return `${API_URL}/auth/google`;
+  // El backend manda a Google desde /auth/google/login y vuelve a
+  // /auth/google/callback (rutas que ya existen en el backend).
+  return `${API_URL}/auth/google/login`;
 }
 
 /** Canjea el token que llega en la URL por la sesion real (/auth/me). */
