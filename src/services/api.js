@@ -145,8 +145,11 @@ export async function signIn({ username, password }) {
 
 export function getGoogleAuthUrl() {
   // El backend manda a Google desde /auth/google/login y vuelve a
-  // /auth/google/callback (rutas que ya existen en el backend).
-  return `${API_URL}/auth/google/login`;
+  // /auth/google/callback. Se le pasa ?volver= con el origen actual: sin
+  // esto volvia a un despliegue viejo de Vercel (404 DEPLOYMENT_NOT_FOUND)
+  // y se perdia el token. El backend lo valida contra la lista blanca.
+  const volver = encodeURIComponent(window.location.origin);
+  return `${API_URL}/auth/google/login?volver=${volver}`;
 }
 
 /** Canjea el token que llega en la URL por la sesion real (/auth/me). */
