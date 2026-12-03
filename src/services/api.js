@@ -139,6 +139,37 @@ export async function signIn({ username, password }) {
   return readJson(res, { authRequired: false });
 }
 
+/* ---- Continuar con Google ---- */
+// El boton navega al backend, que redirige a Google. Al volver, el backend
+// devuelve al frontend con ?google_token=<token> o ?google_error=<motivo>.
+
+export function getGoogleAuthUrl() {
+  return `${API_URL}/auth/google`;
+}
+
+/** Canjea el token que llega en la URL por la sesion real (/auth/me). */
+export async function completeGoogleLogin(token) {
+  const res = await fetch(`${API_URL}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const user = await readJson(res, { authRequired: false });
+  const session = { access_token: token, user };
+  saveSession(session);
+  return session;
+}
+
+/** Quita google_token/google_error de la URL para que no se reusen. */
+export function clearGoogleParams() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("google_token");
+  url.searchParams.delete("google_error");
+  window.history.replaceState(
+    {},
+    "",
+    url.pathname + (url.search || "") + url.hash
+  );
+}
+
 export async function signOut(session) {
   if (!session?.access_token) return;
 
