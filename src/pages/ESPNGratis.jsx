@@ -161,22 +161,9 @@ export default function ESPNGratis() {
               </div>
             </div>
 
-            {/* STREAM DEL PARTIDO */}
-            <div style={{ marginBottom: 14, borderRadius: 14, overflow: "hidden", border: "1px solid #22303c", background: "#000" }}>
-              <iframe
-                title="Stream del partido"
-                src={STREAM_EMBED}
-                style={{ width: "100%", aspectRatio: "16/9", display: "block", border: 0, background: "#000" }}
-                allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                allowFullScreen
-                referrerPolicy="origin"
-              />
-            </div>
-            <div style={{ textAlign: "center", marginBottom: 14 }}>
-              <a href={STREAM_EMBED} target="_blank" rel="noreferrer" style={{ color: "#4ade80", fontSize: 12, fontWeight: 700 }}>
-                Abrir la señal en otra pestaña
-              </a>
-            </div>
+            {/* STREAM DEL PARTIDO: las señales las decide el backend según el
+                evento programado (HLS, DASH+ClearKey o página embed). */}
+            <SenalGratis />
 
             {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
             {esFutbol && match.event_id ? (
@@ -247,6 +234,173 @@ export default function ESPNGratis() {
           <span style={{ color: "#5c6670" }}>Solo mayores de 18 años</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Reproductor de la señal del partido destacado.
+ *
+ *  El backend (/tv-live/stream) decide qué señales tocan según el evento
+ *  programado y las entrega ya listas: una página embed (iframe), un HLS (que
+ *  llega pasado por /hls-proxy con su Referer) o un DASH CENC con llave
+ *  ClearKey, que dash.js descifra con el CDM del propio navegador.
+ *  Si no hay evento programado se queda la señal de respaldo de siempre.
+ */
+function SenalGratis() {
+  const videoRef = useRef(null);
+  const hlsRef = useRef(null);
+  const dashRef = useRef(null);
+  const [opciones, setOpciones] = useState([{ label: "SEÑAL DE RESPALDO", url: STREAM_EMBED, embed: true }]);
+  const [idx, setIdx] = useState(0);
+  const [estado, setEstado] = useState("cargando"); // cargando | listo | error
+  const [aviso, setAviso] = useState("");
+  const [intento, setIntento] = useState(0);
+
+  useEffect(() => {
+    let vivo = true;
+    setEstado("cargando");
+    setAviso("");
+    (async () => {
+      try {
+        const r = await fetch(`${API_URL}/tv-live/stream`);
+        const d = await r.json().catch(() => ({}));
+        if (!vivo) return;
+        if (!r.ok) {
+          setEstado("error");
+          setAviso(typeof d?.detail === "string" ? d.detail : "La señal no está disponible todavía.");
+          return;
+        }
+        const lista = (d?.opciones || []).filter((o) => o?.url);
+        setOpciones(lista.length ? lista : [{ label: "SEÑAL DE RESPALDO", url: STREAM_EMBED, embed: true }]);
+        setIdx(0);
+        setEstado("listo");
+      } catch {
+        if (!vivo) return;
+        setEstado("error");
+        setAviso("No se pudo conectar con la señal.");
+      }
+    })();
+    return () => { vivo = false; };
+  }, [intento]);
+
+  const op = opciones[idx];
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+    if (dashRef.current) { try { dashRef.current.reset(); } catch { /* ya liberado */ } dashRef.current = null; }
+    if (!video || !op || op.embed) return undefined;
+
+    let vivo = true;
+    if (op.dash) {
+      // dash.js se baja del CDN solo cuando la señal es DASH (pesa ~300 KB).
+      cargarDashJs()
+        .then((dashjs) => {
+          if (!vivo) return;
+          const player = dashjs.MediaPlayer().create();
+          dashRef.current = player;
+          const llave = op.drm;
+          if (llave?.type === "clearkey" && llave.kid && llave.key) {
+            player.setProtectionData({
+              "org.w3.clearkey": { clearkeys: { [llave.kid]: llave.key } },
+            });
+          }
+          player.initialize(video, op.url, false);
+        })
+        .catch(() => { if (vivo) setAviso("No se pudo cargar el reproductor DASH."); });
+    } else if (Hls.isSupported()) {
+      const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      hlsRef.current = hls;
+      hls.loadSource(op.url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data?.fatal) setAviso("Esta señal falló. Prueba otra opción.");
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = op.url;
+    } else {
+      setAviso("Tu navegador no puede reproducir esta señal.");
+    }
+
+    return () => {
+      vivo = false;
+      if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+      if (dashRef.current) { try { dashRef.current.reset(); } catch { /* ya liberado */ } dashRef.current = null; }
+    };
+  }, [op]);
+
+  function cambiar(i) {
+    setAviso("");
+    setIdx(i);
+  }
+
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: "1px solid #22303c", background: "#000" }}>
+        <video
+          ref={videoRef}
+          controls
+          playsInline
+          style={{ width: "100%", aspectRatio: "16/9", display: op?.embed ? "none" : "block", background: "#000" }}
+        />
+        {op?.embed ? (
+          <iframe
+            title="Stream del partido"
+            src={op.url}
+            style={{ width: "100%", aspectRatio: "16/9", display: "block", border: 0, background: "#000" }}
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="origin"
+          />
+        ) : null}
+        {estado !== "listo" ? (
+          <div style={{
+            position: "absolute", inset: 0, zIndex: 1, display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", gap: 8, padding: 16, textAlign: "center",
+            background: "rgba(0,0,0,0.8)",
+          }}>
+            {estado === "cargando" ? (
+              <p style={{ margin: 0 }}>Conectando con la señal...</p>
+            ) : (
+              <>
+                <div style={{ fontSize: 34 }}>📡</div>
+                <p style={{ margin: 0, maxWidth: 400 }}>{aviso}</p>
+                <button
+                  type="button"
+                  onClick={() => setIntento((n) => n + 1)}
+                  style={{ padding: "10px 18px", borderRadius: 10, border: "1px solid #4ade80", background: "rgba(74,222,128,0.12)", color: "#4ade80", fontWeight: 800, cursor: "pointer" }}
+                >
+                  Reintentar
+                </button>
+              </>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      {estado === "listo" && aviso ? (
+        <p style={{ margin: "8px 0 0", fontSize: 12, color: "#facc15", textAlign: "center" }}>{aviso}</p>
+      ) : null}
+
+      {opciones.length > 1 ? (
+        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
+          {opciones.map((o, i) => (
+            <button
+              key={o.url || i}
+              type="button"
+              onClick={() => cambiar(i)}
+              style={{
+                padding: "8px 14px", borderRadius: 9, fontWeight: 800, fontSize: 12.5, cursor: "pointer",
+                border: i === idx ? "1px solid #4ade80" : "1px solid #3a4450",
+                background: i === idx ? "rgba(74,222,128,0.15)" : "transparent",
+                color: i === idx ? "#4ade80" : "#8b95a1",
+              }}
+            >
+              {o.label || `Opción ${i + 1}`}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
