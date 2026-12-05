@@ -145,6 +145,9 @@ export default function ESPNGratis() {
               <div style={{ flex: 1, textAlign: "center" }}>
                 <img src={home.logo} alt="" width={44} height={44} style={{ display: "block", margin: "0 auto 6px" }} />
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{home.name}</div>
+                {home.record ? (
+                  <div style={{ fontSize: 11, color: "#8b95a1" }}>{home.record}</div>
+                ) : null}
               </div>
               <div style={{ textAlign: "center" }}>
                 <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
@@ -158,8 +161,45 @@ export default function ESPNGratis() {
               <div style={{ flex: 1, textAlign: "center" }}>
                 <img src={away.logo} alt="" width={44} height={44} style={{ display: "block", margin: "0 auto 6px" }} />
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{away.name}</div>
+                {away.record ? (
+                  <div style={{ fontSize: 11, color: "#8b95a1" }}>{away.record}</div>
+                ) : null}
               </div>
             </div>
+
+            {/* ESTADISTICAS DE LA PELEA (UFC): golpes, takedowns y control
+                vienen de la API core de ESPN; solo hay datos con la pelea ya
+                empezada, asi que antes no se pinta la tabla. */}
+            {match?.mma?.filas?.length ? (
+              <div style={{
+                background: "#111820", border: "1px solid #22303c", borderRadius: 12,
+                padding: "10px 12px", marginBottom: 14,
+              }}>
+                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>📊 Estadísticas de la pelea</div>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                  <thead>
+                    <tr>
+                      <th style={{ padding: "2px 6px" }} />
+                      <th style={{ color: "#8b95a1", fontWeight: 800, fontSize: 11, padding: "2px 6px" }}>
+                        {home.short_name || home.name}
+                      </th>
+                      <th style={{ color: "#8b95a1", fontWeight: 800, fontSize: 11, padding: "2px 6px" }}>
+                        {away.short_name || away.name}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {match.mma.filas.map((f) => (
+                      <tr key={f.label}>
+                        <td style={{ padding: "5px 6px", color: "#c9d1d9", textAlign: "left" }}>{f.label}</td>
+                        <td style={{ padding: "5px 6px", textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.home}</td>
+                        <td style={{ padding: "5px 6px", textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.away}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
 
             {/* STREAM DEL PARTIDO: las señales las decide el backend según el
                 evento programado (HLS, DASH+ClearKey o página embed). */}
