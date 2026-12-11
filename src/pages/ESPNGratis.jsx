@@ -370,9 +370,11 @@ function SenalGratis() {
     // El primer play() suele caer antes de que haya datos; cuando el buffer
     // esta listo se reintenta solo, para que no quede la pantalla negra.
     const alListo = () => { if (video.paused) arrancar(); };
+    const alDatos = () => setPausado(false);
     video.addEventListener("playing", alReproducir);
     video.addEventListener("pause", alPausar);
     video.addEventListener("canplay", alListo);
+    video.addEventListener("loadeddata", alDatos);
     if (!video.paused) setPausado(false);
 
     let vivo = true;
@@ -407,6 +409,20 @@ function SenalGratis() {
             await player.load(op.url);
             if (!vivo) return;
             await arrancar();
+            // Estas señales traen una linea de tiempo enorme y a veces se
+            // quedan sin datos: si a los 4 s no hay imagen, se salta al
+            // borde en vivo y se reintenta.
+            const revisar = setInterval(() => {
+              if (!vivo || video.readyState >= 2) return;
+              try {
+                const rango = player.seekRange();
+                if (rango && rango.end - rango.start > 60) {
+                  video.currentTime = Math.max(rango.start, rango.end - 3);
+                  video.play().catch(() => {});
+                }
+              } catch { /* sin rango todavia */ }
+            }, 4000);
+            setTimeout(() => clearInterval(revisar), 30000);
           } catch (err) {
             if (vivo) setAviso(describirErrorShaka(err?.code));
           }
@@ -433,6 +449,7 @@ function SenalGratis() {
       video.removeEventListener("playing", alReproducir);
       video.removeEventListener("pause", alPausar);
       video.removeEventListener("canplay", alListo);
+      video.removeEventListener("loadeddata", alDatos);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
       if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
     };
