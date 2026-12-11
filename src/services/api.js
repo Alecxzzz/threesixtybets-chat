@@ -19,7 +19,15 @@ function handleExpiredSession() {
 
 async function readJson(res, { authRequired = true } = {}) {
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  // Cuando el servidor falla de verdad responde texto plano ("Internal Server
+  // Error"): sin este try, la pagina mostraba "Unexpected token 'I'..." en vez
+  // del mensaje real.
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
 
   if (!res.ok) {
     if (res.status === 401 && authRequired) {
@@ -27,7 +35,9 @@ async function readJson(res, { authRequired = true } = {}) {
       throw new AuthExpiredError();
     }
 
-    throw new Error(data?.detail || data?.message || "Request failed");
+    throw new Error(
+      data?.detail || data?.message || text.trim().slice(0, 200) || `Error ${res.status}`
+    );
   }
 
   return data;
