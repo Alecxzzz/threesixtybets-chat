@@ -3,6 +3,7 @@ import Hls from "hls.js";
 import NbaBoxscore from "../components/NbaBoxscore";
 import Alineacion from "../components/Alineacion";
 import EstadisticasPartido from "../components/EstadisticasPartido";
+import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
 
 const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -38,26 +39,10 @@ const FALLBACK_STREAM = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_FI
 // Stream del partido destacado (embed de gooz).
 const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 
-// DASH: se carga desde el CDN SOLO si el partido trae una opcion .mpd
-// (dash.js pesa ~300 KB y el 90% de las señales son HLS). El paquete npm
-// dash.js@4 trae el campo "exports" mal formado y rompe el build de Vite.
-const DASH_CDN = "https://cdn.dashjs.org/latest/dash.all.min.js";
-let dashPromesa = null;
-
-function cargarDashJs() {
-  if (window.dashjs?.MediaPlayer) return Promise.resolve(window.dashjs);
-  if (dashPromesa) return dashPromesa;
-  dashPromesa = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = DASH_CDN;
-    script.async = true;
-    script.onload = () =>
-      window.dashjs?.MediaPlayer ? resolve(window.dashjs) : reject(new Error("dash.js sin MediaPlayer"));
-    script.onerror = () => reject(new Error("no se pudo cargar dash.js"));
-    document.head.appendChild(script);
-  });
-  return dashPromesa;
-}
+// DASH: se reproduce con Shaka (se baja del CDN solo si el partido trae una
+// opcion .mpd). dash.js se probo y no sirve para estas señales: el .mpd
+// declara Widevine/PlayReady y pide Widevine, pero la llave que manda el
+// backend es ClearKey; Shaka la fuerza y descifra sin servidor de licencias.
 
 export default function ESPNGratis() {
   const [match, setMatch] = useState(null);
@@ -328,24 +313,44 @@ function SenalGratis() {
   useEffect(() => {
     const video = videoRef.current;
     if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
-    if (dashRef.current) { try { dashRef.current.reset(); } catch { /* ya liberado */ } dashRef.current = null; }
+    if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
     if (!video || !op || op.embed) return undefined;
 
     let vivo = true;
     if (op.dash) {
-      // dash.js se baja del CDN solo cuando la señal es DASH (pesa ~300 KB).
-      cargarDashJs()
-        .then((dashjs) => {
+      cargarShaka()
+        .then(async (shaka) => {
           if (!vivo) return;
-          const player = dashjs.MediaPlayer().create();
+          const player = new shaka.Player();
           dashRef.current = player;
+          player.addEventListener("error", (evento) => {
+            console.log("[ESPN] Shaka error:", evento?.detail?.code, evento?.detail?.data);
+            if (vivo) setAviso(describirErrorShaka(evento?.detail?.code));
+          });
           const llave = op.drm;
-          if (llave?.type === "clearkey" && llave.kid && llave.key) {
-            player.setProtectionData({
-              "org.w3.clearkey": { clearkeys: { [llave.kid]: llave.key } },
-            });
+          player.configure({
+            drm:
+              llave?.type === "clearkey" && llave.kid && llave.key
+                ? {
+                    clearKeys: {
+                      [String(llave.kid).toLowerCase()]: String(llave.key).toLowerCase(),
+                    },
+                    preferredKeySystems: ["org.w3.clearkey"],
+                    advanced: {
+                      "org.w3.clearkey": { videoRobustness: "", audioRobustness: "" },
+                    },
+                  }
+                : {},
+            streaming: { lowLatencyMode: false, rebufferingGoal: 2, bufferingGoal: 12 },
+          });
+          try {
+            await player.attach(video);
+            await player.load(op.url);
+            if (!vivo) return;
+            await video.play().catch(() => { /* autoplay bloqueado */ });
+          } catch (err) {
+            if (vivo) setAviso(describirErrorShaka(err?.code));
           }
-          player.initialize(video, op.url, false);
         })
         .catch(() => { if (vivo) setAviso("No se pudo cargar el reproductor DASH."); });
     } else if (Hls.isSupported()) {
@@ -365,7 +370,7 @@ function SenalGratis() {
     return () => {
       vivo = false;
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
-      if (dashRef.current) { try { dashRef.current.reset(); } catch { /* ya liberado */ } dashRef.current = null; }
+      if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
     };
   }, [op]);
 
