@@ -449,7 +449,7 @@ function SenalGratis() {
       cargarShaka()
         .then(async (shaka) => {
           if (!vivo) return;
-          const player = new shaka.Player();
+          const player = new shaka.Player(video);
           dashRef.current = player;
           player.addEventListener("error", (evento) => {
             console.log("[ESPN] Shaka error:", evento?.detail?.code, evento?.detail?.data);
@@ -492,7 +492,6 @@ function SenalGratis() {
             }
           };
           try {
-            await player.attach(video);
             await cargarSenal();
             if (!vivo) return;
             // Estas señales traen una linea de tiempo enorme y a veces se
@@ -510,10 +509,14 @@ function SenalGratis() {
             }, 4000);
             setTimeout(() => clearInterval(revisar), 30000);
           } catch (err) {
+            console.log("[ESPN] DASH no arranco:", err?.code, err?.message);
             if (vivo) setAviso(describirErrorShaka(err?.code));
           }
         })
-        .catch(() => { if (vivo) setAviso("No se pudo cargar el reproductor DASH."); });
+        .catch((err) => {
+          console.log("[ESPN] Shaka no cargo:", err?.message);
+          if (vivo) setAviso("No se pudo cargar el reproductor DASH.");
+        });
     } else if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
       hlsRef.current = hls;
@@ -590,7 +593,11 @@ function SenalGratis() {
           width: pantalla ? "100vw" : "100%", height: pantalla ? "100vh" : "auto",
         }}
       >
+        {/* key=idx: cada opcion estrena su propio <video>, para que Shaka no
+            herede el MediaSource de la senal anterior (la segunda se quedaba
+            en negro al cambiar de canal). */}
         <video
+          key={op?.label || idx}
           ref={videoRef}
           playsInline
           onClick={() => {
