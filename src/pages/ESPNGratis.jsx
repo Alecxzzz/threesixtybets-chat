@@ -367,8 +367,12 @@ function SenalGratis() {
     };
     const alReproducir = () => setPausado(false);
     const alPausar = () => setPausado(true);
+    // El primer play() suele caer antes de que haya datos; cuando el buffer
+    // esta listo se reintenta solo, para que no quede la pantalla negra.
+    const alListo = () => { if (video.paused) arrancar(); };
     video.addEventListener("playing", alReproducir);
     video.addEventListener("pause", alPausar);
+    video.addEventListener("canplay", alListo);
     if (!video.paused) setPausado(false);
 
     let vivo = true;
@@ -428,6 +432,7 @@ function SenalGratis() {
       vivo = false;
       video.removeEventListener("playing", alReproducir);
       video.removeEventListener("pause", alPausar);
+      video.removeEventListener("canplay", alListo);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
       if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
     };
