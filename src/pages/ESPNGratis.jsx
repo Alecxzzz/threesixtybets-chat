@@ -22,7 +22,7 @@ const DARK = {
 // Escudo del peleador/equipo: si el partido no trae logo (los eventos fijos
 // de boxeo no lo traen), se pinta un cuadro con sus iniciales en vez del
 // icono de imagen rota.
-function Escudo({ name = "", logo, size = 44 }) {
+function Escudo({ name = "", logo, size = 44, recorte = false }) {
   if (logo) {
     return (
       <img
@@ -30,7 +30,13 @@ function Escudo({ name = "", logo, size = 44 }) {
         alt=""
         width={size}
         height={size}
-        style={{ display: "block", margin: "0 auto 6px", objectFit: "contain", borderRadius: 8 }}
+        style={{
+          display: "block", margin: "0 auto 6px",
+          objectFit: recorte ? "cover" : "contain",
+          borderRadius: recorte ? "50%" : 8,
+          border: recorte ? "2px solid #2a3644" : "none",
+          background: "#0b1014",
+        }}
       />
     );
   }
@@ -127,6 +133,8 @@ export default function ESPNGratis() {
   // Futbol: alineaciones y estadisticas/tracker de FotMob. La pagina es
   // publica, asi que se piden a /tv-live/* (sin sesion).
   const esFutbol = (match?.sport || "soccer") === "soccer";
+  // Boxeo: las fotos de los peleadores van en redondo (recorte tipo retrato).
+  const esBoxeo = match?.sport === "boxing";
   // Respaldo: la tabla plana de ESPN que ya trae /tv-live/match, para cuando
   // FotMob no publica el partido.
   const respaldoStats = home.statistics?.length
@@ -164,7 +172,7 @@ export default function ESPNGratis() {
               borderRadius: 14, padding: "14px 16px", marginBottom: 14,
             }}>
               <div style={{ flex: 1, textAlign: "center" }}>
-                <Escudo name={home.name} logo={home.logo} />
+                <Escudo name={home.name} logo={home.logo} size={esBoxeo ? 76 : 44} recorte={esBoxeo} />
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{home.name}</div>
                 {home.record ? (
                   <div style={{ fontSize: 11, color: "#8b95a1" }}>{home.record}</div>
@@ -180,7 +188,7 @@ export default function ESPNGratis() {
                 <div style={{ fontSize: 11, color: "#5c6670" }}>{match.liga}</div>
               </div>
               <div style={{ flex: 1, textAlign: "center" }}>
-                <Escudo name={away.name} logo={away.logo} />
+                <Escudo name={away.name} logo={away.logo} size={esBoxeo ? 76 : 44} recorte={esBoxeo} />
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{away.name}</div>
                 {away.record ? (
                   <div style={{ fontSize: 11, color: "#8b95a1" }}>{away.record}</div>
@@ -299,6 +307,53 @@ export default function ESPNGratis() {
   );
 }
 
+// Botones de la barra del reproductor (iconos blancos, sin fondo).
+const ICONO_BOTON = {
+  display: "flex", alignItems: "center", justifyContent: "center",
+  width: 34, height: 34, padding: 0, border: 0, borderRadius: 8,
+  background: "transparent", color: "#fff", cursor: "pointer",
+};
+
+function IconoSonido() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="#fff" />
+      <path d="M15.5 8.5a4.5 4.5 0 0 1 0 7" />
+      <path d="M18 6a8 8 0 0 1 0 12" />
+    </svg>
+  );
+}
+
+function IconoMudo() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="#fff" />
+      <path d="M16 9.5l5 5" />
+      <path d="M21 9.5l-5 5" />
+    </svg>
+  );
+}
+
+function IconoPip() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <rect x="12" y="12" width="6" height="4.5" rx="1" fill="#fff" stroke="none" />
+    </svg>
+  );
+}
+
+function IconoPantalla() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9V5h4" />
+      <path d="M20 9V5h-4" />
+      <path d="M4 15v4h4" />
+      <path d="M20 15v4h-4" />
+    </svg>
+  );
+}
+
 /** Reproductor de la señal del partido destacado.
  *
  *  El backend (/tv-live/stream) decide qué señales tocan según el evento
@@ -319,6 +374,10 @@ function SenalGratis() {
   // El navegador bloquea el autoplay con sonido: si el video queda en pausa
   // (pantalla negra), se pinta un boton de play encima.
   const [pausado, setPausado] = useState(true);
+  // Barra propia del reproductor (el video va sin los controles del navegador).
+  const [silenciado, setSilenciado] = useState(false);
+  const [pantalla, setPantalla] = useState(false);
+  const cajaRef = useRef(null);
 
   useEffect(() => {
     let vivo = true;
@@ -367,6 +426,7 @@ function SenalGratis() {
     };
     const alReproducir = () => setPausado(false);
     const alPausar = () => setPausado(true);
+    const alVolumen = () => setSilenciado(video.muted);
     // El primer play() suele caer antes de que haya datos; cuando el buffer
     // esta listo se reintenta solo, para que no quede la pantalla negra.
     const alListo = () => { if (video.paused) arrancar(); };
@@ -375,7 +435,8 @@ function SenalGratis() {
     video.addEventListener("pause", alPausar);
     video.addEventListener("canplay", alListo);
     video.addEventListener("loadeddata", alDatos);
-    if (!video.paused) setPausado(false);
+    video.addEventListener("volumechange", alVolumen);
+    setSilenciado(video.muted);
 
     let vivo = true;
     if (op.dash) {
@@ -450,6 +511,7 @@ function SenalGratis() {
       video.removeEventListener("pause", alPausar);
       video.removeEventListener("canplay", alListo);
       video.removeEventListener("loadeddata", alDatos);
+      video.removeEventListener("volumechange", alVolumen);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
       if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
     };
@@ -460,14 +522,63 @@ function SenalGratis() {
     setIdx(i);
   }
 
+  // Pantalla completa del cuadro del reproductor (no del video suelto, para
+  // que la barra siga visible dentro).
+  useEffect(() => {
+    const alCambio = () => setPantalla(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", alCambio);
+    return () => document.removeEventListener("fullscreenchange", alCambio);
+  }, []);
+
+  async function alternarSilencio() {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = !v.muted;
+    if (!v.muted) v.play().catch(() => {});
+  }
+
+  async function alternarPantalla() {
+    const caja = cajaRef.current;
+    if (!caja) return;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await caja.requestFullscreen();
+    } catch { /* el navegador no lo permite */ }
+  }
+
+  async function alternarPip() {
+    const v = videoRef.current;
+    if (!v) return;
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if (document.pictureInPictureEnabled) await v.requestPictureInPicture();
+    } catch { /* sin PiP disponible */ }
+  }
+
   return (
     <div style={{ marginBottom: 14 }}>
-      <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: "1px solid #22303c", background: "#000" }}>
+      <div
+        ref={cajaRef}
+        style={{
+          position: "relative", borderRadius: pantalla ? 0 : 14, overflow: "hidden",
+          border: pantalla ? "none" : "1px solid #22303c", background: "#000",
+          width: pantalla ? "100vw" : "100%", height: pantalla ? "100vh" : "auto",
+        }}
+      >
         <video
           ref={videoRef}
-          controls
           playsInline
-          style={{ width: "100%", aspectRatio: "16/9", display: op?.embed ? "none" : "block", background: "#000" }}
+          onClick={() => {
+            const v = videoRef.current;
+            if (!v) return;
+            if (v.paused) v.play().catch(() => {});
+            else v.pause();
+          }}
+          style={{
+            width: "100%", aspectRatio: pantalla ? "auto" : "16/9",
+            height: pantalla ? "100%" : "auto", objectFit: pantalla ? "contain" : "fill",
+            display: op?.embed ? "none" : "block", background: "#000", cursor: "pointer",
+          }}
         />
         {op?.embed ? (
           <iframe
@@ -478,6 +589,44 @@ function SenalGratis() {
             allowFullScreen
             referrerPolicy="origin"
           />
+        ) : null}
+        {/* BARRA DEL REPRODUCTOR: silencio, LIVE, PiP y pantalla completa. */}
+        {estado === "listo" && !op?.embed ? (
+          <div style={{
+            position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2,
+            display: "flex", alignItems: "center", gap: 14,
+            padding: "10px 14px 12px",
+            background: "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.85) 45%, #000 100%)",
+          }}>
+            <button
+              type="button"
+              onClick={alternarSilencio}
+              aria-label={silenciado ? "Activar sonido" : "Silenciar"}
+              title={silenciado ? "Activar sonido" : "Silenciar"}
+              style={ICONO_BOTON}
+            >
+              {silenciado ? <IconoMudo /> : <IconoSonido />}
+            </button>
+            <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#c0392b", display: "inline-block" }} />
+              <span style={{ fontWeight: 800, fontSize: 14, letterSpacing: 0.6, color: "#fff" }}>LIVE</span>
+            </span>
+            <span style={{ flex: 1 }} />
+            {document.pictureInPictureEnabled ? (
+              <button type="button" onClick={alternarPip} aria-label="Picture-in-Picture" title="Picture-in-Picture" style={ICONO_BOTON}>
+                <IconoPip />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={alternarPantalla}
+              aria-label={pantalla ? "Salir de pantalla completa" : "Pantalla completa"}
+              title={pantalla ? "Salir de pantalla completa" : "Pantalla completa"}
+              style={ICONO_BOTON}
+            >
+              <IconoPantalla />
+            </button>
+          </div>
         ) : null}
         {/* Play visible: sin el, el autoplay bloqueado deja el cuadro negro. */}
         {estado === "listo" && !op?.embed && pausado ? (
@@ -512,7 +661,7 @@ function SenalGratis() {
         ) : null}
         {estado !== "listo" ? (
           <div style={{
-            position: "absolute", inset: 0, zIndex: 1, display: "flex", flexDirection: "column",
+            position: "absolute", inset: 0, zIndex: 3, display: "flex", flexDirection: "column",
             alignItems: "center", justifyContent: "center", gap: 8, padding: 16, textAlign: "center",
             background: "rgba(0,0,0,0.8)",
           }}>
