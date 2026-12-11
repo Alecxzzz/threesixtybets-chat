@@ -179,13 +179,24 @@ export default function ESPNGratis() {
                 ) : null}
               </div>
               <div style={{ textAlign: "center" }}>
-                <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
-                  {home.score ?? "-"} : {away.score ?? "-"}
-                </div>
+                {esBoxeo ? (
+                  <div style={{ fontWeight: 900, fontSize: 30, letterSpacing: 1, lineHeight: "40px" }}>VS</div>
+                ) : (
+                  <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
+                    {home.score ?? "-"} : {away.score ?? "-"}
+                  </div>
+                )}
                 <div style={{ fontSize: 12, color: enVivo ? "#4ade80" : "#8b95a1", fontWeight: 700 }}>
                   {enVivo ? `● EN VIVO ${match.reloj || ""}` : match.status || match.estado}
                 </div>
-                <div style={{ fontSize: 11, color: "#5c6670" }}>{match.liga}</div>
+                {esBoxeo && (match.boxeo?.asalto_max || match.boxeo?.peso) ? (
+                  <div style={{ fontSize: 11, color: "#8b95a1", marginTop: 2 }}>
+                    {[match.boxeo?.asalto_max ? `${match.boxeo.asalto_max} asaltos` : null, match.boxeo?.peso]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                ) : null}
+                <div style={{ fontSize: 11, color: "#5c6670", marginTop: 2 }}>{match.liga}</div>
               </div>
               <div style={{ flex: 1, textAlign: "center" }}>
                 <Escudo name={away.name} logo={away.logo} size={esBoxeo ? 76 : 44} recorte={esBoxeo} />
@@ -414,29 +425,24 @@ function SenalGratis() {
     if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
     if (!video || !op || op.embed) return undefined;
 
-    // Primero se intenta con sonido; si el navegador lo bloquea, se arranca
-    // silenciado (eso siempre se permite) y el boton de play devuelve el audio.
-    const arrancar = async () => {
-      try {
-        await video.play();
-      } catch {
-        video.muted = true;
-        await video.play().catch(() => { /* el usuario da play */ });
-      }
+    // Chrome bloquea el autoplay CON sonido y ademas el primer play() cae
+    // antes de que haya datos: el video se queda en pausa y en negro. Se
+    // arranca SIEMPRE silenciado (eso nunca se bloquea) y se reintenta cada
+    // 2 s hasta que hay imagen. La barra devuelve el audio con un toque.
+    video.muted = true;
+    const arrancar = () => {
+      if (video.paused) video.play().catch(() => { /* siguiente intento */ });
     };
     const alReproducir = () => setPausado(false);
     const alPausar = () => setPausado(true);
     const alVolumen = () => setSilenciado(video.muted);
-    // El primer play() suele caer antes de que haya datos; cuando el buffer
-    // esta listo se reintenta solo, para que no quede la pantalla negra.
-    const alListo = () => { if (video.paused) arrancar(); };
-    const alDatos = () => setPausado(false);
+    const alListo = () => arrancar();
     video.addEventListener("playing", alReproducir);
     video.addEventListener("pause", alPausar);
     video.addEventListener("canplay", alListo);
-    video.addEventListener("loadeddata", alDatos);
     video.addEventListener("volumechange", alVolumen);
-    setSilenciado(video.muted);
+    setSilenciado(true);
+    const reintento = setInterval(arrancar, 2000);
 
     let vivo = true;
     if (op.dash) {
@@ -447,7 +453,6 @@ function SenalGratis() {
           dashRef.current = player;
           player.addEventListener("error", (evento) => {
             console.log("[ESPN] Shaka error:", evento?.detail?.code, evento?.detail?.data);
-            if (vivo) setAviso(describirErrorShaka(evento?.detail?.code));
           });
           const llave = op.drm;
           player.configure({
@@ -465,11 +470,31 @@ function SenalGratis() {
                 : {},
             streaming: { lowLatencyMode: false, rebufferingGoal: 2, bufferingGoal: 12 },
           });
+          // El MPD pasa por /dash-proxy para que llegue con UN SOLO periodo:
+          // los MPD de estos canales traen varios y Shaka falla con 4038.
+          const urlDash = `${API_URL}/dash-proxy?url=${encodeURIComponent(op.url)}`;
+          let intentosCarga = 0;
+          const cargarSenal = async () => {
+            try {
+              await player.load(urlDash);
+              if (!vivo) return;
+              arrancar();
+            } catch (err) {
+              if (!vivo) return;
+              intentosCarga += 1;
+              // Corte de la senal o error de llave: se vuelve a cargar el
+              // manifiesto (llega fresco del proxy) hasta 3 veces.
+              if (intentosCarga <= 3) {
+                setTimeout(() => { if (vivo) cargarSenal(); }, 3000);
+              } else {
+                setAviso(describirErrorShaka(err?.code));
+              }
+            }
+          };
           try {
             await player.attach(video);
-            await player.load(op.url);
+            await cargarSenal();
             if (!vivo) return;
-            await arrancar();
             // Estas señales traen una linea de tiempo enorme y a veces se
             // quedan sin datos: si a los 4 s no hay imagen, se salta al
             // borde en vivo y se reintenta.
@@ -507,10 +532,10 @@ function SenalGratis() {
 
     return () => {
       vivo = false;
+      clearInterval(reintento);
       video.removeEventListener("playing", alReproducir);
       video.removeEventListener("pause", alPausar);
       video.removeEventListener("canplay", alListo);
-      video.removeEventListener("loadeddata", alDatos);
       video.removeEventListener("volumechange", alVolumen);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
       if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
