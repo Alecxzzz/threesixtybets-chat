@@ -5,13 +5,14 @@
 // y, en la linea siguiente, la senal del partido.
 //
 // Se usa en "Partidos de hoy" antes que la agenda de ESPN: trae los partidos
-// reales de hoy con su senal. Se descartan los partidos sin senal reproducible
-// (DASH, que el reproductor de la TV no lee) y el enlace muerto repetido.
+// reales de hoy con su senal. Hay dos tipos de senal: HLS (.m3u8, la reproduce
+// hls.js) y DASH (.mpd, a veces cifrado ClearKey, que reproduce dash.js).
 
 const AGENDA_URL = "https://iptv-123.live/";
 
-// Enlaces que no sirven desde el navegador: el repetido que deja en los
-// partidos sin senal propia (404) y el worker que responde 403 a todo.
+// Enlaces que el sitio deja en partidos sin senal propia: el repetido que
+// responde 404 y el worker que responde 403 a todo. Se descartan antes de
+// probar la senal, para no pedir 50 veces lo mismo.
 const SIN_SENAL = [
   "iptvuk.ink/t/f8rrxujzexpK.m3u8",
   "masfi-tanha.adriyanmimu.workers.dev",
@@ -108,6 +109,9 @@ function parsear(texto) {
     if (!hora) continue;
     const kickoff = fechaDe(hora[1]);
     if (!kickoff || kickoff.toDateString() !== hoy) continue;
+    // El sitio deja partidos ya jugados con el icono de "proximo". Si empezo
+    // hace mas de 3 horas, ya no interesa ofrecerlo.
+    if (kickoff.getTime() + 3 * 3600 * 1000 < Date.now()) continue;
 
     const cuerpo = titulo.slice(hora.index + hora[0].length);
     const resto = cuerpo.replace(/^\s*,\s*/, "").trim();
@@ -125,9 +129,19 @@ function parsear(texto) {
     if (!urlBruta) continue;
     const { url, cabeceras } = partirUrl(urlBruta);
     if (!/^https?:\/\//i.test(url)) continue;
-    // DASH (mpd) no lo lee el reproductor de la TV.
-    if (/\.mpd(\?|$)/i.test(url)) continue;
-    if (SIN_SENAL.some((muerto) => url.includes(muerto))) continue;
+
+    // DASH cifrado: la llave viene en #KODIPROP (kid:key).
+    let drm = null;
+    if (/\.mpd(\?|$)/i.test(url)) {
+      const clave = lineas
+        .filter((l) => l.toLowerCase().includes("license_key="))
+        .map((l) => l.split("license_key=")[1] || "")
+        .find((v) => v.includes(":"));
+      if (clave) {
+        const [kid, key] = clave.trim().split(":");
+        if (kid && key) drm = { kid, key };
+      }
+    }
 
     const grupo = (extinf.match(/group-title="([^"]*)"/) || [])[1] || "";
     const sport = DEPORTE[grupo.trim().toLowerCase()] || "otros";
@@ -141,7 +155,8 @@ function parsear(texto) {
       live: enVivo,
       stream: url,
       referer: cabeceras.referer || cabeceras.referrer,
-      type: "m3u8",
+      type: /\.mpd(\?|$)/i.test(url) ? "dash" : "m3u8",
+      drm,
     });
   }
 
@@ -155,9 +170,46 @@ function parsear(texto) {
   });
 }
 
-/** Partidos de hoy (en vivo y proximos) con senal HLS. */
+/**
+ * Comprueba que la senal responde de verdad (200 y manifiesto M3U8/MPD).
+ * Asi el panel no ofrece partidos que luego fallan con "Bloqueado por el
+ * servidor (CORS)" o 403.
+ */
+async function respondeSenal(url) {
+  const ctrl = new AbortController();
+  const corte = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+    if (!res.ok) return false;
+    const texto = (await res.text()).slice(0, 2000);
+    if (/#EXTM3U/i.test(texto)) return true;
+    if (!/<MPD[\s>]/i.test(texto)) return false;
+    // Un DASH cifrado necesita el sistema de llaves del navegador; si lo
+    // niega, el partido se queda en negro. Solo se listan los DASH abiertos.
+    return !/<ContentProtection/i.test(texto);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(corte);
+  }
+}
+
+/**
+ * Agenda completa de hoy (en vivo y proximos). Cada partido trae `disponible`:
+ * se prueba su senal al cargar para que el panel no lance una reproduccion
+ * condenada a fallar. Los no disponibles se listan igual, marcados.
+ */
 export async function fetchAgendaIptv123() {
   const res = await fetch(AGENDA_URL, { cache: "no-store" });
   if (!res.ok) throw new Error(`agenda iptv-123: ${res.status}`);
-  return parsear(await res.text());
+
+  const partidos = parsear(await res.text());
+  const vivas = await Promise.all(
+    partidos.map((p) =>
+      SIN_SENAL.some((muerto) => p.stream.includes(muerto))
+        ? false
+        : respondeSenal(p.stream)
+    )
+  );
+  return partidos.map((p, i) => ({ ...p, disponible: vivas[i] }));
 }

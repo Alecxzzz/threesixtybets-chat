@@ -6,6 +6,7 @@ import ChannelLogo from "./ChannelLogo";
 import StreamSlot from "./StreamSlot";
 import { fetchAgendaHoy } from "../utils/agendaHoy";
 import { fetchAgendaIptv123 } from "../utils/agendaIptv123";
+import { cargarDashJs } from "../utils/dashPlayer";
 import {
   fetchChannels,
   fetchEvents,
@@ -77,6 +78,7 @@ function TV() {
 
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
+  const dashRef = useRef(null); // reproductor DASH (señales .mpd)
   const playerBoxRef = useRef(null);
   const reloadAttemptsRef = useRef(0); // intentos de reconexión automática
   const restartLimpioRef = useRef(0); // reinicios "desde cero" del mismo stream
@@ -183,6 +185,66 @@ function TV() {
     if (currentChannel.type === "iframe") return;
 
     const video = videoRef.current;
+
+    // Señal DASH (.mpd): hls.js no la lee, la reproduce dash.js. Si viene
+    // cifrada, se le pasa la llave ClearKey que trae el evento.
+    if (currentChannel.type === "dash") {
+      let cancelado = false;
+      destroyHls();
+      setLoading(true);
+      setPlayerError("");
+      setViaProxy(false);
+      setDirecto(false);
+      setViaTranscoder(false);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+
+      const pintado = () => {
+        if (!cancelado) setLoading(false);
+      };
+      video.addEventListener("loadeddata", pintado);
+      video.addEventListener("playing", pintado);
+
+      cargarDashJs()
+        .then((dashjs) => {
+          if (cancelado) return;
+          const player = dashjs.MediaPlayer().create();
+          dashRef.current = player;
+          const drm = currentChannel.drm;
+          if (drm?.kid && drm?.key) {
+            player.setProtectionData({
+              "org.w3.clearkey": { clearkeys: { [drm.kid]: drm.key } },
+            });
+          }
+          player.initialize(video, currentChannel.stream, true);
+        })
+        .catch(() => {
+          if (cancelado) return;
+          setLoading(false);
+          setPlayerError("No se pudo cargar el reproductor DASH.");
+        });
+
+      return () => {
+        cancelado = true;
+        video.removeEventListener("loadeddata", pintado);
+        video.removeEventListener("playing", pintado);
+        try {
+          dashRef.current?.reset();
+        } catch {
+          // el reproductor ya estaba cerrado
+        }
+        dashRef.current = null;
+      };
+    }
+
+    // Cualquier otra señal es HLS: se apaga un DASH anterior si quedaba vivo.
+    try {
+      dashRef.current?.reset();
+    } catch {
+      // el reproductor ya estaba cerrado
+    }
+    dashRef.current = null;
     // Fuentes del canal: principal + alternatives. srcIdx elige cuál se prueba.
     // Al agotar la cadena directo->proxy->transcoder en una fuente, el handler
     // de error salta a la siguiente (ver bloque de error fatal).
@@ -690,6 +752,11 @@ function TV() {
   // m3u8 guardado como fallback. Reproduccion DIRECTA en el navegador (el
   // host del stream bloquea IPs de datacenter, el proxy no puede traerlo).
   const playEvent = async (ev) => {
+    // Senal comprobada al cargar la agenda y no responde: no se intenta.
+    if (ev.disponible === false) {
+      setPlayerError("Esta senal no responde ahora mismo. Prueba otro partido.");
+      return;
+    }
     // Partido de la agenda de respaldo: ya trae el canal de la pagina.
     if (ev.channel) {
       setPlayerError("");
@@ -717,7 +784,7 @@ function TV() {
         const nuevo =
           frescos.find((p) => p.id === ev.id) ||
           frescos.find((p) => p.name === ev.name);
-        if (nuevo) origen = { ...ev, ...nuevo };
+        if (nuevo && nuevo.disponible !== false) origen = { ...ev, ...nuevo };
       } catch {
         // sin agenda fresca: se usa el enlace ya cargado
       }
@@ -743,6 +810,7 @@ function TV() {
       ads: false,
       stream: url,
       type: origen.type || "m3u8",
+      drm: origen.drm || null,
       referer: origen.referer,
       useProxy: false,
       geoRestriction: "NONE",
@@ -1024,7 +1092,9 @@ function TV() {
                       <span className="event-name">{ev.name}</span>
                       {ev.liga ? <span className="event-liga">{ev.liga}</span> : null}
                     </span>
-                    <span className="event-play">Ver ▸</span>
+                    <span className="event-play">
+                      {ev.disponible === false ? "Sin señal" : "Ver ▸"}
+                    </span>
                   </button>
                 ))}
               </div>
