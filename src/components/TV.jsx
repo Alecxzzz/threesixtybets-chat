@@ -6,13 +6,17 @@ import ChannelLogo from "./ChannelLogo";
 import StreamSlot from "./StreamSlot";
 import { fetchAgendaHoy } from "../utils/agendaHoy";
 import { fetchAgendaIptv123 } from "../utils/agendaIptv123";
-import { cargarDashJs } from "../utils/dashPlayer";
+import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
 import {
   fetchChannels,
   fetchEvents,
   eventResolve,
   getStoredSession,
 } from "../services/api";
+
+// Cola de cierres de Shaka: un reproductor DASH nuevo no se puede enganchar al
+// <video> hasta que el anterior termine de soltarlo.
+let cierreShaka = Promise.resolve();
 
 // Icono por deporte (la agenda trae `sport` = soccer / nba / nfl / ...).
 const ICONO_DEPORTE = {
@@ -78,7 +82,7 @@ function TV() {
 
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
-  const dashRef = useRef(null); // reproductor DASH (señales .mpd)
+  const dashRef = useRef(null); // reproductor Shaka (señales DASH .mpd)
   const playerBoxRef = useRef(null);
   const reloadAttemptsRef = useRef(0); // intentos de reconexión automática
   const restartLimpioRef = useRef(0); // reinicios "desde cero" del mismo stream
@@ -186,8 +190,9 @@ function TV() {
 
     const video = videoRef.current;
 
-    // Señal DASH (.mpd): hls.js no la lee, la reproduce dash.js. Si viene
-    // cifrada, se le pasa la llave ClearKey que trae el evento.
+    // Señal DASH (.mpd): hls.js no la lee, la reproduce Shaka. El .mpd suele
+    // declarar Widevine/PlayReady, pero la playlist trae la llave ClearKey
+    // (kid:key) y Shaka la usa para descifrar sin servidor de licencias.
     if (currentChannel.type === "dash") {
       let cancelado = false;
       destroyHls();
@@ -206,18 +211,67 @@ function TV() {
       video.addEventListener("loadeddata", pintado);
       video.addEventListener("playing", pintado);
 
-      cargarDashJs()
-        .then((dashjs) => {
-          if (cancelado) return;
-          const player = dashjs.MediaPlayer().create();
-          dashRef.current = player;
-          const drm = currentChannel.drm;
-          if (drm?.kid && drm?.key) {
-            player.setProtectionData({
-              "org.w3.clearkey": { clearkeys: { [drm.kid]: drm.key } },
-            });
+      // Shaka suelta el <video> de forma asincrona al destruirse. Si el
+      // reproductor siguiente se crea antes de que acabe ese cierre, attach()
+      // se queda colgado (el video nunca pide el manifiesto). Los cierres van
+      // encadenados y el attach nuevo espera al anterior.
+      const cerrar = () => {
+        const previo = dashRef.current;
+        dashRef.current = null;
+        cierreShaka = cierreShaka.then(async () => {
+          try {
+            await previo?.destroy();
+          } catch {
+            // el reproductor ya estaba cerrado
           }
-          player.initialize(video, currentChannel.stream, true);
+        });
+        return cierreShaka;
+      };
+
+      cargarShaka()
+        .then(async (shaka) => {
+          await cerrar();
+          if (cancelado) return;
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          const player = new shaka.Player();
+          dashRef.current = player;
+          player.addEventListener("error", (evento) => {
+            const codigo = evento?.detail?.code;
+            console.log("[TV] Shaka error:", codigo, evento?.detail?.data);
+            if (cancelado) return;
+            setLoading(false);
+            setPlayerError(describirErrorShaka(codigo));
+          });
+          const drm = currentChannel.drm;
+          player.configure({
+            drm:
+              drm?.kid && drm?.key
+                ? {
+                    clearKeys: {
+                      [String(drm.kid).toLowerCase()]: String(drm.key).toLowerCase(),
+                    },
+                    preferredKeySystems: ["org.w3.clearkey"],
+                    advanced: {
+                      "org.w3.clearkey": { videoRobustness: "", audioRobustness: "" },
+                    },
+                  }
+                : {},
+            streaming: { lowLatencyMode: false, rebufferingGoal: 2, bufferingGoal: 12 },
+          });
+          try {
+            await player.attach(video);
+            await player.load(currentChannel.stream);
+            if (cancelado) return;
+            setLoading(false);
+            await video.play().catch(() => {});
+          } catch (err) {
+            if (cancelado) return;
+            console.log("[TV] Shaka load fallo:", err?.code, err?.message);
+            setLoading(false);
+            setPlayerError(describirErrorShaka(err?.code));
+          }
         })
         .catch(() => {
           if (cancelado) return;
@@ -229,18 +283,13 @@ function TV() {
         cancelado = true;
         video.removeEventListener("loadeddata", pintado);
         video.removeEventListener("playing", pintado);
-        try {
-          dashRef.current?.reset();
-        } catch {
-          // el reproductor ya estaba cerrado
-        }
-        dashRef.current = null;
+        cerrar();
       };
     }
 
     // Cualquier otra señal es HLS: se apaga un DASH anterior si quedaba vivo.
     try {
-      dashRef.current?.reset();
+      dashRef.current?.destroy();
     } catch {
       // el reproductor ya estaba cerrado
     }

@@ -6,17 +6,15 @@
 //
 // Se usa en "Partidos de hoy" antes que la agenda de ESPN: trae los partidos
 // reales de hoy con su senal. Hay dos tipos de senal: HLS (.m3u8, la reproduce
-// hls.js) y DASH (.mpd, a veces cifrado ClearKey, que reproduce dash.js).
+// hls.js) y DASH (.mpd, a veces cifrado ClearKey, que reproduce Shaka con la
+// llave del #KODIPROP).
 
 const AGENDA_URL = "https://iptv-123.live/";
 
-// Enlaces que el sitio deja en partidos sin senal propia: el repetido que
-// responde 404 y el worker que responde 403 a todo. Se descartan antes de
-// probar la senal, para no pedir 50 veces lo mismo.
-const SIN_SENAL = [
-  "iptvuk.ink/t/f8rrxujzexpK.m3u8",
-  "masfi-tanha.adriyanmimu.workers.dev",
-];
+// Enlace de relleno: el mismo m3u8 repetido en todos los partidos que todavia
+// no tienen stream (no es un partido, es el aviso del sitio). Esos se listan
+// como "Sin senal" y no se intenta reproducir.
+const SIN_SENAL = ["iptvuk.ink/t/f8rrxujzexpK.m3u8"];
 
 const DEPORTE = {
   football: "soccer",
@@ -171,45 +169,25 @@ function parsear(texto) {
 }
 
 /**
- * Comprueba que la senal responde de verdad (200 y manifiesto M3U8/MPD).
- * Asi el panel no ofrece partidos que luego fallan con "Bloqueado por el
- * servidor (CORS)" o 403.
+ * Devuelve true si la senal es el enlace de relleno del sitio. Esos partidos
+ * se marcan "Sin senal" y no se intenta reproducir.
  */
-async function respondeSenal(url) {
-  const ctrl = new AbortController();
-  const corte = setTimeout(() => ctrl.abort(), 9000);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
-    if (!res.ok) return false;
-    const texto = (await res.text()).slice(0, 2000);
-    if (/#EXTM3U/i.test(texto)) return true;
-    if (!/<MPD[\s>]/i.test(texto)) return false;
-    // Un DASH cifrado necesita el sistema de llaves del navegador; si lo
-    // niega, el partido se queda en negro. Solo se listan los DASH abiertos.
-    return !/<ContentProtection/i.test(texto);
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(corte);
-  }
+function esRelleno(url) {
+  return SIN_SENAL.some((muerto) => String(url || "").includes(muerto));
 }
 
 /**
  * Agenda completa de hoy (en vivo y proximos). Cada partido trae `disponible`:
- * se prueba su senal al cargar para que el panel no lance una reproduccion
- * condenada a fallar. Los no disponibles se listan igual, marcados.
+ * false solo cuando la senal es el relleno del sitio. El resto se intenta
+ * reproducir al pulsarlo.
  */
 export async function fetchAgendaIptv123() {
   const res = await fetch(AGENDA_URL, { cache: "no-store" });
   if (!res.ok) throw new Error(`agenda iptv-123: ${res.status}`);
 
   const partidos = parsear(await res.text());
-  const vivas = await Promise.all(
-    partidos.map((p) =>
-      SIN_SENAL.some((muerto) => p.stream.includes(muerto))
-        ? false
-        : respondeSenal(p.stream)
-    )
-  );
-  return partidos.map((p, i) => ({ ...p, disponible: vivas[i] }));
+  // No se comprueba la senal por adelantado: el guardian marcaba "Sin senal"
+  // partidos que si emiten (algunos CDN solo responden desde la conexion del
+  // usuario). Se intenta reproducir todo y el reproductor avisa si falla.
+  return partidos.map((p) => ({ ...p, disponible: !esRelleno(p.stream) }));
 }
