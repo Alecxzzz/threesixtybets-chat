@@ -11,10 +11,17 @@
 
 const AGENDA_URL = "https://iptv-123.live/";
 
-// Enlace de relleno: el mismo m3u8 repetido en todos los partidos que todavia
-// no tienen stream (no es un partido, es el aviso del sitio). Esos se listan
-// como "Sin senal" y no se intenta reproducir.
-const SIN_SENAL = ["iptvuk.ink/t/f8rrxujzexpK.m3u8"];
+// Enlaces muertos del sitio:
+// - iptvuk.ink: el mismo m3u8 repetido en todos los partidos que todavia no
+//   tienen stream (es el aviso del sitio, no un partido).
+// - masfi-tanha Workers: responde 403 "error code: 1003" con cualquier token y
+//   desde cualquier red (comprobado tambien desde un proxy externo): el worker
+//   ya no existe. Los partidos de NBA de hoy solo tienen este enlace.
+// Se listan como "Sin senal" y no se intenta reproducir.
+const SIN_SENAL = [
+  "iptvuk.ink/t/f8rrxujzexpK.m3u8",
+  "masfi-tanha.adriyanmimu.workers.dev",
+];
 
 const DEPORTE = {
   football: "soccer",

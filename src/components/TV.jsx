@@ -568,7 +568,14 @@ function TV() {
           //     m3u8 esta caido FFmpeg tampoco lo abre y el reproductor se
           //     quedaba 45 s en "Cargando..." sin decir nada.
           if (!alreadyProxied) {
-            setPlayerError(`Bloqueado por el servidor (CORS). Reintentando vía proxy... [${data.details}]`);
+            // Solo se habla de CORS cuando la peticion ni siquiera obtuvo
+            // respuesta. Si el servidor contesto un codigo, ese es el motivo.
+            const codigo = data.response?.code;
+            setPlayerError(
+              codigo
+                ? `El servidor de la señal respondió ${codigo}. Probando vía proxy...`
+                : `No se pudo abrir la señal desde esta conexión (CORS). Probando vía proxy...`
+            );
             destroyHls();
             if (!cancelled) setViaProxy(true);
             return;
@@ -803,7 +810,9 @@ function TV() {
   const playEvent = async (ev) => {
     // Senal comprobada al cargar la agenda y no responde: no se intenta.
     if (ev.disponible === false) {
-      setPlayerError("Esta senal no responde ahora mismo. Prueba otro partido.");
+      setPlayerError(
+        "La agenda no da una senal para este partido ahora mismo. Prueba otro."
+      );
       return;
     }
     // Partido de la agenda de respaldo: ya trae el canal de la pagina.
