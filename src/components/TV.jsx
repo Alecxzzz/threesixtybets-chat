@@ -4,6 +4,7 @@ import { channels as staticChannels } from "../data/channels";
 import { resolveStreamUrl, needsProxy, puedeDirecto, transcoderUrl, channelSources, channelSourcesDetailed, esErrorDeCodec, primerNivelSoportado, describirErrorPlayer, hlsRequestConfig } from "../utils/stream";
 import ChannelLogo from "./ChannelLogo";
 import StreamSlot from "./StreamSlot";
+import { fetchAgendaHoy } from "../utils/agendaHoy";
 import {
   fetchChannels,
   fetchEvents,
@@ -116,8 +117,16 @@ function TV() {
 
 
 
-  // Carga los eventos del dia desde la BD (scraper -> POST /admin/events).
-  // Prioridad: eventos de la BD si hay; si no, fallback del events.js estatico.
+  // Canales vigentes para cruzar la agenda de respaldo. El efecto de la
+  // agenda corre una sola vez; aqui se guarda la ultima lista de canales.
+  const channelsRef = useRef(channels);
+  useEffect(() => {
+    channelsRef.current = channels;
+  }, [channels]);
+
+  // Carga los eventos del dia. Fuente principal: el backend (/events). Si esa
+  // lista llega vacia, se arma con ESPN (API publica) y los canales que ya
+  // tiene la pagina; si no, el panel quedaba vacio aunque hubiera partidos.
   useEffect(() => {
     let active = true;
     fetchEvents(getStoredSession())
@@ -126,9 +135,14 @@ function TV() {
         // abren el player de daddylive dentro de la pagina (su marca, "Embed
         // code", "THEATER MODE", botones PLAYER 1-7) y se veia muy mal.
         const jugables = (data?.events || []).filter((ev) => ev?.type !== "iframe");
-        if (active && jugables.length) {
-          setTodayEvents(ordenarPorHora(jugables));
+        if (jugables.length) {
+          if (active) setTodayEvents(ordenarPorHora(jugables));
+          return null;
         }
+        return fetchAgendaHoy(channelsRef.current);
+      })
+      .then((agenda) => {
+        if (active && agenda) setTodayEvents(ordenarPorHora(agenda));
       })
       .catch(() => {})
       .finally(() => {
@@ -662,6 +676,22 @@ function TV() {
   // m3u8 guardado como fallback. Reproduccion DIRECTA en el navegador (el
   // host del stream bloquea IPs de datacenter, el proxy no puede traerlo).
   const playEvent = async (ev) => {
+    // Partido de la agenda de respaldo: ya trae el canal de la pagina.
+    if (ev.channel) {
+      setPlayerError("");
+      setLoading(ev.channel.type !== "iframe");
+      if (viewMode === "dual") {
+        if (activeStream === 1) setChannel1(ev.channel);
+        else setChannel2(ev.channel);
+      } else {
+        setViaProxy(needsProxy(ev.channel));
+        setDirecto(false);
+        setViaTranscoder(false);
+        setSrcIdx(0);
+        setCurrentChannel(ev.channel);
+      }
+      return;
+    }
     setPlayerError("");
     setLoading(true);
     let url = (ev.stream || "").trim();
@@ -978,7 +1008,7 @@ function TV() {
                 Partidos de hoy
               </div>
               <div className="events-empty-msg">
-                No hay partidos programados para hoy.
+                No hay partidos con canal disponible para hoy.
               </div>
             </div>
           )}
