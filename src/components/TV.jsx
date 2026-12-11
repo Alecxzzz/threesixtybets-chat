@@ -5,6 +5,7 @@ import { resolveStreamUrl, needsProxy, puedeDirecto, transcoderUrl, channelSourc
 import ChannelLogo from "./ChannelLogo";
 import StreamSlot from "./StreamSlot";
 import { fetchAgendaHoy } from "../utils/agendaHoy";
+import { fetchAgendaIptv123 } from "../utils/agendaIptv123";
 import {
   fetchChannels,
   fetchEvents,
@@ -125,10 +126,21 @@ function TV() {
   }, [channels]);
 
   // Carga los eventos del dia. Fuente principal: el backend (/events). Si esa
-  // lista llega vacia, se arma con ESPN (API publica) y los canales que ya
-  // tiene la pagina; si no, el panel quedaba vacio aunque hubiera partidos.
+  // lista llega vacia o falla, se usa iptv-123.live (agenda de hoy con su
+  // senal) y, si tampoco hay, ESPN cruzado con los canales de la pagina.
   useEffect(() => {
     let active = true;
+
+    const cargarRespaldo = async () => {
+      try {
+        const agenda = await fetchAgendaIptv123();
+        if (agenda.length) return agenda;
+      } catch {
+        // si el sitio no responde se pasa al siguiente respaldo
+      }
+      return fetchAgendaHoy(channelsRef.current);
+    };
+
     fetchEvents(getStoredSession())
       .then((data) => {
         // Solo eventos con stream directo (m3u8). Los que llegan como "iframe"
@@ -139,12 +151,14 @@ function TV() {
           if (active) setTodayEvents(ordenarPorHora(jugables));
           return null;
         }
-        return fetchAgendaHoy(channelsRef.current);
+        return cargarRespaldo();
       })
       .then((agenda) => {
         if (active && agenda) setTodayEvents(ordenarPorHora(agenda));
       })
-      .catch(() => {})
+      .catch(() => cargarRespaldo().then((agenda) => {
+        if (active && agenda) setTodayEvents(ordenarPorHora(agenda));
+      }))
       .finally(() => {
         // Pase lo que pase se quita el "Cargando calendario...": si falla, el
         // panel muestra el aviso de "no hay partidos" en vez de quedarse
@@ -694,10 +708,24 @@ function TV() {
     }
     setPlayerError("");
     setLoading(true);
-    let url = (ev.stream || "").trim();
-    if (ev.referer) {
+    // iptv-123 entrega enlaces con token temporal: al pulsar se vuelve a
+    // pedir la agenda para usar el enlace fresco del mismo partido.
+    let origen = ev;
+    if (String(ev.id || "").startsWith("123-")) {
       try {
-        const res = await eventResolve(getStoredSession(), ev.referer);
+        const frescos = await fetchAgendaIptv123();
+        const nuevo =
+          frescos.find((p) => p.id === ev.id) ||
+          frescos.find((p) => p.name === ev.name);
+        if (nuevo) origen = { ...ev, ...nuevo };
+      } catch {
+        // sin agenda fresca: se usa el enlace ya cargado
+      }
+    }
+    let url = (origen.stream || "").trim();
+    if (origen.referer) {
+      try {
+        const res = await eventResolve(getStoredSession(), origen.referer);
         if (res?.url) url = res.url;
       } catch (err) {
         console.log("[TV] event-resolve fallo, uso el link guardado:", err?.message);
@@ -714,8 +742,8 @@ function TV() {
       status: "ACTIVO",
       ads: false,
       stream: url,
-      type: ev.type || "m3u8",
-      referer: ev.referer,
+      type: origen.type || "m3u8",
+      referer: origen.referer,
       useProxy: false,
       geoRestriction: "NONE",
     };
