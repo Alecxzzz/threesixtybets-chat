@@ -316,6 +316,9 @@ function SenalGratis() {
   const [estado, setEstado] = useState("cargando"); // cargando | listo | error
   const [aviso, setAviso] = useState("");
   const [intento, setIntento] = useState(0);
+  // El navegador bloquea el autoplay con sonido: si el video queda en pausa
+  // (pantalla negra), se pinta un boton de play encima.
+  const [pausado, setPausado] = useState(true);
 
   useEffect(() => {
     let vivo = true;
@@ -352,6 +355,22 @@ function SenalGratis() {
     if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
     if (!video || !op || op.embed) return undefined;
 
+    // Primero se intenta con sonido; si el navegador lo bloquea, se arranca
+    // silenciado (eso siempre se permite) y el boton de play devuelve el audio.
+    const arrancar = async () => {
+      try {
+        await video.play();
+      } catch {
+        video.muted = true;
+        await video.play().catch(() => { /* el usuario da play */ });
+      }
+    };
+    const alReproducir = () => setPausado(false);
+    const alPausar = () => setPausado(true);
+    video.addEventListener("playing", alReproducir);
+    video.addEventListener("pause", alPausar);
+    if (!video.paused) setPausado(false);
+
     let vivo = true;
     if (op.dash) {
       cargarShaka()
@@ -383,7 +402,7 @@ function SenalGratis() {
             await player.attach(video);
             await player.load(op.url);
             if (!vivo) return;
-            await video.play().catch(() => { /* autoplay bloqueado */ });
+            await arrancar();
           } catch (err) {
             if (vivo) setAviso(describirErrorShaka(err?.code));
           }
@@ -394,17 +413,21 @@ function SenalGratis() {
       hlsRef.current = hls;
       hls.loadSource(op.url);
       hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => { arrancar(); });
       hls.on(Hls.Events.ERROR, (_e, data) => {
         if (data?.fatal) setAviso("Esta señal falló. Prueba otra opción.");
       });
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = op.url;
+      arrancar();
     } else {
       setAviso("Tu navegador no puede reproducir esta señal.");
     }
 
     return () => {
       vivo = false;
+      video.removeEventListener("playing", alReproducir);
+      video.removeEventListener("pause", alPausar);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
       if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
     };
@@ -433,6 +456,37 @@ function SenalGratis() {
             allowFullScreen
             referrerPolicy="origin"
           />
+        ) : null}
+        {/* Play visible: sin el, el autoplay bloqueado deja el cuadro negro. */}
+        {estado === "listo" && !op?.embed && pausado ? (
+          <button
+            type="button"
+            aria-label="Reproducir"
+            onClick={async () => {
+              const v = videoRef.current;
+              if (!v) return;
+              v.muted = false;
+              try {
+                await v.play();
+              } catch {
+                v.muted = true;
+                v.play().catch(() => {});
+              }
+            }}
+            style={{
+              position: "absolute", inset: 0, zIndex: 1, border: 0, cursor: "pointer",
+              background: "rgba(0,0,0,0.35)", display: "flex", alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <span style={{
+              width: 64, height: 64, borderRadius: "50%", background: "rgba(74,222,128,0.95)",
+              color: "#08130c", display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 26, fontWeight: 900, paddingLeft: 4,
+            }}>
+              ▶
+            </span>
+          </button>
         ) : null}
         {estado !== "listo" ? (
           <div style={{
