@@ -19,6 +19,42 @@ const DARK = {
   boxSizing: "border-box",
 };
 
+// Escudo del peleador/equipo: si el partido no trae logo (los eventos fijos
+// de boxeo no lo traen), se pinta un cuadro con sus iniciales en vez del
+// icono de imagen rota.
+function Escudo({ name = "", logo, size = 44 }) {
+  if (logo) {
+    return (
+      <img
+        src={logo}
+        alt=""
+        width={size}
+        height={size}
+        style={{ display: "block", margin: "0 auto 6px", objectFit: "contain", borderRadius: 8 }}
+      />
+    );
+  }
+  const iniciales = (name || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <div
+      style={{
+        width: size, height: size, margin: "0 auto 6px", borderRadius: 8,
+        background: "#1d2733", border: "1px solid #2a3644", color: "#c9d1d9",
+        fontWeight: 800, fontSize: 16, letterSpacing: 1,
+        display: "flex", alignItems: "center", justifyContent: "center",
+      }}
+    >
+      {iniciales || "?"}
+    </div>
+  );
+}
+
 function fmtHora(iso) {
   try {
     return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -128,7 +164,7 @@ export default function ESPNGratis() {
               borderRadius: 14, padding: "14px 16px", marginBottom: 14,
             }}>
               <div style={{ flex: 1, textAlign: "center" }}>
-                <img src={home.logo} alt="" width={44} height={44} style={{ display: "block", margin: "0 auto 6px" }} />
+                <Escudo name={home.name} logo={home.logo} />
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{home.name}</div>
                 {home.record ? (
                   <div style={{ fontSize: 11, color: "#8b95a1" }}>{home.record}</div>
@@ -144,7 +180,7 @@ export default function ESPNGratis() {
                 <div style={{ fontSize: 11, color: "#5c6670" }}>{match.liga}</div>
               </div>
               <div style={{ flex: 1, textAlign: "center" }}>
-                <img src={away.logo} alt="" width={44} height={44} style={{ display: "block", margin: "0 auto 6px" }} />
+                <Escudo name={away.name} logo={away.logo} />
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{away.name}</div>
                 {away.record ? (
                   <div style={{ fontSize: 11, color: "#8b95a1" }}>{away.record}</div>
