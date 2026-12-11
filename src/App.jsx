@@ -19,6 +19,7 @@ import Message from "./components/Message";
 import Input from "./components/Input";
 import LiveScoresWidget from "./components/LiveScoresWidget";
 import InstalarApp from "./components/InstalarApp";
+import EstadisticasFutbol from "./components/EstadisticasFutbol";
 
 const PLANS = [
   { price: "$10", days: "15 dias" },
@@ -505,6 +506,10 @@ function App() {
             <Stats />
           )
         )}
+        {page === "futbol" && (
+          <EstadisticasFutbol />
+        )}
+
         {page === "props" && <Props session={session} />}
         {page === "admin" && session.user.role === "admin" && <AdminKeys session={session} />}
         {page === "transactions" && (
