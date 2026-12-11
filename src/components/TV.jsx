@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import Hls from "hls.js";
 import { channels as staticChannels } from "../data/channels";
-import { events as staticEvents } from "../data/events";
 import { resolveStreamUrl, needsProxy, puedeDirecto, transcoderUrl, channelSources, channelSourcesDetailed, esErrorDeCodec, primerNivelSoportado, describirErrorPlayer, hlsRequestConfig } from "../utils/stream";
 import ChannelLogo from "./ChannelLogo";
 import StreamSlot from "./StreamSlot";
@@ -49,9 +48,11 @@ function TV() {
   const [channels, setChannels] = useState(() =>
     [...staticChannels].sort((a, b) => a.name.localeCompare(b.name))
   );
-  const [todayEvents, setTodayEvents] = useState(staticEvents);
-  // La agenda ya no viene de la18hd (caida): la sirve el backend desde ESPN +
-  // dlive. Mientras llega, el panel muestra "Cargando calendario...".
+  // Arranca vacio: la agenda la sirve el backend (ESPN + dlive). El events.js
+  // estatico era una foto del scraper de la18hd con tokens vencidos; usarlo de
+  // fallback mostraba partidos viejos repetidos. Si el backend no da eventos,
+  // el panel muestra el aviso de "no hay partidos".
+  const [todayEvents, setTodayEvents] = useState([]);
   const [cargandoCalendario, setCargandoCalendario] = useState(true);
   const [currentChannel, setCurrentChannel] = useState(null);
   const [playerError, setPlayerError] = useState("");
