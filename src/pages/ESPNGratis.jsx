@@ -382,9 +382,6 @@ function SenalGratis() {
   const [estado, setEstado] = useState("cargando"); // cargando | listo | error
   const [aviso, setAviso] = useState("");
   const [intento, setIntento] = useState(0);
-  // El navegador bloquea el autoplay con sonido: si el video queda en pausa
-  // (pantalla negra), se pinta un boton de play encima.
-  const [pausado, setPausado] = useState(true);
   // Barra propia del reproductor (el video va sin los controles del navegador).
   const [silenciado, setSilenciado] = useState(false);
   const [pantalla, setPantalla] = useState(false);
@@ -433,12 +430,8 @@ function SenalGratis() {
     const arrancar = () => {
       if (video.paused) video.play().catch(() => { /* siguiente intento */ });
     };
-    const alReproducir = () => setPausado(false);
-    const alPausar = () => setPausado(true);
     const alVolumen = () => setSilenciado(video.muted);
     const alListo = () => arrancar();
-    video.addEventListener("playing", alReproducir);
-    video.addEventListener("pause", alPausar);
     video.addEventListener("canplay", alListo);
     video.addEventListener("volumechange", alVolumen);
     setSilenciado(true);
@@ -536,8 +529,6 @@ function SenalGratis() {
     return () => {
       vivo = false;
       clearInterval(reintento);
-      video.removeEventListener("playing", alReproducir);
-      video.removeEventListener("pause", alPausar);
       video.removeEventListener("canplay", alListo);
       video.removeEventListener("volumechange", alVolumen);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
@@ -659,37 +650,6 @@ function SenalGratis() {
               <IconoPantalla />
             </button>
           </div>
-        ) : null}
-        {/* Play visible: sin el, el autoplay bloqueado deja el cuadro negro. */}
-        {estado === "listo" && !op?.embed && pausado ? (
-          <button
-            type="button"
-            aria-label="Reproducir"
-            onClick={async () => {
-              const v = videoRef.current;
-              if (!v) return;
-              v.muted = false;
-              try {
-                await v.play();
-              } catch {
-                v.muted = true;
-                v.play().catch(() => {});
-              }
-            }}
-            style={{
-              position: "absolute", inset: 0, zIndex: 1, border: 0, cursor: "pointer",
-              background: "rgba(0,0,0,0.35)", display: "flex", alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <span style={{
-              width: 64, height: 64, borderRadius: "50%", background: "rgba(74,222,128,0.95)",
-              color: "#08130c", display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 26, fontWeight: 900, paddingLeft: 4,
-            }}>
-              ▶
-            </span>
-          </button>
         ) : null}
         {estado !== "listo" ? (
           <div style={{
