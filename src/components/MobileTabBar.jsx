@@ -11,7 +11,6 @@ const TABS = [
   { key: "chat", label: "Chat" },
   { key: "tv", label: "TV" },
   { key: "stats", label: "Stats" },
-  { key: "futbol", label: "Futbol" },
 ];
 
 function Icono({ tipo }) {
