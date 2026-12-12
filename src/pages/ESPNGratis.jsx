@@ -89,6 +89,9 @@ const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 export default function ESPNGratis() {
   const [match, setMatch] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const [mostrarSpurs, setMostrarSpurs] = useState(false);
+  const [matchSpurs, setMatchSpurs] = useState(null);
+  const [cargandoSpurs, setCargandoSpurs] = useState(false);
 
   // El CSS global de la app pone body { overflow: hidden } (layout del chat):
   // en esta pagina independiente lo reactivamos para que se pueda scrollear.
@@ -122,6 +125,22 @@ export default function ESPNGratis() {
       clearInterval(id);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mostrarSpurs) return;
+    let alive = true;
+    setCargandoSpurs(true);
+    (async () => {
+      try {
+        const r = await fetch(`${API_URL}/tv-live/match-spurs`);
+        if (!r.ok) return;
+        const d = await r.json();
+        if (alive && d?.teams?.length) setMatchSpurs(d);
+      } catch { /* sin datos */ }
+      finally { if (alive) setCargandoSpurs(false); }
+    })();
+    return () => { alive = false; };
+  }, [mostrarSpurs]);
 
   useEffect(() => { setCargando(false); }, []);
 
@@ -245,6 +264,21 @@ export default function ESPNGratis() {
                 evento programado (HLS, DASH+ClearKey o página embed). */}
             <SenalGratis />
 
+            {/* Boton para ver el segundo partido sin quitar el de arriba */}
+            <div style={{ textAlign: "center", margin: "10px 0 6px" }}>
+              <button
+                type="button"
+                onClick={() => setMostrarSpurs((v) => !v)}
+                style={{
+                  padding: "10px 18px", borderRadius: 10, fontWeight: 800, fontSize: 13,
+                  background: "rgba(74,222,128,0.14)", border: "1px solid #4ade80",
+                  color: "#4ade80", cursor: "pointer",
+                }}
+              >
+                {mostrarSpurs ? "Ocultar Spurs vs Celtics" : "Ver Spurs vs Celtics"}
+              </button>
+            </div>
+
             {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
             {esFutbol && match.event_id ? (
               <>
@@ -266,6 +300,56 @@ export default function ESPNGratis() {
               </>
             ) : null}
           </>
+        ) : null}
+
+        {/* SEGUNDO PARTIDO: Spurs vs Celtics (sin quitar el de arriba) */}
+        {mostrarSpurs ? (
+          <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid #22303c" }}>
+            <h2 style={{ fontSize: 16, margin: "0 0 10px" }}>🏀 Spurs vs Celtics</h2>
+            {cargandoSpurs ? (
+              <p style={{ color: "#8b95a1" }}>Cargando...</p>
+            ) : matchSpurs?.teams?.length ? (
+              <>
+                <div style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  gap: 10, background: "#111820", border: "1px solid #22303c",
+                  borderRadius: 14, padding: "14px 16px", marginBottom: 14,
+                }}>
+                  <div style={{ flex: 1, textAlign: "center" }}>
+                    <Escudo name={matchSpurs.teams[0].name} logo={matchSpurs.teams[0].logo} size={44} />
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{matchSpurs.teams[0].name}</div>
+                    <div style={{ fontSize: 11, color: "#8b95a1" }}>{matchSpurs.teams[0].record}</div>
+                  </div>
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
+                      {matchSpurs.teams[0].score ?? "-"} : {matchSpurs.teams[1].score ?? "-"}
+                    </div>
+                    <div style={{ fontSize: 12, color: matchSpurs.estado === "in" ? "#4ade80" : "#8b95a1", fontWeight: 700 }}>
+                      {matchSpurs.estado === "in" ? `● EN VIVO ${matchSpurs.reloj || ""}` : matchSpurs.status || matchSpurs.estado}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#5c6670", marginTop: 2 }}>{matchSpurs.liga}</div>
+                  </div>
+                  <div style={{ flex: 1, textAlign: "center" }}>
+                    <Escudo name={matchSpurs.teams[1].name} logo={matchSpurs.teams[1].logo} size={44} />
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{matchSpurs.teams[1].name}</div>
+                    <div style={{ fontSize: 11, color: "#8b95a1" }}>{matchSpurs.teams[1].record}</div>
+                  </div>
+                </div>
+                <SenalGratis streamUrl={`${API_URL}/tv-live/stream-spurs`} />
+                {matchSpurs.boxscore?.length ? (
+                  <NbaBoxscore
+                    playersBox={matchSpurs.boxscore}
+                    equipos={matchSpurs.teams}
+                    estado={matchSpurs.estado}
+                    status={matchSpurs.status}
+                    clock={matchSpurs.reloj}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <p style={{ color: "#8b95a1" }}>No disponible ahora.</p>
+            )}
+          </div>
         ) : null}
 
         {cargando ? (
@@ -373,7 +457,8 @@ function IconoPantalla() {
  *  ClearKey, que dash.js descifra con el CDM del propio navegador.
  *  Si no hay evento programado se queda la señal de respaldo de siempre.
  */
-function SenalGratis() {
+function SenalGratis({ streamUrl = "" }) {
+  const urlStream = streamUrl || `${API_URL}/tv-live/stream`;
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const dashRef = useRef(null);
@@ -396,7 +481,7 @@ function SenalGratis() {
     setAviso("");
     (async () => {
       try {
-        const r = await fetch(`${API_URL}/tv-live/stream`);
+        const r = await fetch(urlStream);
         const d = await r.json().catch(() => ({}));
         if (!vivo) return;
         if (!r.ok) {
@@ -416,7 +501,7 @@ function SenalGratis() {
       }
     })();
     return () => { vivo = false; };
-  }, [intento]);
+  }, [intento, urlStream]);
 
   const op = opciones[idx];
 
