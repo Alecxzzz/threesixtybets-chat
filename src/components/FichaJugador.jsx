@@ -126,17 +126,6 @@ function claseTiroCss(t) {
   return "fuera";
 }
 
-function etiquetaTiroCss(t) {
-  const r = String(t.resultado || "").toLowerCase();
-  if (/goal/.test(r)) return "Gol";
-  if (t.a_puerta) return "A puerta";
-  if (/block/.test(r)) return "Bloqueado";
-  if (/post|woodwork/.test(r)) return "Palo";
-  if (/save|saved/.test(r)) return "Atajado";
-  if (/own/.test(r)) return "En propia";
-  return "Fuera";
-}
-
 function COLOR_TIRO_CSS(k) {
   switch (k) {
     case "gol": return "#22c55e";
@@ -186,8 +175,6 @@ function MapaRemates({ disparos, modo, seleccionado, onSeleccionar }) {
     const k = claseTiroCss(t);
     cuenta[k] = (cuenta[k] || 0) + 1;
   }
-
-  const tiroSel = tiros[seleccionado ?? 0] || null;
 
   return (
     <div className="fj-mapa-wrap">
@@ -255,19 +242,8 @@ function MapaRemates({ disparos, modo, seleccionado, onSeleccionar }) {
         ))}
       </div>
 
-      {modo === "remates" && tiroSel ? (
-        <div className="fj-detalle-tiro">
-          <h5>Remate del minuto {tiroSel.min}</h5>
-          <div className="fj-detalle-grid">
-            <div className="fj-detalle-celda">Resultado</div><div className="fj-detalle-celda"><b>{etiquetaTiroCss(tiroSel)}</b></div>
-            <div className="fj-detalle-celda">xG</div><div className="fj-detalle-celda"><b>{tiroSel.xg ?? "—"}</b></div>
-            <div className="fj-detalle-celda">xGOT</div><div className="fj-detalle-celda"><b>{tiroSel.xgot ?? "—"}</b></div>
-            <div className="fj-detalle-celda">Situación</div><div className="fj-detalle-celda"><b>{txt(tiroSel.situacion)}</b></div>
-            <div className="fj-detalle-celda">Tipo</div><div className="fj-detalle-celda"><b>{txt(tiroSel.tipo)}</b></div>
-            <div className="fj-detalle-celda">Zona</div><div className="fj-detalle-celda"><b>{tiroSel.dentro_area ? "Dentro del área" : "Fuera del área"}</b></div>
-          </div>
-        </div>
-      ) : null}
+      {/* El detalle del tiro seleccionado se muestra UNA sola vez, debajo de
+          los chips de minutos (seccion fj-tiro-grid) para no duplicar xG/etc. */}
     </div>
   );
 }

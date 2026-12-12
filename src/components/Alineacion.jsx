@@ -79,26 +79,16 @@ function nombreCorto(nombre) {
   return apellido.length > 11 ? `${apellido.slice(0, 10)}…` : apellido;
 }
 
-function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, indice = 0, onAbrir }) {
+function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, onAbrir }) {
   const nombre = String(jugador?.nombre || "").trim();
   const corto = nombreCorto(nombre);
   const esProbable = tipo === "probable" || tipo === "probable_parcial";
   // Sin % de titularidad conocido (p. ej. probable de ESPN) no se pinta etiqueta.
   const etiqueta = esProbable ? (jugador?.posibilidad != null ? `${jugador.posibilidad}%` : null) : jugador?.nota;
   const fondo = esProbable ? "#1d4ed8" : colorNota(jugador?.nota);
-  // El visitante lleva el nombre encima: así los dos equipos no se pisan en el medio
+  // El visitante lleva el nombre encima de la foto: así los dos equipos no se
+  // pisan en el medio campo. El local lo lleva debajo, como en la referencia.
   const arriba = tono === "visita";
-
-  // Entrada "corriendo": el jugador arranca unos metros hacia el circulo
-  // central y se coloca en su sitio. El desplazamiento viaja en las custom
-  // properties --dx/--dy y lo aplica la animacion CSS del <g> interior.
-  const haciaX = 34 - x;
-  const haciaY = 52.5 - y;
-  const largo = Math.hypot(haciaX, haciaY) || 1;
-  const carrera = 6.2;
-  const deriva = Math.sin(indice * 1.7) * 1.2; // curva distinta en cada uno
-  const dx = ((haciaX / largo) * carrera - (haciaY / largo) * deriva).toFixed(2);
-  const dy = ((haciaY / largo) * carrera + (haciaX / largo) * deriva).toFixed(2);
 
   // Dato extra bajo el nombre segun el chip elegido
   let extra = "";
@@ -106,121 +96,48 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
   else if (detalle === "edad" && jugador?.edad) extra = `${jugador.edad} años`;
   else if (detalle === "pais" && jugador?.pais) extra = jugador.pais;
 
+  // x viene en viewBox 0..68 e y en 0..105: se pasa a % de la cancha HTML.
+  // SIN animación: el jugador no se mueve al entrar ni al tocarlo.
+  const nombreLinea = (
+    <>
+      {jugador?.dorsal ? <em>{jugador.dorsal}</em> : null} {corto}
+      {extra ? <small>{extra}</small> : null}
+    </>
+  );
   return (
-    <g
-      transform={`translate(${x} ${y})`}
-      className="alz-jug"
-      style={{ "--retraso": `${Math.min(indice, 22) * 42}ms` }}
-      role="button"
-      tabIndex={0}
-      aria-label={`${nombre}. Ver sus estadísticas del partido`}
-      onClick={() => onAbrir?.(jugador)}
-      onKeyDown={(ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          onAbrir?.(jugador);
-        }
+    <button
+      type="button"
+      className={`alz-jug2${arriba ? " alz-jug2--arriba" : ""}`}
+      style={{
+        left: `${(x / 68) * 100}%`,
+        top: `${(y / 105) * 100}%`,
+        "--tono": tono === "local" ? COLOR_LOCAL : COLOR_VISITA,
       }}
+      aria-label={`${nombre}${jugador?.dorsal ? `, dorsal ${jugador.dorsal}` : ""}. Ver sus estadísticas del partido`}
+      title={`${nombre}${jugador?.dorsal ? ` · #${jugador.dorsal}` : ""}${jugador?.nota ? ` · nota ${jugador.nota}` : ""}${goles ? ` · ${goles} gol(es)` : ""}${asistencias ? ` · ${asistencias} asistencia(s)` : ""}`}
+      onClick={() => onAbrir?.(jugador)}
     >
-      {/* Capa que se mueve: este <g> no tiene transform propio, asi que la
-          animacion CSS no pisa la posicion del <g> de fuera. */}
-      <g className="alz-jug-mueve" style={{ "--dx": `${dx}px`, "--dy": `${dy}px` }}>
-      <title>
-        {`${nombre}${jugador?.dorsal ? ` · #${jugador.dorsal}` : ""}${jugador?.nota ? ` · nota ${jugador.nota}` : ""}${goles ? ` · ${goles} gol(es)` : ""}${asistencias ? ` · ${asistencias} asistencia(s)` : ""}`}
-      </title>
-
-      {/* sombra proyectada sobre el césped */}
-      <ellipse cx="0.25" cy="3.9" rx="3.15" ry="0.85" fill="rgba(0,0,0,.55)" />
-
-      {/* anillo con degradado: da volumen de esfera */}
-      <circle r="3.55" fill={`url(#alz-aro-${tono})`} />
-      <circle r="3.15" fill="#0b1118" opacity="0.65" />
-
-      {jugador?.foto ? (
-        <g clipPath="url(#alz-clip)">
-          <image
-            href={jugador.foto}
-            x="-3.15"
-            y="-3.15"
-            width="6.3"
-            height="6.3"
-            preserveAspectRatio="xMidYMid slice"
+      {/* Nombre solo en un lado: visita arriba (no pisa al local en el medio),
+          local abajo. Nunca los dos a la vez. */}
+      {arriba ? <span className="alz-jug2-nombre alz-jug2-nombre--top">{nombreLinea}</span> : null}
+      <span className="alz-jug2-foto">
+        {jugador?.foto ? (
+          <img
+            src={jugador.foto}
+            alt=""
+            loading="lazy"
+            onError={(ev) => { ev.currentTarget.style.display = "none"; }}
           />
-        </g>
-      ) : (
-        <text y="1" textAnchor="middle" fontSize="2.5" fontWeight="800" fill="#fff">
-          {(nombre || "?").slice(0, 2).toUpperCase()}
-        </text>
-      )}
-
-      {/* brillo de la parte alta + aro fino claro */}
-      <circle r="3.15" fill="url(#alz-brillo)" />
-      <circle r="3.15" fill="none" stroke="rgba(255,255,255,.8)" strokeWidth="0.2" />
-
-      {/* nota / % de titularidad */}
+        ) : null}
+        <span className="alz-jug2-inicial">{(nombre || "?").slice(0, 2).toUpperCase()}</span>
+        {goles > 0 ? <span className="alz-jug2-gol" aria-hidden="true">⚽{goles > 1 ? goles : ""}</span> : null}
+        {asistencias > 0 ? <span className="alz-jug2-asist" aria-hidden="true">A{asistencias > 1 ? asistencias : ""}</span> : null}
+      </span>
       {etiqueta !== undefined && etiqueta !== null && etiqueta !== "" ? (
-        <g transform="translate(2.35 -2.35)">
-          <circle r="1.55" fill="rgba(0,0,0,.55)" />
-          <circle r="1.35" fill={fondo} stroke="#0b1118" strokeWidth="0.18" />
-          <text y="0.5" textAnchor="middle" fontSize="1.55" fontWeight="800" fill="#fff">
-            {etiqueta}
-          </text>
-        </g>
+        <span className="alz-jug2-nota" style={{ background: fondo }}>{etiqueta}</span>
       ) : null}
-
-      {/* goles y asistencias EN VIVO, sobre el jugador */}
-      {goles > 0 ? (
-        <g transform="translate(-2.75 -2.6)">
-          <circle r="1.7" fill="#0b1118" stroke="#facc15" strokeWidth="0.25" />
-          <text y="0.62" textAnchor="middle" fontSize="1.85">⚽</text>
-          {goles > 1 ? (
-            <text x="1.9" y="-1.2" textAnchor="middle" fontSize="1.7" fontWeight="800" fill="#facc15">
-              {goles}
-            </text>
-          ) : null}
-        </g>
-      ) : null}
-
-      {asistencias > 0 ? (
-        <g transform="translate(-2.75 2.7)">
-          <circle r="1.55" fill="#0b1118" stroke="#38bdf8" strokeWidth="0.25" />
-          <text y="0.58" textAnchor="middle" fontSize="1.6" fontWeight="800" fill="#7dd3fc">
-            A
-          </text>
-          {asistencias > 1 ? (
-            <text x="1.8" y="-1.1" textAnchor="middle" fontSize="1.6" fontWeight="800" fill="#7dd3fc">
-              {asistencias}
-            </text>
-          ) : null}
-        </g>
-      ) : null}
-
-      {/* apellido, en texto limpio (sin pastilla) */}
-      <text
-        y={arriba ? -5.85 : 5.85}
-        textAnchor="middle"
-        fontSize="2.05"
-        fontWeight="800"
-        fill="#ffffff"
-        style={{ paintOrder: "stroke", stroke: "rgba(4,10,7,.9)", strokeWidth: 0.6 }}
-      >
-        {corto}
-      </text>
-
-      {extra ? (
-        <text
-          y={arriba ? -8.15 : 8.15}
-          textAnchor="middle"
-          fontSize="1.8"
-          fontWeight="700"
-          fill="#c3d2e2"
-          style={{ paintOrder: "stroke", stroke: "rgba(4,10,7,.85)", strokeWidth: 0.45 }}
-        >
-          {extra}
-        </text>
-      ) : null}
-      </g>
-    </g>
+      {!arriba ? <span className="alz-jug2-nombre alz-jug2-nombre--bot">{nombreLinea}</span> : null}
+    </button>
   );
 }
 
@@ -559,85 +476,17 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
           publico={publico}
         />
       ) : vista === "campo" ? (
-        <svg
-          viewBox="0 0 68 105"
-          className="alz-campo alz-campo-v"
-          role="img"
-          aria-label="Alineación del partido"
-        >
-          <defs>
-            <clipPath id="alz-clip">
-              <circle r="3.15" />
-            </clipPath>
-
-            {/* Césped con volumen: degradado + viñeta */}
-            <linearGradient id="alz-cesped" x1="0" y1="0" x2="0.25" y2="1">
-              <stop offset="0%" stopColor="#2f8349" />
-              <stop offset="45%" stopColor="#1e6537" />
-              <stop offset="100%" stopColor="#0a2c18" />
-            </linearGradient>
-            <radialGradient id="alz-vineta" cx="0.5" cy="0.43" r="0.8">
-              <stop offset="52%" stopColor="#ffffff" stopOpacity="0.08" />
-              <stop offset="100%" stopColor="#000000" stopOpacity="0.45" />
-            </radialGradient>
-
-            {/* Aros 3D de cada equipo (luz arriba a la izquierda) */}
-            <radialGradient id="alz-aro-local" cx="0.34" cy="0.26" r="0.8">
-              <stop offset="0%" stopColor="#8df0b0" />
-              <stop offset="55%" stopColor="#22c55e" />
-              <stop offset="100%" stopColor="#0f4527" />
-            </radialGradient>
-            <radialGradient id="alz-aro-visita" cx="0.34" cy="0.26" r="0.8">
-              <stop offset="0%" stopColor="#ffe0b8" />
-              <stop offset="55%" stopColor="#f97316" />
-              <stop offset="100%" stopColor="#6d2a10" />
-            </radialGradient>
-            <radialGradient id="alz-brillo" cx="0.32" cy="0.22" r="0.74">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.6" />
-              <stop offset="52%" stopColor="#ffffff" stopOpacity="0.05" />
-              <stop offset="100%" stopColor="#000000" stopOpacity="0.22" />
-            </radialGradient>
-
-            <filter id="alz-sombra-campo" x="-8%" y="-8%" width="116%" height="116%">
-              <feDropShadow dx="0" dy="1.4" stdDeviation="1.5" floodColor="#000000" floodOpacity="0.55" />
-            </filter>
-          </defs>
-
-          {/* Césped */}
-          <rect
-            x="0.5"
-            y="0.5"
-            width="67"
-            height="104"
-            rx="2.4"
-            fill="url(#alz-cesped)"
-            filter="url(#alz-sombra-campo)"
-          />
-          {Array.from({ length: 10 }).map((_, i) => (
-            <rect
-              key={i}
-              x="0.5"
-              y={0.5 + i * 10.4}
-              width="67"
-              height="10.4"
-              fill={i % 2 ? "rgba(255,255,255,.035)" : "transparent"}
-            />
-          ))}
-          <rect x="0.5" y="0.5" width="67" height="104" rx="2.4" fill="url(#alz-vineta)" />
-
-          {/* Líneas */}
-          <g stroke="rgba(255,255,255,.28)" strokeWidth="0.3" fill="none">
-            <rect x="1.2" y="1.2" width="65.6" height="102.6" rx="1.6" />
-            <line x1="1.2" y1="52.5" x2="66.8" y2="52.5" />
-            <circle cx="34" cy="52.5" r="8.6" />
-            <rect x="13.84" y="1.2" width="40.32" height="16.5" />
-            <rect x="13.84" y="87.3" width="40.32" height="16.5" />
-            <rect x="24.84" y="1.2" width="18.32" height="5.6" />
-            <rect x="24.84" y="98.2" width="18.32" height="5.6" />
-            <path d="M 25.4 17.7 Q 34 26.4 42.6 17.7" />
-            <path d="M 25.4 87.3 Q 34 78.6 42.6 87.3" />
-          </g>
-          <circle cx="34" cy="52.5" r="0.55" fill="rgba(255,255,255,.5)" />
+        <div className="alz-campo2" aria-label="Alineación del partido">
+          {/* Lineas de la cancha (decoracion): el cesped y las marcas van en CSS */}
+          <div className="alz-lineas" aria-hidden="true">
+            <span className="alz-lin alz-lin--borde" />
+            <span className="alz-lin alz-lin--medio" />
+            <span className="alz-lin alz-lin--circulo" />
+            <span className="alz-lin alz-lin--area alz-lin--area-top" />
+            <span className="alz-lin alz-lin--area alz-lin--area-bot" />
+            <span className="alz-lin alz-lin--chica alz-lin--chica-top" />
+            <span className="alz-lin alz-lin--chica alz-lin--chica-bot" />
+          </div>
 
           {filasLocal.map((fila, i) =>
             reparte(fila).map(({ jugador, x }, k) => (
@@ -651,7 +500,6 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                 detalle={chip}
                 goles={aporteDe(jugador).goles}
                 asistencias={aporteDe(jugador).asistencias}
-                indice={i * 5 + k}
                 onAbrir={abrirJugador}
               />
             ))
@@ -668,12 +516,11 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                 detalle={chip}
                 goles={aporteDe(jugador).goles}
                 asistencias={aporteDe(jugador).asistencias}
-                indice={i * 5 + k}
                 onAbrir={abrirJugador}
               />
             ))
           )}
-        </svg>
+        </div>
       ) : (
         <div className="alz-lista">
           {[
