@@ -107,7 +107,6 @@ function Sidebar({ open, close, page, setPage, user }) {
     { page: "tv", label: "TV", icon: "tv" },
     { page: "credits", label: "Compra y canjeo", icon: "credits" },
     { page: "stats", label: "Estadisticas", icon: "stats" },
-    { page: "futbol", label: "Futbol", icon: "stats" },
     { page: "props", label: "Props", icon: "props" },
     { page: "transactions", label: "Historial de transacciones", icon: "transactions" },
   ];
