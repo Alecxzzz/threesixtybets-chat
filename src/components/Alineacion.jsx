@@ -82,8 +82,10 @@ function nombreCorto(nombre) {
 function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, indice = 0, onAbrir }) {
   const nombre = String(jugador?.nombre || "").trim();
   const corto = nombreCorto(nombre);
-  const etiqueta = tipo === "probable" ? `${jugador?.posibilidad ?? 0}%` : jugador?.nota;
-  const fondo = tipo === "probable" ? "#1d4ed8" : colorNota(jugador?.nota);
+  const esProbable = tipo === "probable" || tipo === "probable_parcial";
+  // Sin % de titularidad conocido (p. ej. probable de ESPN) no se pinta etiqueta.
+  const etiqueta = esProbable ? (jugador?.posibilidad != null ? `${jugador.posibilidad}%` : null) : jugador?.nota;
+  const fondo = esProbable ? "#1d4ed8" : colorNota(jugador?.nota);
   // El visitante lleva el nombre encima: así los dos equipos no se pisan en el medio
   const arriba = tono === "visita";
 
@@ -223,7 +225,8 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
 }
 
 function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, onAbrir }) {
-  const etiqueta = tipo === "probable" ? `${jugador?.posibilidad ?? 0}%` : jugador?.nota;
+  const esProbable = tipo === "probable" || tipo === "probable_parcial";
+  const etiqueta = esProbable ? (jugador?.posibilidad != null ? `${jugador.posibilidad}%` : null) : jugador?.nota;
   return (
     <li
       className={`alz-fila${onAbrir ? " alz-fila-click" : ""}`}
@@ -253,7 +256,7 @@ function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, onAbrir
       {etiqueta != null && etiqueta !== "" ? (
         <span
           className="alz-fila-nota"
-          style={{ background: tipo === "probable" ? "#1d4ed8" : colorNota(jugador?.nota) }}
+          style={{ background: esProbable ? "#1d4ed8" : colorNota(jugador?.nota) }}
         >
           {etiqueta}
         </span>
@@ -466,7 +469,15 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
   }
 
   const { local, visita, tipo } = datos;
-  const probable = tipo === "probable";
+  const probable = tipo === "probable" || tipo === "probable_parcial";
+  const sinTitulares = !(local?.titulares?.length || visita?.titulares?.length);
+  if (sinTitulares || tipo === "sin_alineacion") {
+    return (
+      <p className="alz-vacio">
+        {datos.aviso || "Todavía no hay alineación disponible para este partido. Se mostrará cuando se publique."}
+      </p>
+    );
+  }
   // La pestaña Tracker solo se pinta si el backend confirma que este partido
   // publica el widget de Opta: antes aparecia siempre y moria en un mensaje.
   const puedeTracker = Boolean(datos.tracker);
@@ -513,6 +524,8 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
           ) : null}
         </div>
       </div>
+
+      {datos.aviso ? <p className="alz-aviso">{datos.aviso}</p> : null}
 
       <div className="alz-chips">
         {[
