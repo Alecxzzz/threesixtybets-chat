@@ -382,6 +382,9 @@ function SenalGratis() {
   const [estado, setEstado] = useState("cargando"); // cargando | listo | error
   const [aviso, setAviso] = useState("");
   const [intento, setIntento] = useState(0);
+  // Evento sin señales (boxeo exclusivo de Netflix): el backend manda el motivo
+  // y en lugar del video se pinta ese aviso.
+  const [motivo, setMotivo] = useState("");
   // Barra propia del reproductor (el video va sin los controles del navegador).
   const [silenciado, setSilenciado] = useState(false);
   const [pantalla, setPantalla] = useState(false);
@@ -402,6 +405,7 @@ function SenalGratis() {
           return;
         }
         const lista = (d?.opciones || []).filter((o) => o?.url);
+        setMotivo(lista.length ? "" : (typeof d?.motivo === "string" ? d.motivo : ""));
         setOpciones(lista.length ? lista : [{ label: "SEÑAL DE RESPALDO", url: STREAM_EMBED, embed: true }]);
         setIdx(0);
         setEstado("listo");
@@ -572,6 +576,18 @@ function SenalGratis() {
       if (document.pictureInPictureElement) await document.exitPictureInPicture();
       else if (document.pictureInPictureEnabled) await v.requestPictureInPicture();
     } catch { /* sin PiP disponible */ }
+  }
+
+  if (motivo) {
+    return (
+      <div style={{
+        marginBottom: 14, padding: "28px 18px", borderRadius: 14, textAlign: "center",
+        border: "1px solid #22303c", background: "#111820",
+      }}>
+        <div style={{ fontSize: 34, marginBottom: 8 }}>📺</div>
+        <p style={{ margin: 0, color: "#c9d1d9", lineHeight: 1.5 }}>{motivo}</p>
+      </div>
+    );
   }
 
   return (
