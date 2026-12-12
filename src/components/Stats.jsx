@@ -615,10 +615,10 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         <div className="sd-tabs" role="tablist" aria-label="Secciones del partido">
         {[
           { key: "resumen", label: "Resumen" },
-          { key: "stats", label: "Estadisticas" },
           { key: "alineacion", label: "Alineación" },
-          { key: "h2h", label: "H2H" },
+          { key: "stats", label: "Estadisticas" },
           { key: "tabla", label: "Tabla" },
+          { key: "h2h", label: "H2H" },
         ].map((t) => (
           <button
             key={t.key}
