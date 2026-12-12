@@ -1,5 +1,6 @@
-en import { useEffect, useMemo, useState } from "react";
-import { getStoredSession, fetchEstadisticasPartido } from "../services/api";
+import { useEffect, useMemo, useState } from "react";
+import { getStoredSession, fetchEstadisticasPartido, fetchEstadisticasPublicas } from "../services/api";
+import TrackerPartido from "./TrackerPartido";
 
 /**
  * Pestaña Estadísticas del partido, estilo tracker profesional:
@@ -101,16 +102,6 @@ function etiqueta(valor, esPorcentaje) {
 }
 
 
-/** Polilinea recta para el momentum. Con curvas suaves los puntos recortados
- *  al centro se "salen" del eje y queda una franja vacia; con segmentos rectos
- *  el area toca siempre la linea central y los picos quedan definidos, como en
- *  los trackers de referencia. */
-function polilinea(puntos) {
-  return puntos
-    .map((c, i) => `${i ? "L" : "M"}${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-    .join(" ");
-}
-
 /* ------------------------------------------------------------------ */
 /* 1. Momentum por minuto                                             */
 /* ------------------------------------------------------------------ */
@@ -181,7 +172,7 @@ function Momentum({ puntos, equipos, minuto }) {
             {vista.barras.map((b, i) => (
               <rect
                 key={i}
-                className="est-barra"
+                className={`est-barra ${b.positivo ? "est-barra--arriba" : "est-barra--abajo"}`}
                 style={{ "--i": i }}
                 x={b.x - vista.anchoBarra / 2}
                 y={b.positivo ? vista.MEDIO - b.alto : vista.MEDIO}
@@ -483,11 +474,16 @@ function Esqueleto() {
 /* ------------------------------------------------------------------ */
 /* Componente principal                                               */
 /* ------------------------------------------------------------------ */
-export default function EstadisticasPartido({ eventId, league = null, respaldo = null }) {
+export default function EstadisticasPartido({
+  eventId,
+  league = null,
+  respaldo = null,
+  publico = false,
+}) {
   // `null` = cargando. Se resuelve de forma perezosa para no escribir estado
   // dentro del efecto (react-hooks/set-state-in-effect).
   const [datos, setDatos] = useState(() =>
-    getStoredSession() && eventId
+    publico || (getStoredSession() && eventId)
       ? null
       : { ok: false, detalle: "Inicia sesión para ver las estadísticas." }
   );
@@ -497,7 +493,11 @@ export default function EstadisticasPartido({ eventId, league = null, respaldo =
     if (datos) return undefined;
     let cancelado = false;
 
-    fetchEstadisticasPartido(getStoredSession(), "soccer", eventId, league)
+    const pedir = publico
+      ? fetchEstadisticasPublicas
+      : () => fetchEstadisticasPartido(getStoredSession(), "soccer", eventId, league);
+
+    pedir()
       .then((r) => {
         if (!cancelado) setDatos(r || { ok: false });
       })
@@ -508,7 +508,7 @@ export default function EstadisticasPartido({ eventId, league = null, respaldo =
     return () => {
       cancelado = true;
     };
-  }, [datos, eventId, league]);
+  }, [datos, eventId, league, publico]);
 
   if (!datos) return <Esqueleto />;
 
@@ -546,12 +546,33 @@ export default function EstadisticasPartido({ eventId, league = null, respaldo =
     filas: (g.filas || []).map((f) => ({ ...f, titulo: t(f.titulo) })),
   }));
   const pose = top.find((f) => f.grafico) || null;
-  const filas = top.filter((f) => !f.grafico);
+  // Mercado y modelo SIEMPRE primero: posesiones/xG/xA antes del resto.
+  const filas = top
+    .filter((f) => !f.grafico)
+    .sort((a, b) => {
+      const pa = ["Goles esperados (xG)", "Asistencias esperadas (xA)", "Goles", "Tiros", "Tiros a puerta"].indexOf(a.titulo);
+      const pb = ["Goles esperados (xG)", "Asistencias esperadas (xA)", "Goles", "Tiros", "Tiros a puerta"].indexOf(b.titulo);
+      if (pa === -1 && pb === -1) return 0;
+      if (pa === -1) return 1;
+      if (pb === -1) return -1;
+      return pa - pb;
+    });
   const visibles = abierto ? filas : filas.slice(0, 5);
   const hayMas = filas.length > visibles.length || grupos.length > 0;
 
   return (
     <div className="est-stack">
+      {/* Tracker en vivo: se enseña siempre que la fuente lo publique (sin soloSiHay,
+          porque en la pestaña Estadísticas el usuario quiere ver el estado real). */}
+      {eventId ? (
+        <TrackerPartido
+          eventId={eventId}
+          league={league || null}
+          dataTab="stats"
+          publico={publico}
+        />
+      ) : null}
+
       {datos.momento?.length ? (
         <Momentum puntos={datos.momento} equipos={equipos} minuto={datos.minuto} />
       ) : null}

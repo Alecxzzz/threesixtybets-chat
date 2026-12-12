@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import NbaBoxscore from "../components/NbaBoxscore";
+import Alineacion from "../components/Alineacion";
+import EstadisticasPartido from "../components/EstadisticasPartido";
+import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
 
 const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -15,6 +18,48 @@ const DARK = {
   padding: "16px 12px 40px",
   boxSizing: "border-box",
 };
+
+// Escudo del peleador/equipo: si el partido no trae logo (los eventos fijos
+// de boxeo no lo traen), se pinta un cuadro con sus iniciales en vez del
+// icono de imagen rota.
+function Escudo({ name = "", logo, size = 44, recorte = false }) {
+  if (logo) {
+    return (
+      <img
+        src={logo}
+        alt=""
+        width={size}
+        height={size}
+        style={{
+          display: "block", margin: "0 auto 6px",
+          objectFit: recorte ? "cover" : "contain",
+          borderRadius: recorte ? "50%" : 8,
+          border: recorte ? "2px solid #2a3644" : "none",
+          background: "#0b1014",
+        }}
+      />
+    );
+  }
+  const iniciales = (name || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <div
+      style={{
+        width: size, height: size, margin: "0 auto 6px", borderRadius: 8,
+        background: "#1d2733", border: "1px solid #2a3644", color: "#c9d1d9",
+        fontWeight: 800, fontSize: 16, letterSpacing: 1,
+        display: "flex", alignItems: "center", justifyContent: "center",
+      }}
+    >
+      {iniciales || "?"}
+    </div>
+  );
+}
 
 function fmtHora(iso) {
   try {
@@ -33,40 +78,20 @@ function restar(iso) {
 const STREAM_FIJO = "https://barinaslive1.boldmss.com/ESPN_2/ESPN_2.isml/ESPN_2.m3u8";
 const FALLBACK_STREAM = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_FIJO)}`;
 
-// DASH: se carga desde el CDN SOLO si el partido trae una opcion .mpd
-// (dash.js pesa ~300 KB y el 90% de las señales son HLS). El paquete npm
-// dash.js@4 trae el campo "exports" mal formado y rompe el build de Vite.
-const DASH_CDN = "https://cdn.dashjs.org/latest/dash.all.min.js";
-let dashPromesa = null;
+// Stream del partido destacado (embed de gooz).
+const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 
-function cargarDashJs() {
-  if (window.dashjs?.MediaPlayer) return Promise.resolve(window.dashjs);
-  if (dashPromesa) return dashPromesa;
-  dashPromesa = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = DASH_CDN;
-    script.async = true;
-    script.onload = () =>
-      window.dashjs?.MediaPlayer ? resolve(window.dashjs) : reject(new Error("dash.js sin MediaPlayer"));
-    script.onerror = () => reject(new Error("no se pudo cargar dash.js"));
-    document.head.appendChild(script);
-  });
-  return dashPromesa;
-}
+// DASH: se reproduce con Shaka (se baja del CDN solo si el partido trae una
+// opcion .mpd). dash.js se probo y no sirve para estas señales: el .mpd
+// declara Widevine/PlayReady y pide Widevine, pero la llave que manda el
+// backend es ClearKey; Shaka la fuerza y descifra sin servidor de licencias.
 
 export default function ESPNGratis() {
   const [match, setMatch] = useState(null);
   const [cargando, setCargando] = useState(true);
-  const [playerState, setPlayerState] = useState("cargando"); // cargando|listo|antes|fuera|error
-  const [restanteMs, setRestanteMs] = useState(0);
-  const videoRef = useRef(null);
-  const hlsRef = useRef(null);
-  const dashRef = useRef(null);
-  const reintentosRef = useRef(0);
-  const opcionesRef = useRef([]);
-  const cambiarOpcionRef = useRef(null);
-  const [opcionActiva, setOpcionActiva] = useState(0);
-  const [embedUrl, setEmbedUrl] = useState("");
+  const [mostrarSpurs, setMostrarSpurs] = useState(false);
+  const [matchSpurs, setMatchSpurs] = useState(null);
+  const [cargandoSpurs, setCargandoSpurs] = useState(false);
 
   // El CSS global de la app pone body { overflow: hidden } (layout del chat):
   // en esta pagina independiente lo reactivamos para que se pueda scrollear.
@@ -79,236 +104,70 @@ export default function ESPNGratis() {
     };
   }, []);
 
-  // Marcador y estadisticas: refresco cada 30 s
+  // Marcador y estadisticas de la final: el partido lo decide el backend desde
+  // su programacion (FREE_ESPN_EVENTOS); la pagina solo pinta.
   useEffect(() => {
     let alive = true;
-    async function cargar() {
+    async function cargarPartido() {
       try {
         const r = await fetch(`${API_URL}/tv-live/match`);
+        if (!r.ok) return;
         const d = await r.json();
-        if (!alive) return;
-        setMatch(d);
-        if (d?.cierre) setRestanteMs(restar(d.cierre));
+        if (alive && d?.teams?.length) setMatch(d);
       } catch {
-        /* sin datos: se reintenta en el proximo ciclo */
-      } finally {
-        if (alive) setCargando(false);
+        /* backend/ESPN caidos: se queda con lo ultimo que hubiera */
       }
     }
-    cargar();
-    const id = setInterval(cargar, 30000);
+    cargarPartido();
+    const id = setInterval(cargarPartido, 30000);
     return () => {
       alive = false;
       clearInterval(id);
     };
   }, []);
 
-  // Cuenta regresiva cada segundo
   useEffect(() => {
-    const id = setInterval(() => {
-      if (match?.cierre) setRestanteMs(restar(match.cierre));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [match?.cierre]);
-
-  // Reproductor: pide al backend hasta 3 senales validadas (Opcion 1/2/3).
-  // Auto-reintento: si la senal muere, prueba la siguiente opcion sola.
-  useEffect(() => {
+    if (!mostrarSpurs) return;
     let alive = true;
-    async function cargarOpciones() {
+    setCargandoSpurs(true);
+    (async () => {
       try {
-        const r = await fetch(`${API_URL}/tv-live/stream`);
-        if (!alive) return null;
-        if (r.status === 403) {
-          setPlayerState((match?.apertura && new Date(match.apertura) > new Date()) ? "antes" : "fuera");
-          return null;
-        }
-        if (!r.ok) return null;
+        const r = await fetch(`${API_URL}/tv-live/match-spurs`);
+        if (!r.ok) return;
         const d = await r.json();
-        return d?.opciones || (d?.url ? [{ label: "Opción 1", url: d.url }] : null);
-      } catch {
-        return null;
-      }
-    }
-    // --- Utilidades del reproductor -------------------------------------
-    function soltarDash() {
-      if (dashRef.current) {
-        try {
-          dashRef.current.reset();
-        } catch {
-          /* el player ya estaba muerto */
-        }
-        dashRef.current = null;
-      }
-    }
+        if (alive && d?.teams?.length) setMatchSpurs(d);
+      } catch { /* sin datos */ }
+      finally { if (alive) setCargandoSpurs(false); }
+    })();
+    return () => { alive = false; };
+  }, [mostrarSpurs]);
 
-    /** Pasa a la siguiente opcion cuando una señal muere. */
-    function siguienteOpcion(urlActual) {
-      const idx = opcionesRef.current.findIndex((o) => o.url === urlActual);
-      const siguiente = opcionesRef.current[(idx + 1) % Math.max(1, opcionesRef.current.length)];
-      if (reintentosRef.current < 6 && siguiente) {
-        reintentosRef.current += 1;
-        setTimeout(() => { if (alive) iniciar(siguiente.url); }, 2500);
-      } else {
-        setPlayerState("error");
-      }
-    }
-
-    /** DASH (.mpd): hls.js no lo reproduce. Con llave ClearKey el navegador
-     *  descifra solo (CDM org.w3.clearkey), sin servidor de licencias. */
-    async function iniciarDash(opcion, video) {
-      let dashjs;
-      try {
-        dashjs = await cargarDashJs();
-      } catch {
-        if (alive) setPlayerState("error");
-        return;
-      }
-      if (!alive || !video) return;
-      soltarDash();
-      const player = dashjs.MediaPlayer().create();
-      dashRef.current = player;
-      const drm = opcion.drm;
-      if (drm?.type === "clearkey" && drm.kid && drm.key) {
-        player.setProtectionData({
-          "org.w3.clearkey": {
-            clearkeys: { [String(drm.kid).toLowerCase()]: String(drm.key).toLowerCase() },
-          },
-        });
-      }
-      player.on("error", () => {
-        if (dashRef.current !== player) return;
-        setPlayerState("cargando");
-        siguienteOpcion(opcion.url);
-      });
-      player.initialize(video, opcion.url, true);
-      reintentosRef.current = 0;
-      setPlayerState("listo");
-    }
-
-    async function iniciar(urlPropia) {
-      setPlayerState("cargando");
-      const video = videoRef.current;
-      if (!video) return;
-      try {
-        let url = urlPropia;
-        if (!url) {
-          if (opcionesRef.current.length) {
-            url = opcionesRef.current[0].url;
-          } else {
-            const ops = await cargarOpciones();
-            if (!alive) return;
-            if (ops) opcionesRef.current = ops;
-            url = opcionesRef.current[0]?.url || FALLBACK_STREAM;
-          }
-        }
-        if (!alive) return;
-
-        // Señal tipo embed (pagina HTML con su propio player): va en iframe.
-        const opcion = opcionesRef.current.find((o) => o.url === url);
-        if (opcion?.embed) {
-          if (hlsRef.current) {
-            hlsRef.current.destroy();
-            hlsRef.current = null;
-          }
-          soltarDash();
-          if (video) {
-            try {
-              video.pause();
-              video.removeAttribute("src");
-              video.load();
-            } catch {
-              /* el video puede no haber cargado nada */
-            }
-          }
-          setEmbedUrl(url);
-          setPlayerState("listo");
-          return;
-        }
-        setEmbedUrl("");
-
-        if (!alive || !video) return;
-
-        // DASH (.mpd): hls.js no lo abre -> dash.js (+ ClearKey si trae llave).
-        if (opcion?.dash) {
-          await iniciarDash(opcion, video);
-          return;
-        }
-
-        if (hlsRef.current) {
-          hlsRef.current.destroy();
-          hlsRef.current = null;
-        }
-        soltarDash();
-        if (Hls.isSupported()) {
-          const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
-          hlsRef.current = hls;
-          hls.loadSource(url);
-          hls.attachMedia(video);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            reintentosRef.current = 0; // senal viva: reiniciar el contador
-            video.play().catch(() => { /* autoplay bloqueado: el usuario da play */ });
-          });
-          hls.on(Hls.Events.ERROR, (_e, data) => {
-            if (!data?.fatal) return;
-            // Senal congelada/muerta: cambiar SOLO a la siguiente opcion
-            // (el backend entrega opciones validadas en vivo).
-            siguienteOpcion(url);
-          });
-        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-          video.src = url;
-          video.play().catch(() => {});
-        } else {
-          setPlayerState("error");
-          return;
-        }
-        setPlayerState("listo");
-      } catch {
-        if (alive) setPlayerState("error");
-      }
-    }
-    function cambiarOpcion(idx) {
-      const op = opcionesRef.current[idx];
-      if (!op) return;
-      reintentosRef.current = 0;
-      setOpcionActiva(idx);
-      iniciar(op.url);
-    }
-    cambiarOpcionRef.current = cambiarOpcion;
-    window.__cambiarSenal = cambiarOpcion;
-
-    if (!match) return; // esperando datos del backend
-    if (!match.teams) {
-      // Partido no encontrado en ESPN: reproducir igual con el stream fijo
-      iniciar(FALLBACK_STREAM);
-      return;
-    }
-    if (match.disponible) iniciar();
-    else setPlayerState(match?.apertura ? "antes" : "fuera");
-    return () => {
-      alive = false;
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
-      if (dashRef.current) {
-        try {
-          dashRef.current.reset();
-        } catch {
-          /* ya estaba destruido */
-        }
-        dashRef.current = null;
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [match?.disponible, !!match?.teams]);
+  useEffect(() => { setCargando(false); }, []);
 
   const home = match?.teams?.[0] || {};
   const away = match?.teams?.[1] || {};
   const enVivo = match?.estado === "in";
   // Cuartos y boxscore SOLO con el partido ya iniciado (antes no existen).
   const iniciado = match?.estado === "in" || match?.estado === "post";
-  const minutosRestantes = Math.ceil(restanteMs / 60000);
+  // Futbol: alineaciones y estadisticas/tracker de FotMob. La pagina es
+  // publica, asi que se piden a /tv-live/* (sin sesion).
+  const esFutbol = (match?.sport || "soccer") === "soccer";
+  // Boxeo: las fotos de los peleadores van en redondo (recorte tipo retrato).
+  const esBoxeo = match?.sport === "boxing";
+  // Respaldo: la tabla plana de ESPN que ya trae /tv-live/match, para cuando
+  // FotMob no publica el partido.
+  const respaldoStats = home.statistics?.length
+    ? {
+        Estadisticas: (home.statistics || []).map((st, i) => ({
+          name: (st.name || "")
+            .replace(/([A-Z])/g, " $1")
+            .replace(/^./, (c) => c.toUpperCase())
+            .trim(),
+          home: st.label ?? "-",
+          away: away.statistics?.[i]?.label ?? "-",
+        })),
+      }
+    : null;
 
   return (
     <div style={DARK}>
@@ -323,50 +182,181 @@ export default function ESPNGratis() {
           </div>
         </header>
 
-        {cargando ? (
-          <p style={{ color: "#8b95a1" }}>Cargando el partido...</p>
-        ) : (
+        {/* MARCADOR DEL PARTIDO (el backend elige el partido) */}
+        {match?.teams?.length ? (
           <>
-            {/* MARCADOR (solo si el partido esta en la agenda de ESPN) */}
-            {match?.teams && (
             <div style={{
               display: "flex", alignItems: "center", justifyContent: "space-between",
               gap: 10, background: "#111820", border: "1px solid #22303c",
               borderRadius: 14, padding: "14px 16px", marginBottom: 14,
             }}>
               <div style={{ flex: 1, textAlign: "center" }}>
-                <img src={home.logo} alt="" width={44} height={44} style={{ display: "block", margin: "0 auto 6px" }} />
+                <Escudo name={home.name} logo={home.logo} size={esBoxeo ? 76 : 44} recorte={esBoxeo} />
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{home.name}</div>
+                {home.record ? (
+                  <div style={{ fontSize: 11, color: "#8b95a1" }}>{home.record}</div>
+                ) : null}
               </div>
               <div style={{ textAlign: "center" }}>
-                <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
-                  {home.score ?? "-"} : {away.score ?? "-"}
-                </div>
+                {esBoxeo ? (
+                  <div style={{ fontWeight: 900, fontSize: 30, letterSpacing: 1, lineHeight: "40px" }}>VS</div>
+                ) : (
+                  <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
+                    {home.score ?? "-"} : {away.score ?? "-"}
+                  </div>
+                )}
                 <div style={{ fontSize: 12, color: enVivo ? "#4ade80" : "#8b95a1", fontWeight: 700 }}>
                   {enVivo ? `● EN VIVO ${match.reloj || ""}` : match.status || match.estado}
                 </div>
-                <div style={{ fontSize: 11, color: "#5c6670" }}>{match.liga}</div>
+                {esBoxeo && (match.boxeo?.asalto_max || match.boxeo?.peso) ? (
+                  <div style={{ fontSize: 11, color: "#8b95a1", marginTop: 2 }}>
+                    {[match.boxeo?.asalto_max ? `${match.boxeo.asalto_max} asaltos` : null, match.boxeo?.peso]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                ) : null}
+                <div style={{ fontSize: 11, color: "#5c6670", marginTop: 2 }}>{match.liga}</div>
               </div>
               <div style={{ flex: 1, textAlign: "center" }}>
-                <img src={away.logo} alt="" width={44} height={44} style={{ display: "block", margin: "0 auto 6px" }} />
+                <Escudo name={away.name} logo={away.logo} size={esBoxeo ? 76 : 44} recorte={esBoxeo} />
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{away.name}</div>
+                {away.record ? (
+                  <div style={{ fontSize: 11, color: "#8b95a1" }}>{away.record}</div>
+                ) : null}
               </div>
             </div>
+
+            {/* ESTADISTICAS DE LA PELEA (UFC): golpes, takedowns y control
+                vienen de la API core de ESPN; solo hay datos con la pelea ya
+                empezada, asi que antes no se pinta la tabla. */}
+            {match?.mma?.filas?.length ? (
+              <div style={{
+                background: "#111820", border: "1px solid #22303c", borderRadius: 12,
+                padding: "10px 12px", marginBottom: 14,
+              }}>
+                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>📊 Estadísticas de la pelea</div>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                  <thead>
+                    <tr>
+                      <th style={{ padding: "2px 6px" }} />
+                      <th style={{ color: "#8b95a1", fontWeight: 800, fontSize: 11, padding: "2px 6px" }}>
+                        {home.short_name || home.name}
+                      </th>
+                      <th style={{ color: "#8b95a1", fontWeight: 800, fontSize: 11, padding: "2px 6px" }}>
+                        {away.short_name || away.name}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {match.mma.filas.map((f) => (
+                      <tr key={f.label}>
+                        <td style={{ padding: "5px 6px", color: "#c9d1d9", textAlign: "left" }}>{f.label}</td>
+                        <td style={{ padding: "5px 6px", textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.home}</td>
+                        <td style={{ padding: "5px 6px", textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.away}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+
+            {/* STREAM DEL PARTIDO: las señales las decide el backend según el
+                evento programado (HLS, DASH+ClearKey o página embed). */}
+            <SenalGratis />
+
+            {/* Boton para ver el segundo partido sin quitar el de arriba */}
+            <div style={{ textAlign: "center", margin: "10px 0 6px" }}>
+              <button
+                type="button"
+                onClick={() => setMostrarSpurs((v) => !v)}
+                style={{
+                  padding: "10px 18px", borderRadius: 10, fontWeight: 800, fontSize: 13,
+                  background: "rgba(74,222,128,0.14)", border: "1px solid #4ade80",
+                  color: "#4ade80", cursor: "pointer",
+                }}
+              >
+                {mostrarSpurs ? "Ocultar Spurs vs Celtics" : "Ver Spurs vs Celtics"}
+              </button>
+            </div>
+
+            {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
+            {esFutbol && match.event_id ? (
+              <>
+                <h3 style={{ margin: "4px 0 8px", fontSize: 15 }}>👥 Alineaciones</h3>
+                <Alineacion
+                  sport="soccer"
+                  eventId={match.event_id}
+                  league={match.league_code || null}
+                  publico
+                />
+
+                <h3 style={{ margin: "16px 0 8px", fontSize: 15 }}>📊 Estadisticas del partido</h3>
+                <EstadisticasPartido
+                  eventId={match.event_id}
+                  league={match.league_code || null}
+                  respaldo={respaldoStats}
+                  publico
+                />
+              </>
+            ) : null}
+          </>
+        ) : null}
+
+        {/* SEGUNDO PARTIDO: Spurs vs Celtics (sin quitar el de arriba) */}
+        {mostrarSpurs ? (
+          <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid #22303c" }}>
+            <h2 style={{ fontSize: 16, margin: "0 0 10px" }}>🏀 Spurs vs Celtics</h2>
+            {cargandoSpurs ? (
+              <p style={{ color: "#8b95a1" }}>Cargando...</p>
+            ) : matchSpurs?.teams?.length ? (
+              <>
+                <div style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  gap: 10, background: "#111820", border: "1px solid #22303c",
+                  borderRadius: 14, padding: "14px 16px", marginBottom: 14,
+                }}>
+                  <div style={{ flex: 1, textAlign: "center" }}>
+                    <Escudo name={matchSpurs.teams[0].name} logo={matchSpurs.teams[0].logo} size={44} />
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{matchSpurs.teams[0].name}</div>
+                    <div style={{ fontSize: 11, color: "#8b95a1" }}>{matchSpurs.teams[0].record}</div>
+                  </div>
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
+                      {matchSpurs.teams[0].score ?? "-"} : {matchSpurs.teams[1].score ?? "-"}
+                    </div>
+                    <div style={{ fontSize: 12, color: matchSpurs.estado === "in" ? "#4ade80" : "#8b95a1", fontWeight: 700 }}>
+                      {matchSpurs.estado === "in" ? `● EN VIVO ${matchSpurs.reloj || ""}` : matchSpurs.status || matchSpurs.estado}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#5c6670", marginTop: 2 }}>{matchSpurs.liga}</div>
+                  </div>
+                  <div style={{ flex: 1, textAlign: "center" }}>
+                    <Escudo name={matchSpurs.teams[1].name} logo={matchSpurs.teams[1].logo} size={44} />
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{matchSpurs.teams[1].name}</div>
+                    <div style={{ fontSize: 11, color: "#8b95a1" }}>{matchSpurs.teams[1].record}</div>
+                  </div>
+                </div>
+                <SenalGratis streamUrl={`${API_URL}/tv-live/stream-spurs`} />
+                {matchSpurs.boxscore?.length ? (
+                  <NbaBoxscore
+                    playersBox={matchSpurs.boxscore}
+                    equipos={matchSpurs.teams}
+                    estado={matchSpurs.estado}
+                    status={matchSpurs.status}
+                    clock={matchSpurs.reloj}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <p style={{ color: "#8b95a1" }}>No disponible ahora.</p>
             )}
+          </div>
+        ) : null}
 
-            {/* CUARTOS: pegados al marcador y solo con el partido iniciado */}
-            {iniciado && <Cuartos equipos={match.teams || []} />}
+        {cargando ? (
+          <p style={{ color: "#8b95a1" }}>Cargando el partido...</p>
+        ) : (
+          <>
 
-            {/* REPRODUCTOR */}
-            <PlayerBox
-              playerState={playerState}
-              match={match}
-              videoRef={videoRef}
-              opciones={opcionesRef.current}
-              opcionActiva={opcionActiva}
-              embedUrl={embedUrl}
-              onCambiar={(idx) => cambiarOpcionRef.current?.(idx)}
-            />
 
             {/* CTA SUSCRIPCION: aqui se ve gratis; el resto del dia es Premium */}
             <div style={{
@@ -392,59 +382,7 @@ export default function ESPNGratis() {
               </a>
             </div>
 
-            {/* TIEMPO RESTANTE */}
-            {playerState === "listo" && match?.cierre && (
-              <div style={{
-                display: "flex", justifyContent: "space-between", alignItems: "center",
-                background: "rgba(250,204,21,0.08)", border: "1px solid #78550f",
-                borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: 13,
-              }}>
-                <span style={{ color: "#facc15", fontWeight: 800 }}>⏳ Acceso gratis activo</span>
-                <span style={{ color: "#cbd5e1" }}>
-                  termina en {Math.floor(minutosRestantes / 60)}h {minutosRestantes % 60}m
-                </span>
-              </div>
-            )}
 
-            {/* BOXSCORE EN VIVO: la misma tabla de la ficha del partido */}
-            {iniciado && (match.boxscore || []).length ? (
-              <>
-                <h3 style={{ margin: "4px 0 8px", fontSize: 15 }}>🗂️ Boxscore en vivo</h3>
-                <NbaBoxscore
-                  playersBox={match.boxscore}
-                  equipos={match.teams || []}
-                  estado={match.estado}
-                  status={match.status || ""}
-                  clock={match.reloj || ""}
-                />
-              </>
-            ) : null}
-
-            {/* ESTADISTICAS */}
-            <h3 style={{ margin: "4px 0 8px", fontSize: 15 }}>📊 Estadisticas</h3>
-            {home.statistics?.length ? (
-            <div style={{ display: "grid", gap: 10 }}>
-              {(home.statistics || []).map((st, idx) => {
-                const l = st.label || "-";
-                const r = away.statistics?.[idx]?.label || "-";
-                const etiqueta = (st.name || "").replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
-                return (
-                  <div key={st.name || idx} style={{
-                    display: "grid", gridTemplateColumns: "56px 1fr 56px", alignItems: "center",
-                    gap: 10, background: "#111820", border: "1px solid #22303c", borderRadius: 10, padding: "8px 12px",
-                  }}>
-                    <div style={{ fontWeight: 800, textAlign: "center", color: "#4ade80" }}>{l}</div>
-                    <div style={{ textAlign: "center", color: "#8b95a1", fontSize: 12 }}>{etiqueta}</div>
-                    <div style={{ fontWeight: 800, textAlign: "center", color: "#4ade80" }}>{r}</div>
-                  </div>
-                );
-              })}
-            </div>
-            ) : (
-              <p style={{ color: "#8b95a1", fontSize: 13, background: "#111820", border: "1px solid #22303c", borderRadius: 10, padding: "12px 14px" }}>
-                Las estadisticas aparecen cuando inicie el partido.
-              </p>
-            )}
           </>
         )}
 
@@ -459,6 +397,505 @@ export default function ESPNGratis() {
           <a href="mailto:3sixtybets@gmail.com" style={{ color: "#4ade80", fontWeight: 700 }}>Soporte</a>
           <span style={{ color: "#5c6670" }}>Solo mayores de 18 años</span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Botones de la barra del reproductor (iconos blancos, sin fondo).
+const ICONO_BOTON = {
+  display: "flex", alignItems: "center", justifyContent: "center",
+  width: 34, height: 34, padding: 0, border: 0, borderRadius: 8,
+  background: "transparent", color: "#fff", cursor: "pointer",
+};
+
+function IconoSonido() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="#fff" />
+      <path d="M15.5 8.5a4.5 4.5 0 0 1 0 7" />
+      <path d="M18 6a8 8 0 0 1 0 12" />
+    </svg>
+  );
+}
+
+function IconoMudo() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="#fff" />
+      <path d="M16 9.5l5 5" />
+      <path d="M21 9.5l-5 5" />
+    </svg>
+  );
+}
+
+function IconoPip() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <rect x="12" y="12" width="6" height="4.5" rx="1" fill="#fff" stroke="none" />
+    </svg>
+  );
+}
+
+function IconoPantalla() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9V5h4" />
+      <path d="M20 9V5h-4" />
+      <path d="M4 15v4h4" />
+      <path d="M20 15v4h-4" />
+    </svg>
+  );
+}
+
+/** Reproductor de la señal del partido destacado.
+ *
+ *  El backend (/tv-live/stream) decide qué señales tocan según el evento
+ *  programado y las entrega ya listas: una página embed (iframe), un HLS (que
+ *  llega pasado por /hls-proxy con su Referer) o un DASH CENC con llave
+ *  ClearKey, que dash.js descifra con el CDM del propio navegador.
+ *  Si no hay evento programado se queda la señal de respaldo de siempre.
+ */
+function SenalGratis({ streamUrl = "" }) {
+  const urlStream = streamUrl || `${API_URL}/tv-live/stream`;
+  const videoRef = useRef(null);
+  const hlsRef = useRef(null);
+  const dashRef = useRef(null);
+  const [opciones, setOpciones] = useState([{ label: "SEÑAL DE RESPALDO", url: STREAM_EMBED, embed: true }]);
+  const [idx, setIdx] = useState(0);
+  const [estado, setEstado] = useState("cargando"); // cargando | listo | error
+  const [aviso, setAviso] = useState("");
+  const [intento, setIntento] = useState(0);
+  // Evento sin señales (boxeo exclusivo de Netflix): el backend manda el motivo
+  // y en lugar del video se pinta ese aviso.
+  const [motivo, setMotivo] = useState("");
+  // Barra propia del reproductor (el video va sin los controles del navegador).
+  const [silenciado, setSilenciado] = useState(false);
+  const [pantalla, setPantalla] = useState(false);
+  const cajaRef = useRef(null);
+
+  useEffect(() => {
+    let vivo = true;
+    setEstado("cargando");
+    setAviso("");
+    (async () => {
+      try {
+        const r = await fetch(urlStream);
+        const d = await r.json().catch(() => ({}));
+        if (!vivo) return;
+        if (!r.ok) {
+          setEstado("error");
+          setAviso(typeof d?.detail === "string" ? d.detail : "La señal no está disponible todavía.");
+          return;
+        }
+        const lista = (d?.opciones || []).filter((o) => o?.url);
+        setMotivo(lista.length ? "" : (typeof d?.motivo === "string" ? d.motivo : ""));
+        setOpciones(lista.length ? lista : [{ label: "SEÑAL DE RESPALDO", url: STREAM_EMBED, embed: true }]);
+        setIdx(0);
+        setEstado("listo");
+      } catch {
+        if (!vivo) return;
+        setEstado("error");
+        setAviso("No se pudo conectar con la señal.");
+      }
+    })();
+    return () => { vivo = false; };
+  }, [intento, urlStream]);
+
+  const op = opciones[idx];
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+    if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
+    if (!video || !op || op.embed) return undefined;
+
+    // Chrome bloquea el autoplay CON sonido y ademas el primer play() cae
+    // antes de que haya datos: el video se queda en pausa y en negro. Se
+    // arranca SIEMPRE silenciado (eso nunca se bloquea) y se reintenta cada
+    // 2 s hasta que hay imagen. La barra devuelve el audio con un toque.
+    video.muted = true;
+    const arrancar = () => {
+      if (video.paused) video.play().catch(() => { /* siguiente intento */ });
+    };
+    const alVolumen = () => setSilenciado(video.muted);
+    const alListo = () => arrancar();
+    video.addEventListener("canplay", alListo);
+    video.addEventListener("volumechange", alVolumen);
+    setSilenciado(true);
+    const reintento = setInterval(arrancar, 2000);
+
+    let vivo = true;
+    if (op.dash) {
+      cargarShaka()
+        .then(async (shaka) => {
+          if (!vivo) return;
+          const player = new shaka.Player(video);
+          dashRef.current = player;
+          player.addEventListener("error", (evento) => {
+            console.log("[ESPN] Shaka error:", evento?.detail?.code, evento?.detail?.data);
+          });
+          const llave = op.drm;
+          player.configure({
+            drm:
+              llave?.type === "clearkey" && llave.kid && llave.key
+                ? {
+                    clearKeys: {
+                      [String(llave.kid).toLowerCase()]: String(llave.key).toLowerCase(),
+                    },
+                    preferredKeySystems: ["org.w3.clearkey"],
+                    advanced: {
+                      "org.w3.clearkey": { videoRobustness: "", audioRobustness: "" },
+                    },
+                  }
+                : {},
+            streaming: { lowLatencyMode: false, rebufferingGoal: 2, bufferingGoal: 12 },
+          });
+          // El MPD pasa por /dash-proxy para que llegue con UN SOLO periodo:
+          // los MPD de estos canales traen varios y Shaka falla con 4038.
+          const urlDash = `${API_URL}/dash-proxy?url=${encodeURIComponent(op.url)}`;
+          let intentosCarga = 0;
+          const cargarSenal = async () => {
+            try {
+              await player.load(urlDash);
+              if (!vivo) return;
+              arrancar();
+            } catch (err) {
+              if (!vivo) return;
+              intentosCarga += 1;
+              // Corte de la senal o error de llave: se vuelve a cargar el
+              // manifiesto (llega fresco del proxy) hasta 3 veces.
+              if (intentosCarga <= 3) {
+                setTimeout(() => { if (vivo) cargarSenal(); }, 3000);
+              } else {
+                setAviso(describirErrorShaka(err?.code));
+              }
+            }
+          };
+          try {
+            await cargarSenal();
+            if (!vivo) return;
+            // Estas señales traen una linea de tiempo enorme y a veces se
+            // quedan sin datos: si a los 4 s no hay imagen, se salta al
+            // borde en vivo y se reintenta.
+            const revisar = setInterval(() => {
+              if (!vivo || video.readyState >= 2) return;
+              try {
+                const rango = player.seekRange();
+                if (rango && rango.end - rango.start > 60) {
+                  video.currentTime = Math.max(rango.start, rango.end - 3);
+                  video.play().catch(() => {});
+                }
+              } catch { /* sin rango todavia */ }
+            }, 4000);
+            setTimeout(() => clearInterval(revisar), 30000);
+          } catch (err) {
+            console.log("[ESPN] DASH no arranco:", err?.code, err?.message);
+            if (vivo) setAviso(describirErrorShaka(err?.code));
+          }
+        })
+        .catch((err) => {
+          console.log("[ESPN] Shaka no cargo:", err?.message);
+          if (vivo) setAviso("No se pudo cargar el reproductor DASH.");
+        });
+    } else if (Hls.isSupported()) {
+      const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      hlsRef.current = hls;
+      hls.loadSource(op.url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => { arrancar(); });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data?.fatal) setAviso("Esta señal falló. Prueba otra opción.");
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = op.url;
+      arrancar();
+    } else {
+      setAviso("Tu navegador no puede reproducir esta señal.");
+    }
+
+    return () => {
+      vivo = false;
+      clearInterval(reintento);
+      video.removeEventListener("canplay", alListo);
+      video.removeEventListener("volumechange", alVolumen);
+      if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+      if (dashRef.current) { try { dashRef.current.destroy(); } catch { /* ya liberado */ } dashRef.current = null; }
+    };
+  }, [op]);
+
+  function cambiar(i) {
+    setAviso("");
+    setIdx(i);
+  }
+
+  // Pantalla completa del cuadro del reproductor (no del video suelto, para
+  // que la barra siga visible dentro).
+  useEffect(() => {
+    const alCambio = () => setPantalla(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", alCambio);
+    return () => document.removeEventListener("fullscreenchange", alCambio);
+  }, []);
+
+  async function alternarSilencio() {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = !v.muted;
+    if (!v.muted) v.play().catch(() => {});
+  }
+
+  async function alternarPantalla() {
+    const caja = cajaRef.current;
+    if (!caja) return;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await caja.requestFullscreen();
+    } catch { /* el navegador no lo permite */ }
+  }
+
+  async function alternarPip() {
+    const v = videoRef.current;
+    if (!v) return;
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if (document.pictureInPictureEnabled) await v.requestPictureInPicture();
+    } catch { /* sin PiP disponible */ }
+  }
+
+  if (motivo) {
+    return (
+      <div style={{
+        marginBottom: 14, padding: "28px 18px", borderRadius: 14, textAlign: "center",
+        border: "1px solid #22303c", background: "#111820",
+      }}>
+        <div style={{ fontSize: 34, marginBottom: 8 }}>📺</div>
+        <p style={{ margin: 0, color: "#c9d1d9", lineHeight: 1.5 }}>{motivo}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div
+        ref={cajaRef}
+        style={{
+          position: "relative", borderRadius: pantalla ? 0 : 14, overflow: "hidden",
+          border: pantalla ? "none" : "1px solid #22303c", background: "#000",
+          width: pantalla ? "100vw" : "100%", height: pantalla ? "100vh" : "auto",
+        }}
+      >
+        {/* key=idx: cada opcion estrena su propio <video>, para que Shaka no
+            herede el MediaSource de la senal anterior (la segunda se quedaba
+            en negro al cambiar de canal). */}
+        <video
+          key={op?.label || idx}
+          ref={videoRef}
+          playsInline
+          onClick={() => {
+            const v = videoRef.current;
+            if (!v) return;
+            if (v.paused) v.play().catch(() => {});
+            else v.pause();
+          }}
+          style={{
+            width: "100%", aspectRatio: pantalla ? "auto" : "16/9",
+            height: pantalla ? "100%" : "auto", objectFit: pantalla ? "contain" : "fill",
+            display: op?.embed ? "none" : "block", background: "#000", cursor: "pointer",
+          }}
+        />
+        {op?.embed ? (
+          <iframe
+            title="Stream del partido"
+            src={op.url}
+            style={{ width: "100%", aspectRatio: "16/9", display: "block", border: 0, background: "#000" }}
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="origin"
+          />
+        ) : null}
+        {/* BARRA DEL REPRODUCTOR: silencio, LIVE, PiP y pantalla completa. */}
+        {estado === "listo" && !op?.embed ? (
+          <div style={{
+            position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2,
+            display: "flex", alignItems: "center", gap: 14,
+            padding: "10px 14px 12px",
+            background: "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.85) 45%, #000 100%)",
+          }}>
+            <button
+              type="button"
+              onClick={alternarSilencio}
+              aria-label={silenciado ? "Activar sonido" : "Silenciar"}
+              title={silenciado ? "Activar sonido" : "Silenciar"}
+              style={ICONO_BOTON}
+            >
+              {silenciado ? <IconoMudo /> : <IconoSonido />}
+            </button>
+            <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#c0392b", display: "inline-block" }} />
+              <span style={{ fontWeight: 800, fontSize: 14, letterSpacing: 0.6, color: "#fff" }}>LIVE</span>
+            </span>
+            <span style={{ flex: 1 }} />
+            {document.pictureInPictureEnabled ? (
+              <button type="button" onClick={alternarPip} aria-label="Picture-in-Picture" title="Picture-in-Picture" style={ICONO_BOTON}>
+                <IconoPip />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={alternarPantalla}
+              aria-label={pantalla ? "Salir de pantalla completa" : "Pantalla completa"}
+              title={pantalla ? "Salir de pantalla completa" : "Pantalla completa"}
+              style={ICONO_BOTON}
+            >
+              <IconoPantalla />
+            </button>
+          </div>
+        ) : null}
+        {estado !== "listo" ? (
+          <div style={{
+            position: "absolute", inset: 0, zIndex: 3, display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", gap: 8, padding: 16, textAlign: "center",
+            background: "rgba(0,0,0,0.8)",
+          }}>
+            {estado === "cargando" ? (
+              <p style={{ margin: 0 }}>Conectando con la señal...</p>
+            ) : (
+              <>
+                <div style={{ fontSize: 34 }}>📡</div>
+                <p style={{ margin: 0, maxWidth: 400 }}>{aviso}</p>
+                <button
+                  type="button"
+                  onClick={() => setIntento((n) => n + 1)}
+                  style={{ padding: "10px 18px", borderRadius: 10, border: "1px solid #4ade80", background: "rgba(74,222,128,0.12)", color: "#4ade80", fontWeight: 800, cursor: "pointer" }}
+                >
+                  Reintentar
+                </button>
+              </>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      {estado === "listo" && aviso ? (
+        <p style={{ margin: "8px 0 0", fontSize: 12, color: "#facc15", textAlign: "center" }}>{aviso}</p>
+      ) : null}
+
+      {opciones.length > 1 ? (
+        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
+          {opciones.map((o, i) => (
+            <button
+              key={o.url || i}
+              type="button"
+              onClick={() => cambiar(i)}
+              style={{
+                padding: "8px 14px", borderRadius: 9, fontWeight: 800, fontSize: 12.5, cursor: "pointer",
+                border: i === idx ? "1px solid #4ade80" : "1px solid #3a4450",
+                background: i === idx ? "rgba(74,222,128,0.15)" : "transparent",
+                color: i === idx ? "#4ade80" : "#8b95a1",
+              }}
+            >
+              {o.label || `Opción ${i + 1}`}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Reproductor HLS sencillo con selector de señales y salto automatico a la
+ *  siguiente opcion si la actual muere (mismo criterio que el reproductor
+ *  principal de la pagina). */
+function StreamSimple({ titulo, subtitulo, opciones = [] }) {
+  const videoRef = useRef(null);
+  const hlsRef = useRef(null);
+  const [idx, setIdx] = useState(0);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const op = opciones[idx];
+    if (!video || !op) return undefined;
+    setError(false);
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+    const siguiente = () => {
+      if (opciones.length > 1) setIdx((prev) => (prev + 1) % opciones.length);
+      else setError(true);
+    };
+    if (Hls.isSupported()) {
+      const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      hlsRef.current = hls;
+      hls.loadSource(op.url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(() => { /* autoplay bloqueado: el usuario da play */ });
+      });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data?.fatal) siguiente();
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = op.url;
+      video.play().catch(() => {});
+    } else {
+      setError(true);
+    }
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, opciones]);
+
+  return (
+    <div style={{ marginBottom: 18, textAlign: "center" }}>
+      <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 2 }}>{titulo}</div>
+      <div style={{ fontSize: 12, color: "#8b95a1", marginBottom: 8 }}>{subtitulo}</div>
+      <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: "1px solid #22303c", background: "#000" }}>
+        <video
+          ref={videoRef}
+          controls
+          playsInline
+          style={{ width: "100%", aspectRatio: "16/9", display: "block", background: "#000" }}
+        />
+        {error && (
+          <div style={{
+            position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", gap: 8, padding: 16,
+            background: "rgba(0,0,0,0.75)",
+          }}>
+            <p style={{ margin: 0 }}>No se pudo conectar con la señal.</p>
+            <button
+              type="button"
+              onClick={() => { setError(false); setIdx((prev) => (prev + 1) % Math.max(1, opciones.length)); }}
+              style={{ padding: "10px 18px", border: "1px solid #4ade80", borderRadius: 10, background: "rgba(74,222,128,0.12)", color: "#4ade80", fontWeight: 800, cursor: "pointer" }}
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+      </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
+        {opciones.map((o, i) => (
+          <button
+            key={o.label || i}
+            type="button"
+            onClick={() => setIdx(i)}
+            style={{
+              padding: "9px 16px", borderRadius: 9, fontWeight: 800, fontSize: 13, cursor: "pointer",
+              border: i === idx ? "1px solid #4ade80" : "1px solid #3a4450",
+              background: i === idx ? "rgba(74,222,128,0.15)" : "transparent",
+              color: i === idx ? "#4ade80" : "#8b95a1",
+            }}
+          >
+            {o.label || `Opción ${i + 1}`}
+          </button>
+        ))}
       </div>
     </div>
   );

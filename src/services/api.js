@@ -19,7 +19,15 @@ function handleExpiredSession() {
 
 async function readJson(res, { authRequired = true } = {}) {
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  // Cuando el servidor falla de verdad responde texto plano ("Internal Server
+  // Error"): sin este try, la pagina mostraba "Unexpected token 'I'..." en vez
+  // del mensaje real.
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
 
   if (!res.ok) {
     if (res.status === 401 && authRequired) {
@@ -27,7 +35,9 @@ async function readJson(res, { authRequired = true } = {}) {
       throw new AuthExpiredError();
     }
 
-    throw new Error(data?.detail || data?.message || "Request failed");
+    throw new Error(
+      data?.detail || data?.message || text.trim().slice(0, 200) || `Error ${res.status}`
+    );
   }
 
   return data;
@@ -55,6 +65,48 @@ function authHeaders(session) {
     headers.Authorization = `Bearer ${session.access_token}`;
   }
   return headers;
+}
+
+// ---- Trabajos largos del panel admin ----
+// Generar picks, analizar y resolver recorren partidos con IA y fuentes en
+// vivo: tardan MINUTOS. El backend los ejecuta en un hilo y responde al
+// instante con el id del trabajo. Antes iba todo en una sola peticion y
+// Railway la cerraba al pasar ~5 minutos sin enviar bytes: el panel mostraba
+// el generico "Failed to fetch" aunque el trabajo siguiera vivo en el
+// servidor. Ahora se sondea el estado hasta que termina.
+const TRABAJO_POLL_MS = 3000;
+const TRABAJO_MAX_MS = 30 * 60 * 1000;
+
+async function esperarTrabajo(session, inicio, base = API_URL, onProgreso = null) {
+  // Backend antiguo (sin trabajos): la respuesta ya trae el resultado.
+  if (!inicio?.trabajo) return inicio;
+
+  const desde = Date.now();
+  for (;;) {
+    await new Promise((r) => setTimeout(r, TRABAJO_POLL_MS));
+    const res = await fetch(`${base}/admin/trabajos/${inicio.trabajo}`, {
+      headers: authHeaders(session),
+    });
+    const t = await readJson(res);
+    // Avance del trabajo (fase, partidos hechos, picks generados): sin esto
+    // el panel se queda minutos con el mismo texto y parece colgado.
+    if (onProgreso && t?.progreso) {
+      try {
+        onProgreso(t.progreso);
+      } catch {
+        // el aviso es informativo: nunca rompe la espera
+      }
+    }
+    if (t?.estado === "ok") return t.resultado ?? {};
+    if (t?.estado === "error") {
+      throw new Error(t.error || "El trabajo fallo en el servidor.");
+    }
+    if (Date.now() - desde > TRABAJO_MAX_MS) {
+      throw new Error(
+        "El trabajo sigue corriendo en el servidor. Mira el dashboard en unos minutos."
+      );
+    }
+  }
 }
 
 export function getStoredSession() {
@@ -95,6 +147,42 @@ export async function signIn({ username, password }) {
   });
 
   return readJson(res, { authRequired: false });
+}
+
+/* ---- Continuar con Google ---- */
+// El boton navega al backend, que redirige a Google. Al volver, el backend
+// devuelve al frontend con ?google_token=<token> o ?google_error=<motivo>.
+
+export function getGoogleAuthUrl() {
+  // El backend manda a Google desde /auth/google/login y vuelve a
+  // /auth/google/callback. Se le pasa ?volver= con el origen actual: sin
+  // esto volvia a un despliegue viejo de Vercel (404 DEPLOYMENT_NOT_FOUND)
+  // y se perdia el token. El backend lo valida contra la lista blanca.
+  const volver = encodeURIComponent(window.location.origin);
+  return `${API_URL}/auth/google/login?volver=${volver}`;
+}
+
+/** Canjea el token que llega en la URL por la sesion real (/auth/me). */
+export async function completeGoogleLogin(token) {
+  const res = await fetch(`${API_URL}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const user = await readJson(res, { authRequired: false });
+  const session = { access_token: token, user };
+  saveSession(session);
+  return session;
+}
+
+/** Quita google_token/google_error de la URL para que no se reusen. */
+export function clearGoogleParams() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("google_token");
+  url.searchParams.delete("google_error");
+  window.history.replaceState(
+    {},
+    "",
+    url.pathname + (url.search || "") + url.hash
+  );
 }
 
 export async function signOut(session) {
@@ -310,7 +398,8 @@ export async function resolvePicks(session, { limite = 60, soloHoy = false, anul
     method: "POST",
     headers: authHeaders(session),
   });
-  return readJson(res);
+  const inicio = await readJson(res);
+  return esperarTrabajo(session, inicio, DATA_API_URL);
 }
 
 /**
@@ -333,7 +422,8 @@ export async function analizarPendientes(session, { limite = 12, conLlm = false 
     // mostraba "Analizados: 0" aunque hubiera picks generados).
     body: JSON.stringify({ limite, con_llm: !!conLlm, sport: "" }),
   });
-  return readJson(res);
+  const inicio = await readJson(res);
+  return esperarTrabajo(session, inicio, API_URL);
 }
 
 /** ADMIN: estado del analista (proveedor, modelo, si la capa LLM esta activa). */
@@ -592,6 +682,26 @@ export async function fetchEstadisticasPartido(session, sport, eventId, league) 
   return readJson(res);
 }
 
+/*
+ * Versiones PUBLICAS (sin cuenta) de alineacion, tracker y estadisticas: las
+ * sirve /tv-live/* para el partido destacado de /espn-gratis, que se ve sin
+ * iniciar sesion. El backend decide el partido; aqui no se manda event_id.
+ */
+export async function fetchAlineacionPublica() {
+  const res = await fetch(`${API_URL}/tv-live/alineacion`);
+  return readJson(res, { authRequired: false });
+}
+
+export async function fetchTrackerPublico() {
+  const res = await fetch(`${API_URL}/tv-live/tracker`);
+  return readJson(res, { authRequired: false });
+}
+
+export async function fetchEstadisticasPublicas() {
+  const res = await fetch(`${API_URL}/tv-live/estadisticas`);
+  return readJson(res, { authRequired: false });
+}
+
 /**
  * Extras del partido (FotMob): forma, insights, arbitro y goleadores.
  */
@@ -806,7 +916,12 @@ export async function revisarDashboard(session, corregir = false) {
  * liga: prioriza las ligas de mejor ROI). forzar=true regenera aunque
  * ya existan picks vigentes.
  */
-export async function generateDashboard(session, maxPartidos = 8, forzar = false) {
+export async function generateDashboard(
+  session,
+  maxPartidos = 8,
+  forzar = false,
+  onProgreso = null
+) {
   const params = new URLSearchParams({
     max_partidos: String(maxPartidos),
     forzar: String(!!forzar),
@@ -815,7 +930,8 @@ export async function generateDashboard(session, maxPartidos = 8, forzar = false
     method: "POST",
     headers: authHeaders(session),
   });
-  return readJson(res);
+  const inicio = await readJson(res);
+  return esperarTrabajo(session, inicio, API_URL, onProgreso);
 }
 
 /**

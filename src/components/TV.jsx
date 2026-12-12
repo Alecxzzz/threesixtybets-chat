@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import Hls from "hls.js";
 import { channels as staticChannels } from "../data/channels";
-import { events as staticEvents } from "../data/events";
-import { resolveStreamUrl, needsProxy, transcoderUrl, channelSources, channelSourcesDetailed, esErrorDeCodec, primerNivelSoportado, describirErrorPlayer, hlsRequestConfig } from "../utils/stream";
+import { resolveStreamUrl, needsProxy, puedeDirecto, transcoderUrl, channelSources, channelSourcesDetailed, esErrorDeCodec, primerNivelSoportado, describirErrorPlayer, hlsRequestConfig } from "../utils/stream";
 import ChannelLogo from "./ChannelLogo";
 import StreamSlot from "./StreamSlot";
+import { fetchAgendaHoy } from "../utils/agendaHoy";
+import { fetchAgendaIptv123 } from "../utils/agendaIptv123";
+import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
 import {
   fetchChannels,
   fetchEvents,
   eventResolve,
   getStoredSession,
 } from "../services/api";
+
+// Cola de cierres de Shaka: un reproductor DASH nuevo no se puede enganchar al
+// <video> hasta que el anterior termine de soltarlo.
+let cierreShaka = Promise.resolve();
 
 // Icono por deporte (la agenda trae `sport` = soccer / nba / nfl / ...).
 const ICONO_DEPORTE = {
@@ -49,14 +55,18 @@ function TV() {
   const [channels, setChannels] = useState(() =>
     [...staticChannels].sort((a, b) => a.name.localeCompare(b.name))
   );
-  const [todayEvents, setTodayEvents] = useState(staticEvents);
-  // La agenda ya no viene de la18hd (caida): la sirve el backend desde ESPN +
-  // dlive. Mientras llega, el panel muestra "Cargando calendario...".
+  // Arranca vacio: la agenda la sirve el backend (ESPN + dlive). El events.js
+  // estatico era una foto del scraper de la18hd con tokens vencidos; usarlo de
+  // fallback mostraba partidos viejos repetidos. Si el backend no da eventos,
+  // el panel muestra el aviso de "no hay partidos".
+  const [todayEvents, setTodayEvents] = useState([]);
   const [cargandoCalendario, setCargandoCalendario] = useState(true);
   const [currentChannel, setCurrentChannel] = useState(null);
   const [playerError, setPlayerError] = useState("");
   const [viaProxy, setViaProxy] = useState(false); // reintento automático
-  const [viaTranscoder, setViaTranscoder] = useState(false); // fallback universal
+  const [viaTranscoder, setViaTranscoder] = useState(false);
+  // true = el proxy fallo y se intenta la MISMA fuente directo en el navegador
+  const [directo, setDirecto] = useState(false);
   const [srcIdx, setSrcIdx] = useState(0); // fuente activa del canal (0=principal, 1+=alternatives)
   const [reloadEpoch, setReloadEpoch] = useState(0); // reinicio completo del player
   const [loading, setLoading] = useState(false);
@@ -72,8 +82,10 @@ function TV() {
 
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
+  const dashRef = useRef(null); // reproductor Shaka (señales DASH .mpd)
   const playerBoxRef = useRef(null);
-  const reloadAttemptsRef = useRef(3); // intentos de reconexión automática
+  const reloadAttemptsRef = useRef(0); // intentos de reconexión automática
+  const restartLimpioRef = useRef(0); // reinicios "desde cero" del mismo stream
   const lastChannelKeyRef = useRef(null);
 
   // Carga los canales desde la BD (solo los ACTIVOS) y los combina con los
@@ -112,21 +124,47 @@ function TV() {
 
 
 
-  // Carga los eventos del dia desde la BD (scraper -> POST /admin/events).
-  // Prioridad: eventos de la BD si hay; si no, fallback del events.js estatico.
+  // Canales vigentes para cruzar la agenda de respaldo. El efecto de la
+  // agenda corre una sola vez; aqui se guarda la ultima lista de canales.
+  const channelsRef = useRef(channels);
+  useEffect(() => {
+    channelsRef.current = channels;
+  }, [channels]);
+
+  // Carga los eventos del dia. Fuente principal: el backend (/events). Si esa
+  // lista llega vacia o falla, se usa iptv-123.live (agenda de hoy con su
+  // senal) y, si tampoco hay, ESPN cruzado con los canales de la pagina.
   useEffect(() => {
     let active = true;
+
+    const cargarRespaldo = async () => {
+      try {
+        const agenda = await fetchAgendaIptv123();
+        if (agenda.length) return agenda;
+      } catch {
+        // si el sitio no responde se pasa al siguiente respaldo
+      }
+      return fetchAgendaHoy(channelsRef.current);
+    };
+
     fetchEvents(getStoredSession())
       .then((data) => {
         // Solo eventos con stream directo (m3u8). Los que llegan como "iframe"
         // abren el player de daddylive dentro de la pagina (su marca, "Embed
         // code", "THEATER MODE", botones PLAYER 1-7) y se veia muy mal.
         const jugables = (data?.events || []).filter((ev) => ev?.type !== "iframe");
-        if (active && jugables.length) {
-          setTodayEvents(ordenarPorHora(jugables));
+        if (jugables.length) {
+          if (active) setTodayEvents(ordenarPorHora(jugables));
+          return null;
         }
+        return cargarRespaldo();
       })
-      .catch(() => {})
+      .then((agenda) => {
+        if (active && agenda) setTodayEvents(ordenarPorHora(agenda));
+      })
+      .catch(() => cargarRespaldo().then((agenda) => {
+        if (active && agenda) setTodayEvents(ordenarPorHora(agenda));
+      }))
       .finally(() => {
         // Pase lo que pase se quita el "Cargando calendario...": si falla, el
         // panel muestra el aviso de "no hay partidos" en vez de quedarse
@@ -151,6 +189,111 @@ function TV() {
     if (currentChannel.type === "iframe") return;
 
     const video = videoRef.current;
+
+    // Señal DASH (.mpd): hls.js no la lee, la reproduce Shaka. El .mpd suele
+    // declarar Widevine/PlayReady, pero la playlist trae la llave ClearKey
+    // (kid:key) y Shaka la usa para descifrar sin servidor de licencias.
+    if (currentChannel.type === "dash") {
+      let cancelado = false;
+      destroyHls();
+      setLoading(true);
+      setPlayerError("");
+      setViaProxy(false);
+      setDirecto(false);
+      setViaTranscoder(false);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+
+      const pintado = () => {
+        if (!cancelado) setLoading(false);
+      };
+      video.addEventListener("loadeddata", pintado);
+      video.addEventListener("playing", pintado);
+
+      // Shaka suelta el <video> de forma asincrona al destruirse. Si el
+      // reproductor siguiente se crea antes de que acabe ese cierre, attach()
+      // se queda colgado (el video nunca pide el manifiesto). Los cierres van
+      // encadenados y el attach nuevo espera al anterior.
+      const cerrar = () => {
+        const previo = dashRef.current;
+        dashRef.current = null;
+        cierreShaka = cierreShaka.then(async () => {
+          try {
+            await previo?.destroy();
+          } catch {
+            // el reproductor ya estaba cerrado
+          }
+        });
+        return cierreShaka;
+      };
+
+      cargarShaka()
+        .then(async (shaka) => {
+          await cerrar();
+          if (cancelado) return;
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          const player = new shaka.Player();
+          dashRef.current = player;
+          player.addEventListener("error", (evento) => {
+            const codigo = evento?.detail?.code;
+            console.log("[TV] Shaka error:", codigo, evento?.detail?.data);
+            if (cancelado) return;
+            setLoading(false);
+            setPlayerError(describirErrorShaka(codigo));
+          });
+          const drm = currentChannel.drm;
+          player.configure({
+            drm:
+              drm?.kid && drm?.key
+                ? {
+                    clearKeys: {
+                      [String(drm.kid).toLowerCase()]: String(drm.key).toLowerCase(),
+                    },
+                    preferredKeySystems: ["org.w3.clearkey"],
+                    advanced: {
+                      "org.w3.clearkey": { videoRobustness: "", audioRobustness: "" },
+                    },
+                  }
+                : {},
+            streaming: { lowLatencyMode: false, rebufferingGoal: 2, bufferingGoal: 12 },
+          });
+          try {
+            await player.attach(video);
+            await player.load(currentChannel.stream);
+            if (cancelado) return;
+            setLoading(false);
+            await video.play().catch(() => {});
+          } catch (err) {
+            if (cancelado) return;
+            console.log("[TV] Shaka load fallo:", err?.code, err?.message);
+            setLoading(false);
+            setPlayerError(describirErrorShaka(err?.code));
+          }
+        })
+        .catch(() => {
+          if (cancelado) return;
+          setLoading(false);
+          setPlayerError("No se pudo cargar el reproductor DASH.");
+        });
+
+      return () => {
+        cancelado = true;
+        video.removeEventListener("loadeddata", pintado);
+        video.removeEventListener("playing", pintado);
+        cerrar();
+      };
+    }
+
+    // Cualquier otra señal es HLS: se apaga un DASH anterior si quedaba vivo.
+    try {
+      dashRef.current?.destroy();
+    } catch {
+      // el reproductor ya estaba cerrado
+    }
+    dashRef.current = null;
     // Fuentes del canal: principal + alternatives. srcIdx elige cuál se prueba.
     // Al agotar la cadena directo->proxy->transcoder en una fuente, el handler
     // de error salta a la siguiente (ver bloque de error fatal).
@@ -158,20 +301,27 @@ function TV() {
     const srcActiva = fuentes[Math.min(srcIdx, fuentes.length - 1)] || "";
     const effChannel = { ...currentChannel, stream: srcActiva };
     const rawUrl = srcActiva.trim();
+    // URL: transcodificador -> directo desde el navegador -> proxy.
+    // "directo" solo aparece tras un fallo del proxy (ver bloque 3b-bis).
     const streamUrl = viaTranscoder
       ? transcoderUrl(rawUrl, currentChannel.referer)
-      : resolveStreamUrl(effChannel, viaProxy);
-    const alreadyProxied = viaTranscoder || viaProxy || needsProxy(effChannel);
+      : directo
+        ? rawUrl
+        : resolveStreamUrl(effChannel, viaProxy);
+    const alreadyProxied =
+      viaTranscoder || (!directo && (viaProxy || needsProxy(effChannel)));
     let hls;
     let cancelled = false;
     let mediaRecoveryAttempts = 0;
-    let networkRecoveryAttempts = 0;
+    let videoHaPintado = false; // ya salio al menos un fotograma
 
     // Reset del contador de reconexiones cuando se cambia de canal
     const channelKey = `${currentChannel.id || currentChannel.name}`;
     if (lastChannelKeyRef.current !== channelKey) {
       lastChannelKeyRef.current = channelKey;
-      reloadAttemptsRef.current = 3;
+      reloadAttemptsRef.current = 0;
+      restartLimpioRef.current = 0;
+      setDirecto(false);
     }
 
     setLoading(true);
@@ -182,10 +332,58 @@ function TV() {
     video.removeAttribute("src");
     video.load();
 
+    // La franja "Cargando..." se quita en cuanto el <video> pinta el primer
+    // fotograma. Antes solo se quitaba en MANIFEST_PARSED: si el manifiesto
+    // llegaba pero los fragmentos fallaban en silencio (habitual en estos
+    // servidores) o el decoder no arrancaba, el spinner se quedaba fijo para
+    // siempre aunque no hubiera nada cargando.
+    const marcarPintado = () => {
+      if (cancelled) return;
+      videoHaPintado = true;
+      restartLimpioRef.current = 0;
+      setLoading(false);
+      setPlayerError("");
+    };
+    video.addEventListener("loadeddata", marcarPintado);
+    video.addEventListener("playing", marcarPintado);
+
+    // Vigia de arranque: si en 25 s (45 s con transcodificador, que tarda en
+    // dar el primer segmento) no hay imagen ni error fatal, se escala solo en
+    // vez de dejar el spinner fijo: proxy/opcion siguiente -> transcodificador
+    // -> reintentos -> mensaje.
+    const vigiaArranque = setTimeout(() => {
+      if (cancelled || videoHaPintado) return;
+      console.log("[TV] Vigia: sin imagen tras el arranque, escalando");
+      setLoading(false);
+      const totalFuentes = channelSources(currentChannel).length;
+      destroyHls();
+      if (srcIdx < totalFuentes - 1) {
+        setPlayerError(`Esta opción no arrancó. Probando alternativa ${srcIdx + 2} de ${totalFuentes}...`);
+        reloadAttemptsRef.current = 0;
+        restartLimpioRef.current = 0;
+        setViaProxy(false);
+        setDirecto(false);
+        setViaTranscoder(false);
+        setSrcIdx((i) => i + 1);
+      } else if (!viaTranscoder) {
+        setPlayerError("El canal no arrancó. Activando transcodificador compatible...");
+        setViaProxy(true);
+        setViaTranscoder(true);
+      } else if (reloadAttemptsRef.current < 1) {
+        reloadAttemptsRef.current++;
+        setPlayerError("El canal no arrancó. Reintentando...");
+        setReloadEpoch((e) => e + 1);
+      } else {
+        setPlayerError("El canal no arrancó. Prueba otra opción o recarga el canal.");
+      }
+    }, viaTranscoder ? 45000 : 25000);
+
     if (Hls.isSupported()) {
       hls = new Hls({
         enableWorker: true,
-        lowLatencyMode: true,
+        // false: el modo baja latencia provoca saltos de timeline en estos
+        // servidores IPTV (2 s por segmento) y acaba en bufferAppendError.
+        lowLatencyMode: false,
         // Reintentos más tolerantes: muchos servidores IPTV cortan segmentos
         manifestLoadingMaxRetry: 6,
         manifestLoadingMaxRetryTimeout: 10000,
@@ -267,141 +465,169 @@ function TV() {
           return;
         }
 
-        // 1) Si aún no pasamos por el proxy y falla la red (CORS / mixed content /
-        //    bloqueo del servidor) -> reintentar automáticamente vía proxy.
-        const isNetworkError = data.type === Hls.ErrorTypes.NETWORK_ERROR;
-        if (isNetworkError && !alreadyProxied && networkRecoveryAttempts < 1) {
-          networkRecoveryAttempts++;
-          setPlayerError(`Bloqueado por el servidor (CORS). Reintentando vía proxy... [${data.details}]`);
-          destroyHls();
-          if (!cancelled) setViaProxy(true);
-          return;
-        }
+        // 1) Los errores de red/manifiesto se resuelven abajo (bloque 3), que
+        //    prueba proxy -> otra opcion del canal -> transcodificador, en ese
+        //    orden. Antes se saltaba al transcodificador en cuanto el proxy
+        //    fallaba, y un m3u8 caido dejaba al usuario 45 s en "Cargando...".
 
-        // 1b) Fallo incluso via proxy (o ya estabamos proxied) ->
-        //     activar el transcodificador universal (H.264/AAC)
-        if (isNetworkError && alreadyProxied && !viaTranscoder) {
-          setPlayerError("Activando transcodificador compatible...");
-          destroyHls();
-          if (!cancelled) setViaTranscoder(true);
-          return;
-        }
-
-        // 2) Errores de media: intentar recuperar antes de rendirse
-        //    ESPN 1/3/4 tienen problemas de codificación intermitentes.
-        //    BUFFER_APPEND_ERROR (buffer corrupto) también es MEDIA_ERROR.
-        //    Estrategia: recoverMediaError -> swapAudioCodec -> recoverMediaError -> reload
-        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveryAttempts < 6) {
-          mediaRecoveryAttempts++;
-          // Si el buffer sigue rompiendose tras varios intentos, escalar
-          // al transcodificador (repara codecs y timeline de raiz).
-          if (mediaRecoveryAttempts >= 4 && !viaTranscoder) {
-            setPlayerError("Activando transcodificador compatible...");
+        // 2) Errores de media. Si el canal NUNCA dio imagen, recuperar el
+        //    SourceBuffer no sirve: el problema esta en el primer fragmento
+        //    (timestamps rotos o discontinuidad al entrar al directo). Se
+        //    reinicia el stream desde cero, que es justo lo que hacia el
+        //    usuario a mano con "Recargar canal" para que arrancara.
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          setLoading(false); // hay imagen congelada o error: nada esta "cargando"
+          if (!videoHaPintado && restartLimpioRef.current < 2) {
+            restartLimpioRef.current++;
+            setLoading(true);
+            setPlayerError(`Reiniciando el canal (${restartLimpioRef.current}/2)...`);
             destroyHls();
-            if (!cancelled) setViaTranscoder(true);
+            if (!cancelled) {
+              setTimeout(() => {
+                if (!cancelled) setReloadEpoch((e) => e + 1);
+              }, 600);
+            }
             return;
           }
-          const isBufferError = data.details === Hls.ErrorDetails.BUFFER_APPEND_ERROR;
-          const msgs = [
-            "Problema técnico.",
-            "Problema técnico.",
-            "Problema técnico.",
-            "Problema técnico.",
-            "Problema técnico.",
-            "Problema técnico.",
-          ];
-          setPlayerError(msgs[mediaRecoveryAttempts - 1]);
-          try {
-            if (isBufferError) {
-              // bufferAppendError casi siempre es un gap/overlap en el
-              // timeline: saltar al final de lo que ya esta bufferizado
-              // desbloquea el append sin recargar el stream.
-              const b = video.buffered;
-              if (b.length > 0) {
-                const end = b.end(b.length - 1);
-                if (end - video.currentTime > 0.2) {
-                  video.currentTime = end - 0.25;
+          if (mediaRecoveryAttempts < 6) {
+            mediaRecoveryAttempts++;
+            // Si el buffer sigue rompiendose tras varios intentos, escalar
+            // al transcodificador (repara codecs y timeline de raiz).
+            if (mediaRecoveryAttempts >= 4 && !viaTranscoder) {
+              setPlayerError("Activando transcodificador compatible...");
+              destroyHls();
+              if (!cancelled) setViaTranscoder(true);
+              return;
+            }
+            const isBufferError = data.details === Hls.ErrorDetails.BUFFER_APPEND_ERROR;
+            setPlayerError(
+              isBufferError
+                ? `Corrigiendo el buffer (${mediaRecoveryAttempts}/6)...`
+                : `Reparando la reproducción (${mediaRecoveryAttempts}/6)...`
+            );
+            try {
+              if (isBufferError) {
+                // bufferAppendError casi siempre es un gap/overlap en el
+                // timeline: saltar al final de lo que ya esta bufferizado
+                // desbloquea el append sin recargar el stream.
+                const b = video.buffered;
+                if (b.length > 0) {
+                  const end = b.end(b.length - 1);
+                  if (end - video.currentTime > 0.2) {
+                    video.currentTime = end - 0.25;
+                  }
                 }
               }
-            }
-            if (mediaRecoveryAttempts % 2 === 0) {
-              // Intentos pares: intercambiar codec de audio (común en ESPN)
-              const tracks = hls.audioTracks;
-              if (tracks && tracks.length > 1) {
-                hls.audioTrack = (hls.audioTrack + 1) % tracks.length;
+              if (mediaRecoveryAttempts % 2 === 0) {
+                // Intentos pares: intercambiar codec de audio (común en ESPN)
+                const tracks = hls.audioTracks;
+                if (tracks && tracks.length > 1) {
+                  hls.audioTrack = (hls.audioTrack + 1) % tracks.length;
+                }
               }
+              hls.recoverMediaError();
+              return;
+            } catch {
+              /* cae al reinicio de abajo */
             }
-            hls.recoverMediaError();
-            return;
-          } catch {
-            /* cae al siguiente intento o reinicio */
-          }
-          // Si falló recoverMediaError, intentar startLoad
-          if (mediaRecoveryAttempts >= 5) {
-            // Reinicio completo del reproductor para el MISMO canal
             setPlayerError("Reiniciando el canal...");
             destroyHls();
             if (!cancelled) setReloadEpoch((e) => e + 1);
+            return;
           }
-          return;
         }
 
-        // 3) Errores de carga de manifiesto/segmentos: si ya se intentó la cadena
-        //    proxy/transcodificador en esta fuente, saltar rápido a alternativa.
+        // 3) Errores de carga de manifiesto/segmentos.
+        const MAX_RELOADS = 4;
         const esCarga = data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR ||
           data.details === Hls.ErrorDetails.MANIFEST_LOAD_TIMEOUT ||
           data.details === Hls.ErrorDetails.MANIFEST_PARSING_ERROR ||
           data.details === Hls.ErrorDetails.LEVEL_LOAD_ERROR ||
           data.details === Hls.ErrorDetails.LEVEL_LOAD_TIMEOUT ||
           data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR;
-        if (esCarga && (viaTranscoder || (viaProxy && !needsProxy(effChannel)))) {
+        if (esCarga) {
           const totalFuentes = channelSources(currentChannel).length;
+
+          // 3a) Ya estaba emitiendo: es un corte de red. Reintentar el MISMO
+          //     stream con backoff antes de saltar a otra cosa.
+          if (videoHaPintado && reloadAttemptsRef.current < MAX_RELOADS) {
+            reloadAttemptsRef.current++;
+            const espera = Math.min(1500 * reloadAttemptsRef.current, 6000);
+            setPlayerError(`Conexión perdida. Reconectando (${reloadAttemptsRef.current}/${MAX_RELOADS})...`);
+            setTimeout(() => {
+              if (!cancelled) {
+                destroyHls();
+                setReloadEpoch((e) => e + 1);
+              }
+            }, espera);
+            return;
+          }
+
+          // 3b) Nunca arranco: cadena rapida proxy -> otra opcion -> transcoder.
+          //     El transcodificador NO va antes de las alternativas: si el
+          //     m3u8 esta caido FFmpeg tampoco lo abre y el reproductor se
+          //     quedaba 45 s en "Cargando..." sin decir nada.
+          if (!alreadyProxied) {
+            // Solo se habla de CORS cuando la peticion ni siquiera obtuvo
+            // respuesta. Si el servidor contesto un codigo, ese es el motivo.
+            const codigo = data.response?.code;
+            setPlayerError(
+              codigo
+                ? `El servidor de la señal respondió ${codigo}. Probando vía proxy...`
+                : `No se pudo abrir la señal desde esta conexión (CORS). Probando vía proxy...`
+            );
+            destroyHls();
+            if (!cancelled) setViaProxy(true);
+            return;
+          }
+          // 3b-bis) El proxy no pudo traer el m3u8, pero la fuente es https: se
+          //     prueba DIRECTO en el navegador antes de dar la opcion por
+          //     muerta. Los CDN suelen bloquear la IP del servidor (datacenter)
+          //     y responder sin problema a la IP del usuario: por eso el mismo
+          //     enlace abre en el navegador o en VLC. Sin este paso un canal
+          //     vivo se reportaba como "no responde el m3u8".
+          const codigoProxy = data.response?.code;
+          if (alreadyProxied && !viaTranscoder && !directo && puedeDirecto(effChannel)) {
+            setPlayerError(
+              `El proxy del sitio recibió un ${codigoProxy || "error"} del CDN. Probando directo desde tu conexión...`
+            );
+            destroyHls();
+            if (!cancelled) setDirecto(true);
+            return;
+          }
           if (srcIdx < totalFuentes - 1) {
             setPlayerError(`Esta opción no responde (${data.details}). Probando alternativa ${srcIdx + 2} de ${totalFuentes}...`);
             destroyHls();
             if (!cancelled) {
               reloadAttemptsRef.current = 0;
+              restartLimpioRef.current = 0;
               setViaProxy(false);
+              setDirecto(false);
               setViaTranscoder(false);
               setSrcIdx((i) => i + 1);
             }
             return;
           }
-        }
-
-        // 3b) Auto-reconexión: un canal en vivo que se corta debe reintentarse
-        //    solo (ej. el servidor deja de responder el m3u8 a media emisión).
-        const MAX_RELOADS = 4;
-        if (reloadAttemptsRef.current < MAX_RELOADS) {
-          reloadAttemptsRef.current++;
-          const espera = Math.min(1500 * reloadAttemptsRef.current, 6000); // backoff: 1.5s..6s
-          setPlayerError(`Conexión perdida. ( ${data.details} )`);
-          setTimeout(() => {
-            if (!cancelled) {
-              destroyHls();
-              setReloadEpoch((e) => e + 1);
-            }
-          }, espera);
-          return;
-        }
-
-        // 3b) Fuentes alternativas del canal: si se agotó la cadena
-        //     directo->proxy->transcoder en la fuente actual y el canal tiene
-        //     más opciones (alternatives), saltar a la siguiente en vez de
-        //     rendirse. Es el respaldo automático pedido por el usuario.
-        const totalFuentes = channelSources(currentChannel).length;
-        if (srcIdx < totalFuentes - 1) {
-          setPlayerError(
-            `Fuente ${srcIdx + 1} agotada. Probando fuente alternativa ${srcIdx + 2} de ${totalFuentes}...`
-          );
-          destroyHls();
-          if (!cancelled) {
-            reloadAttemptsRef.current = 0; // la nueva fuente arranca con sus propios reintentos
-            setViaProxy(false);
-            setViaTranscoder(false);
-            setSrcIdx((i) => i + 1);
+          if (!viaTranscoder) {
+            setPlayerError("Activando transcodificador compatible...");
+            destroyHls();
+            if (!cancelled) setViaTranscoder(true);
+            return;
           }
-          return;
+
+          // 3c) Ultimo recurso: reintentos con backoff en la misma URL.
+          if (reloadAttemptsRef.current < MAX_RELOADS) {
+            reloadAttemptsRef.current++;
+            const espera = Math.min(1500 * reloadAttemptsRef.current, 6000);
+            setPlayerError(`Reintentando el canal (${reloadAttemptsRef.current}/${MAX_RELOADS})...`);
+            setTimeout(() => {
+              if (!cancelled) {
+                destroyHls();
+                setReloadEpoch((e) => e + 1);
+              }
+            }, espera);
+            return;
+          }
         }
 
         // 4) Mensajes específicos (ya se agotaron los reintentos y las fuentes)
@@ -410,10 +636,11 @@ function TV() {
             "Este canal usa un códec que tu navegador no soporta (ej. HEVC/H.265). Prueba en otro navegador o dispositivo."
           );
         } else if (data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR || data.details === Hls.ErrorDetails.MANIFEST_LOAD_TIMEOUT) {
+          const codigoHttp = data.response?.code;
           setPlayerError(
-            alreadyProxied
-              ? "El servidor del canal no responde el m3u8 (caído, geobloqueado o cambió la URL)."
-              : "No se pudo cargar el m3u8."
+            codigoHttp === 403
+              ? "El CDN rechazó la conexión (HTTP 403): bloquea al servidor del sitio, no a tu conexión. Prueba otra opción del canal."
+              : `No se pudo cargar el m3u8${codigoHttp ? ` (HTTP ${codigoHttp})` : ""}. El canal puede seguir emitiendo: prueba otra opción o recarga el canal.`
           );
         } else if (data.details === Hls.ErrorDetails.MANIFEST_PARSING_ERROR) {
           setPlayerError("El m3u8 no es válido (¿el servidor devolvió HTML de error?).");
@@ -440,9 +667,12 @@ function TV() {
 
     return () => {
       cancelled = true;
+      clearTimeout(vigiaArranque);
+      video.removeEventListener("loadeddata", marcarPintado);
+      video.removeEventListener("playing", marcarPintado);
       destroyHls();
     };
-  }, [currentChannel, viaProxy, viaTranscoder, reloadEpoch, srcIdx, destroyHls]);
+  }, [currentChannel, viaProxy, viaTranscoder, directo, reloadEpoch, srcIdx, destroyHls]);
 
   // Vigilante anti-congelamiento: si la imagen se queda quieta (stream cortado
   // sin error reportado por hls.js), fuerza la reconexión del mismo canal.
@@ -566,6 +796,7 @@ function TV() {
     setLoading(true);
     reloadAttemptsRef.current = 0;
     setViaProxy(needsProxy(currentChannel));
+    setDirecto(false);
     setViaTranscoder(false);
     setSrcIdx(0);
     setReloadEpoch((e) => e + 1);
@@ -577,12 +808,49 @@ function TV() {
   // m3u8 guardado como fallback. Reproduccion DIRECTA en el navegador (el
   // host del stream bloquea IPs de datacenter, el proxy no puede traerlo).
   const playEvent = async (ev) => {
+    // Senal comprobada al cargar la agenda y no responde: no se intenta.
+    if (ev.disponible === false) {
+      setPlayerError(
+        "La agenda no da una senal para este partido ahora mismo. Prueba otro."
+      );
+      return;
+    }
+    // Partido de la agenda de respaldo: ya trae el canal de la pagina.
+    if (ev.channel) {
+      setPlayerError("");
+      setLoading(ev.channel.type !== "iframe");
+      if (viewMode === "dual") {
+        if (activeStream === 1) setChannel1(ev.channel);
+        else setChannel2(ev.channel);
+      } else {
+        setViaProxy(needsProxy(ev.channel));
+        setDirecto(false);
+        setViaTranscoder(false);
+        setSrcIdx(0);
+        setCurrentChannel(ev.channel);
+      }
+      return;
+    }
     setPlayerError("");
     setLoading(true);
-    let url = (ev.stream || "").trim();
-    if (ev.referer) {
+    // iptv-123 entrega enlaces con token temporal: al pulsar se vuelve a
+    // pedir la agenda para usar el enlace fresco del mismo partido.
+    let origen = ev;
+    if (String(ev.id || "").startsWith("123-")) {
       try {
-        const res = await eventResolve(getStoredSession(), ev.referer);
+        const frescos = await fetchAgendaIptv123();
+        const nuevo =
+          frescos.find((p) => p.id === ev.id) ||
+          frescos.find((p) => p.name === ev.name);
+        if (nuevo && nuevo.disponible !== false) origen = { ...ev, ...nuevo };
+      } catch {
+        // sin agenda fresca: se usa el enlace ya cargado
+      }
+    }
+    let url = (origen.stream || "").trim();
+    if (origen.referer) {
+      try {
+        const res = await eventResolve(getStoredSession(), origen.referer);
         if (res?.url) url = res.url;
       } catch (err) {
         console.log("[TV] event-resolve fallo, uso el link guardado:", err?.message);
@@ -599,8 +867,9 @@ function TV() {
       status: "ACTIVO",
       ads: false,
       stream: url,
-      type: ev.type || "m3u8",
-      referer: ev.referer,
+      type: origen.type || "m3u8",
+      drm: origen.drm || null,
+      referer: origen.referer,
       useProxy: false,
       geoRestriction: "NONE",
     };
@@ -610,6 +879,7 @@ function TV() {
       else setChannel2(ch);
     } else {
       setViaProxy(needsProxy(ch));
+      setDirecto(false);
       setViaTranscoder(false);
       setSrcIdx(0);
       setCurrentChannel(ch);
@@ -824,6 +1094,7 @@ function TV() {
                     setPlayerError("");
                     setLoading(true);
                     setViaProxy(false);
+                    setDirecto(false);
                     setViaTranscoder(false);
                     setSrcIdx(i);
                   }}
@@ -879,7 +1150,9 @@ function TV() {
                       <span className="event-name">{ev.name}</span>
                       {ev.liga ? <span className="event-liga">{ev.liga}</span> : null}
                     </span>
-                    <span className="event-play">Ver ▸</span>
+                    <span className="event-play">
+                      {ev.disponible === false ? "Sin señal" : "Ver ▸"}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -891,7 +1164,7 @@ function TV() {
                 Partidos de hoy
               </div>
               <div className="events-empty-msg">
-                No hay partidos programados para hoy.
+                No hay partidos con canal disponible para hoy.
               </div>
             </div>
           )}
@@ -912,12 +1185,14 @@ function TV() {
                 }`}
                 onClick={() => {
                   setPlayerError("");
-                  setLoading(true);
+                  // Un iframe no pasa por el player HLS: no lleva spinner.
+                  setLoading(channel.type !== "iframe");
                   if (viewMode === "dual") {
                     if (activeStream === 1) setChannel1(channel);
                     else setChannel2(channel);
                   } else {
                     setViaProxy(needsProxy(channel));
+                    setDirecto(false);
                     setViaTranscoder(false);
                     setSrcIdx(0);
                     setCurrentChannel(channel);

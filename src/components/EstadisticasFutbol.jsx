@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calendar, Play, TrendingUp, Star, List } from "lucide-react";
+import { Calendar, Play } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -7,8 +7,17 @@ export default function EstadisticasFutbol() {
   const [partidos, setPartidos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [fechaBase, setFechaBase] = useState(new Date());
-  const [filtro, setFiltro] = useState("todos");
+  const [fechaBase, setFechaBase] = useState(() => new Date());
+  const [filtro] = useState("todos");
+  const [fechasRapidas] = useState(() => {
+    const hoy = new Date();
+    const dia = 86400000;
+    return {
+      ayer: new Date(hoy.getTime() - dia).toISOString().split("T")[0],
+      hoy: hoy.toISOString().split("T")[0],
+      manana: new Date(hoy.getTime() + dia).toISOString().split("T")[0],
+    };
+  });
 
   useEffect(() => {
     const load = async () => {
@@ -17,7 +26,7 @@ export default function EstadisticasFutbol() {
         const res = await fetch(`${API_URL}/partidos?fechaBase=${fechaBase.toISOString()}`);
         if (!res.ok) throw new Error("Error");
         setPartidos(await res.json());
-      } catch (e) { setError("No se pudieron cargar los partidos"); }
+      } catch { setError("No se pudieron cargar los partidos"); }
       finally { setLoading(false); }
     };
     load();
@@ -63,6 +72,28 @@ export default function EstadisticasFutbol() {
               <Calendar size={18} style={{ color: "#8b95a1" }} />
               <select
                 value={fechaBase.toISOString().split("T")[0]}
+                onChange={e => setFechaBase(new Date(e.target.value))}
+                style={{ background: "#1c1510", color: "#e6edf3", border: "1px solid #334155", borderRadius: 8, padding: "8px 12px", fontSize: 14, cursor: "pointer", outline: "none" }}
+              >
+                <option value={fechasRapidas.ayer}>Ayer</option>
+                <option value={fechasRapidas.hoy}>Hoy</option>
+                <option value={fechasRapidas.manana}>Mañana</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "24px 0 40px" }}>
+        {error && <div style={{ background: "#7f1d1d", color: "#fca5a5", padding: 12, borderRadius: 8, marginBottom: 16 }}>Error: {error}</div>}
+        {loading && <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "200px", color: "#8b95a1" }}>Cargando...</div>}
+
+        {!loading && fechas.length === 0 && (
+          <div style={{ textAlign: "center", padding: 40, background: "#1c1510", borderRadius: 12, color: "#8b95a1" }}>
+            <p style={{ fontSize: 16 }}>No hay partidos para la fecha seleccionada.</p>
+          </div>
+        )}
+
         {!loading && fechas.map(fecha => {
           const lista = agrupar[fecha];
           const stats = contar(lista);
@@ -128,28 +159,6 @@ export default function EstadisticasFutbol() {
             </section>
           );
         })}
-      </main>
-                onChange={e => setFechaBase(new Date(e.target.value))}
-                style={{ background: "#1c1510", color: "#e6edf3", border: "1px solid #334155", borderRadius: 8, padding: "8px 12px", fontSize: 14, cursor: "pointer", outline: "none" }}
-              >
-                <option value={new Date(Date.now() - 86400000).toISOString().split("T")[0]}>Ayer</option>
-                <option value={new Date().toISOString().split("T")[0]}>Hoy</option>
-                <option value={new Date(Date.now() + 86400000).toISOString().split("T")[0]}>Mañana</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "24px 0 40px" }}>
-        {error && <div style={{ background: "#7f1d1d", color: "#fca5a5", padding: 12, borderRadius: 8, marginBottom: 16 }}>Error: {error}</div>}
-        {loading && <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "200px", color: "#8b95a1" }}>Cargando...</div>}
-
-        {!loading && fechas.length === 0 && (
-          <div style={{ textAlign: "center", padding: 40, background: "#1c1510", borderRadius: 12, color: "#8b95a1" }}>
-            <p style={{ fontSize: 16 }}>No hay partidos para la fecha seleccionada.</p>
-          </div>
-        )}
       </main>
     </div>
   );
