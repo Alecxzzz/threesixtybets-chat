@@ -1540,4 +1540,10 @@ th {
     width: 100%;
     justify-content: flex-end;
   }
+
+  /* Cada carta con su propia altura: antes se estiraban todas hasta la
+     mas alta y las cortas dejaban un hueco vacio enorme abajo. */
+  .dash-picks {
+    align-items: flex-start;
+  }
 }
