@@ -1086,7 +1086,11 @@ export default function Dashboard({ session, onIrACreditos }) {
         if (!grupos.length) return null;
         const grupo = grupos.find((g) => g.liga === parlaysLiga) || grupos[0];
         const parlays = grupo?.parlays || [];
-        const fmtCuota = (c) => (c == null ? "" : c > 0 ? `+${c}` : `${c}`);
+        const fmtCuota = (leg) => {
+          const dec = Number(leg?.cuota_decimal);
+          if (Number.isFinite(dec) && dec > 1) return dec.toFixed(2);
+          return leg?.cuota != null ? String(leg.cuota) : "—";
+        };
         const fmtHora = (iso) => {
           try {
             return new Date(iso).toLocaleString("es-ES", {
@@ -1095,85 +1099,101 @@ export default function Dashboard({ session, onIrACreditos }) {
             });
           } catch { return ""; }
         };
+        const scrollParlays = (dir) => {
+          document.getElementById("dash-parlays-track")?.scrollBy({ left: dir * 320, behavior: "smooth" });
+        };
         return (
-          <section className="dash-parlays" style={{ marginTop: 22 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-              <h2 className="dash-seccion-titulo" style={{ margin: 0 }}>💰 Parlays del día · Linemate</h2>
-              <div style={{ display: "flex", gap: 6 }}>
-                {grupos.map((g) => (
-                  <button
-                    key={g.liga}
-                    type="button"
-                    onClick={() => setParlaysLiga(g.liga)}
-                    style={{
-                      padding: "5px 12px", borderRadius: 8, fontSize: 12, fontWeight: 800,
-                      cursor: "pointer", textTransform: "uppercase",
-                      background: grupo.liga === g.liga ? "rgba(74,222,128,0.16)" : "rgba(255,255,255,0.04)",
-                      border: `1px solid ${grupo.liga === g.liga ? "#4ade80" : "rgba(255,255,255,0.12)"}`,
-                      color: grupo.liga === g.liga ? "#4ade80" : "#8b95a1",
-                    }}
-                  >{g.liga}</button>
-                ))}
+          <section style={{ marginTop: 22 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
+              <h2 className="dash-seccion-titulo" style={{ margin: 0, fontSize: 15 }}>
+                💰 Parlays del día · Linemate
+              </h2>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div className="dash-tabs" style={{ marginBottom: 0 }}>
+                  {grupos.map((g) => (
+                    <button
+                      key={g.liga}
+                      type="button"
+                      className={`dash-tab ${grupo.liga === g.liga ? "activa" : ""}`}
+                      onClick={() => setParlaysLiga(g.liga)}
+                    >
+                      {g.liga.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+                <div className="dash-tabs-nav">
+                  <button className="dash-arrow" onClick={() => scrollParlays(-1)}>‹</button>
+                  <button className="dash-arrow" onClick={() => scrollParlays(1)}>›</button>
+                </div>
               </div>
             </div>
-            <p style={{ margin: "0 0 12px", fontSize: 12, color: "#8b95a1" }}>
+            <p style={{ margin: "0 0 12px", fontSize: 12, color: "#7c8496" }}>
               Combinadas armadas por Linemate con sus cuotas y señales. Solo mayores de 18 años.
             </p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12 }}>
+            <div id="dash-parlays-track" className="dash-picks">
               {parlays.map((pl) => (
-                <article key={pl.id} style={{
-                  background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.10)",
-                  borderRadius: 14, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8,
-                }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-                    <div style={{ fontWeight: 800, fontSize: 14 }}>
-                      {pl.visitante?.codigo || pl.visitante?.nombre} @ {pl.local?.codigo || pl.local?.nombre}
+                <article key={pl.id} className="dash-pick">
+                  <div className="dp-badges">
+                    <Badge variant="valor">Parlay</Badge>
+                    <Badge variant="suave">{grupo.liga.toUpperCase()}</Badge>
+                    <Badge variant="locked">{pl.piernas.length} patas</Badge>
+                  </div>
+                  <div className="dp-evento">
+                    <div className="dp-fila-equipo">
+                      <span className="dp-logo dp-logo-fallback">{(pl.visitante?.codigo || "?").slice(0, 3)}</span>
+                      <span className="dp-equipo">{pl.visitante?.nombre || pl.visitante?.codigo || "Visitante"}</span>
                     </div>
-                    <div style={{ fontSize: 11, color: "#8b95a1", whiteSpace: "nowrap" }}>{fmtHora(pl.inicio)}</div>
+                    <div className="dp-fila-equipo">
+                      <span className="dp-logo dp-logo-fallback">{(pl.local?.codigo || "?").slice(0, 3)}</span>
+                      <span className="dp-equipo">{pl.local?.nombre || pl.local?.codigo || "Local"}</span>
+                    </div>
                   </div>
-                  <div style={{ fontSize: 11, color: "#8b95a1" }}>
-                    {pl.visitante?.nombre}{pl.local?.nombre ? ` @ ${pl.local.nombre}` : ""}
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div className="dp-hero">
                     {pl.piernas.map((leg, i) => (
-                      <div key={i} style={{
-                        background: "rgba(0,0,0,0.22)", borderRadius: 10, padding: "8px 10px",
-                        display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center",
-                      }}>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, fontSize: 12.5 }}>
-                            {leg.jugador || leg.equipo || "Selección"}
-                            {leg.equipo ? <span style={{ color: "#8b95a1", fontWeight: 500 }}> · {leg.equipo}</span> : null}
-                          </div>
-                          <div style={{ fontSize: 11.5, color: "#c9d1d9" }}>
-                            {String(leg.lado || "").toUpperCase()} {leg.linea != null ? `${leg.linea} ` : ""}
-                            {String(leg.mercado || "").replace(/_/g, " ").toLowerCase()}
-                          </div>
+                      <div key={i} style={{ ...(i ? { paddingTop: 8, borderTop: "1px solid rgba(124,108,255,0.14)" } : {}), display: "flex", flexDirection: "column", gap: 4 }}>
+                        <div className="dp-hero-row">
+                          <span className="dp-hero-k">Pick</span>
+                          <span className="dp-hero-v dp-hero-pick">
+                            {leg.lado_es || leg.lado} {leg.linea != null ? `${leg.linea} ` : ""}
+                            {String(leg.mercado || "").toLowerCase()}
+                          </span>
                         </div>
-                        <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                          {leg.cuota != null ? (
-                            <span style={{
-                              display: "inline-block", padding: "2px 8px", borderRadius: 6,
-                              fontWeight: 800, fontSize: 12,
-                              background: "rgba(74,222,128,0.14)", color: "#4ade80",
-                            }}>{fmtCuota(leg.cuota)}</span>
-                          ) : null}
-                          {leg.casa ? (
-                            <div style={{ fontSize: 10, color: "#5c6670", marginTop: 2 }}>{leg.casa}</div>
-                          ) : null}
+                        <div className="dp-hero-row">
+                          <span className="dp-hero-k">Jugador</span>
+                          <span className="dp-hero-v">
+                            {leg.jugador || leg.equipo || "—"}
+                            {leg.jugador && leg.equipo ? (
+                              <span style={{ color: "#8b93a7" }}> · {leg.equipo}</span>
+                            ) : null}
+                          </span>
+                        </div>
+                        <div className="dp-hero-row">
+                          <span className="dp-hero-k">Cuota</span>
+                          <span className="dp-hero-v dp-metric-cuota" style={{ fontWeight: 800 }}>
+                            {fmtCuota(leg)}
+                            {leg.casa ? (
+                              <span style={{ color: "#5d6577", fontWeight: 500, fontSize: 11 }}> · {leg.casa}</span>
+                            ) : null}
+                          </span>
                         </div>
                       </div>
                     ))}
                   </div>
                   {(pl.senales || []).length ? (
-                    <div style={{ fontSize: 11, color: "#8b95a1", lineHeight: 1.45 }}>
+                    <div className="dp-porque">
+                      <span className="dp-seccion-titulo">Señales</span>
                       {(pl.senales || []).map((s, i) => (
-                        <div key={i}>
-                          {s.pct ? <strong style={{ color: "#e6edf3" }}>{s.pct} · </strong> : null}{s.texto}
-                        </div>
+                        <p key={i}>
+                          {s.pct ? <strong style={{ color: "#eef1f6" }}>{s.pct} · </strong> : null}
+                          {s.texto}
+                        </p>
                       ))}
                     </div>
                   ) : null}
+                  <div className="dp-foot">
+                    <span className="dp-liga">{grupo.liga}</span>
+                    <span className="dp-fecha">{fmtHora(pl.inicio)}</span>
+                  </div>
                 </article>
               ))}
             </div>
