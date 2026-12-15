@@ -407,7 +407,7 @@ export default function ESPNGratis() {
 }
 
 // Cuotas y tendencias de apuestas de Linemate (NFL / NBA). Los datos salen
-// del backend (/tv-live/linemate), que los cachea 5 minutos.
+// del backend (/linemate), que los cachea 5 minutos.
 function LinemateCuotas() {
   const [liga, setLiga] = useState("nba");
   const [datos, setDatos] = useState(null);
@@ -418,7 +418,7 @@ function LinemateCuotas() {
     setCargando(true);
     (async () => {
       try {
-        const r = await fetch(`${API_URL}/tv-live/linemate?liga=${liga}`);
+        const r = await fetch(`${API_URL}/linemate?liga=${liga}`);
         const d = await r.json().catch(() => ({}));
         if (vivo) setDatos(d?.ok ? d : null);
       } catch {
