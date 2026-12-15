@@ -1507,3 +1507,10 @@ th {
   opacity: 0;
   pointer-events: none;
 }
+
+.auth-theme {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 20;
+}

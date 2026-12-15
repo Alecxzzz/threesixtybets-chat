@@ -7,6 +7,7 @@ import {
   signIn,
   signUp,
 } from "../services/api";
+import ThemeSwitch from "./ThemeSwitch";
 
 function Auth({ onAuth }) {
   const [mode, setMode] = useState("signin");
@@ -123,6 +124,9 @@ function Auth({ onAuth }) {
 
   return (
     <main className="auth-page">
+      <div className="auth-theme">
+        <ThemeSwitch />
+      </div>
       <section className="auth-panel">
         <div className="auth-copy">
           <img className="auth-logo" src="/logo.png" alt="3SIXTYBETS AI" />

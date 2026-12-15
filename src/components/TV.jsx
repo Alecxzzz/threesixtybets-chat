@@ -75,13 +75,13 @@ function TV() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Controles del reproductor: se muestran al tocar/mover y se ocultan solos
-  // a los 3 minutos sin actividad. Despues queda solo la pantalla del video.
+  // a los 3 segundos sin actividad. Despues queda solo la pantalla del video.
   const [controlesVisibles, setControlesVisibles] = useState(true);
   const ocultarControlesRef = useRef(null);
   const mostrarControles = useCallback(() => {
     setControlesVisibles(true);
     clearTimeout(ocultarControlesRef.current);
-    ocultarControlesRef.current = setTimeout(() => setControlesVisibles(false), 180000);
+    ocultarControlesRef.current = setTimeout(() => setControlesVisibles(false), 3000);
   }, []);
 
   // Estados para modo multiview (2 streams)
@@ -732,7 +732,7 @@ function TV() {
   // ============================
 
   // Al entrar o cambiar de canal, los controles se muestran y el reloj de
-  // 3 minutos vuelve a empezar.
+  // 3 segundos vuelve a empezar.
   useEffect(() => {
     mostrarControles();
     return () => clearTimeout(ocultarControlesRef.current);

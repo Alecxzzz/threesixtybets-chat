@@ -14,13 +14,13 @@ export default function StreamSlot({ channel, slotId = "1", muted: initialMuted 
   const [isMuted, setIsMuted] = useState(initialMuted);
   const [isPip, setIsPip] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  // Controles: se muestran al tocar/mover y se ocultan a los 3 minutos sin actividad.
+  // Controles: se muestran al tocar/mover y se ocultan a los 3 segundos sin actividad.
   const [controlesVisibles, setControlesVisibles] = useState(true);
   const ocultarControlesRef = useRef(null);
   const mostrarControles = useCallback(() => {
     setControlesVisibles(true);
     clearTimeout(ocultarControlesRef.current);
-    ocultarControlesRef.current = setTimeout(() => setControlesVisibles(false), 180000);
+    ocultarControlesRef.current = setTimeout(() => setControlesVisibles(false), 3000);
   }, []);
 
   const videoRef = useRef(null);
