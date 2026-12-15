@@ -334,7 +334,7 @@ function esGolden(p) {
   );
 }
 
-function wrapCarta(ctx, text, maxWidth) {
+function wrapCarta(ctx, text, maxWidth, maxLines = 12) {
   const words = String(text || "").split(/\s+/).filter(Boolean);
   const lines = [];
   let line = "";
@@ -348,7 +348,12 @@ function wrapCarta(ctx, text, maxWidth) {
     }
   }
   if (line) lines.push(line);
-  return lines.slice(0, 4);
+  if (lines.length > maxLines) {
+    const out = lines.slice(0, maxLines);
+    out[maxLines - 1] = out[maxLines - 1].replace(/\s+\S*$/, "") + "…";
+    return out;
+  }
+  return lines;
 }
 
 /** Carga un logo sin romper la carta si la imagen falla. */
@@ -364,197 +369,449 @@ function cargarImagen(url) {
   });
 }
 
-/** Logo circular, igual que .dp-logo en la tarjeta. */
+const CARTA_FUENTE = 'Inter, "Segoe UI", system-ui, -apple-system, sans-serif';
+
+/* Colores de la carta tomados del tema activo (claro u oscuro): asi la carta
+   que se comparte se ve igual que la tarjeta del dashboard. */
+function paletaCarta() {
+  let cs = null;
+  try {
+    cs = getComputedStyle(document.documentElement);
+  } catch {
+    cs = null;
+  }
+  const v = (name, fallback) => {
+    const x = cs ? cs.getPropertyValue(name).trim() : "";
+    return x || fallback;
+  };
+  return {
+    surface: v("--tsb-surface", "#221B18"),
+    surface2: v("--tsb-surface-2", "#2B221E"),
+    peach: v("--tsb-peach", "#33251F"),
+    pinkSoft: v("--tsb-pink-soft", "#2A342C"),
+    border2: v("--tsb-border-2", "#4A3A33"),
+    text: v("--tsb-text", "#F4EBE5"),
+    text2: v("--tsb-text-2", "#D6C7BF"),
+    text3: v("--tsb-text-3", "#A9978E"),
+    accent: v("--tsb-accent", "#9DBFA6"),
+    accent2: v("--tsb-accent-2", "#E0A184"),
+    accentSoft: v("--tsb-accent-soft", "#6E8F78"),
+    accent2Soft: v("--tsb-accent-2-soft", "#A97C63"),
+    accentRgb: v("--tsb-accent-rgb", "157, 191, 166"),
+    accent2Rgb: v("--tsb-accent2-rgb", "224, 161, 132"),
+    textRgb: v("--tsb-text-rgb", "244, 235, 229"),
+  };
+}
+
+function rutaRedonda(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+}
+
+/** Logo circular, igual que .dp-logo / .dp-forma-logo de la tarjeta. */
 function dibujarLogo(ctx, img, x, y, tam) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(x + tam / 2, y + tam / 2, tam / 2, 0, Math.PI * 2);
   ctx.closePath();
   ctx.clip();
-  ctx.fillStyle = "rgba(184, 92, 66, 0.07)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
   ctx.fillRect(x, y, tam, tam);
   if (img) {
-    const escala = Math.max(tam / img.width, tam / img.height);
+    const escala = Math.min(tam / img.width, tam / img.height);
     const w = img.width * escala;
     const h = img.height * escala;
     ctx.drawImage(img, x + (tam - w) / 2, y + (tam - h) / 2, w, h);
   } else {
-    ctx.fillStyle = "rgba(184, 92, 66, 0.4)";
-    ctx.font = "700 40px system-ui, sans-serif";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.font = `800 ${Math.round(tam * 0.5)}px ${CARTA_FUENTE}`;
     ctx.textAlign = "center";
-    ctx.fillText("?", x + tam / 2, y + tam / 2 + 14);
+    ctx.textBaseline = "middle";
+    ctx.fillText("?", x + tam / 2, y + tam / 2 + 2);
     ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
   }
   ctx.restore();
 }
 
-/** Pill (badge) con el mismo look que .dp-badge del dashboard. */
-function dibujarPill(ctx, x, y, texto, fondo, color, borde) {
-  ctx.font = "800 30px system-ui, sans-serif";
-  const w = ctx.measureText(texto).width + 54;
-  const h = 62;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, h / 2);
-  else ctx.rect(x, y, w, h);
-  ctx.fillStyle = fondo;
-  ctx.fill();
-  if (borde) {
-    ctx.strokeStyle = borde;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-  ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  ctx.fillText(texto, x + w / 2, y + h / 2 + 11);
-  ctx.textAlign = "left";
-  return w;
-}
-
 /**
- * Carta para compartir: replica la tarjeta del dashboard (badges, equipos con
- * logo, mercado, seleccion, cuota y bullets de stats).
+ * Carta para compartir: replica la tarjeta real del dashboard (badges,
+ * equipos con logo, caja Mercado/Pick/Cuota/Confianza, Por que, Ultimos 5,
+ * stats y pie con liga y fecha) con los colores del tema activo.
  */
 async function dibujarCartaPick(p) {
   const golden = esGolden(p);
-  const W = 1080;
-  const H = 1400;
-  const acento = golden ? "#B85C42" : "#6F8F7A";
+  const pal = paletaCarta();
+  const W = 1000;
+  const forma = formaPick(p);
+  const stats = statsPick(p).slice(0, 4);
+  const razon = razonamientoPick(p);
+  const conf = confianzaPick(p);
+  const cuota = cuotaRealPick(p);
+  const fecha = etiquetaFecha(p.eventDate);
+
+  const [awayImg, homeImg] = await Promise.all([
+    cargarImagen(p.awayLogo),
+    cargarImagen(p.homeLogo),
+  ]);
+  const logosForma = await Promise.all(
+    forma.map((f) =>
+      cargarImagen(
+        f.nombre === p.awayName ? p.awayLogo : f.nombre === p.homeName ? p.homeLogo : null
+      )
+    )
+  );
+
+  const pintar = (ctx) => {
+    const H = ctx.canvas.height;
+    const esMedicion = H < 100;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+
+    const pad = 44;
+    const innerW = W - pad * 2;
+
+    if (!esMedicion) {
+      // Fondo y borde: igual que .dash-pick / .pick-golden
+      if (golden) {
+        const bg = ctx.createLinearGradient(0, 0, W * 0.45, H);
+        bg.addColorStop(0, pal.peach);
+        bg.addColorStop(0.62, pal.surface);
+        bg.addColorStop(1, pal.surface);
+        ctx.fillStyle = bg;
+      } else {
+        ctx.fillStyle = pal.surface;
+      }
+      rutaRedonda(ctx, 0, 0, W, H, 56);
+      ctx.fill();
+      ctx.strokeStyle = golden ? "#E0B5A1" : `rgba(${pal.textRgb}, 0.06)`;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    const kFont = `800 25px ${CARTA_FUENTE}`;
+    let y = pad + 4;
+
+    // ---- Badges ----
+    const pills = [];
+    if (p.confidence === "ALTA")
+      pills.push({ t: "🔥 Bomba", bg: pal.peach, c: pal.accent2, b: "#E0B5A1" });
+    else if (p.confidence === "MEDIA")
+      pills.push({ t: "⭐ Valor", bg: pal.pinkSoft, c: pal.accent, b: pal.accentSoft });
+    else if (p.confidence === "BAJA")
+      pills.push({ t: "Riesgo", bg: pal.peach, c: pal.accent2, b: "#E0B5A1" });
+    if (golden)
+      pills.push({
+        t: "GOLDEN PICK",
+        grad: [pal.peach, pal.accent2Soft],
+        c: pal.text,
+        b: pal.accent2Soft,
+      });
+    if (Number(p.verificado) >= 2)
+      pills.push({ t: "x2 verificado", bg: pal.pinkSoft, c: pal.accent, b: pal.accentSoft });
+    if (p.result === "ACIERTO")
+      pills.push({ t: "✓ Acertado", bg: pal.pinkSoft, c: pal.accent, b: pal.accentSoft });
+
+    const pillH = 60;
+    const pillFont = `800 26px ${CARTA_FUENTE}`;
+    const pillPadX = 26;
+    const pillGap = 14;
+    ctx.font = pillFont;
+    let px = pad;
+    let py = y;
+    for (const pill of pills) {
+      const w = ctx.measureText(pill.t).width + pillPadX * 2;
+      if (px > pad && px + w > W - pad) {
+        px = pad;
+        py += pillH + pillGap;
+      }
+      if (!esMedicion) {
+        rutaRedonda(ctx, px, py, w, pillH, pillH / 2);
+        if (pill.grad) {
+          const g = ctx.createLinearGradient(px, py, px + w, py + pillH);
+          g.addColorStop(0, pill.grad[0]);
+          g.addColorStop(1, pill.grad[1]);
+          ctx.fillStyle = g;
+        } else {
+          ctx.fillStyle = pill.bg;
+        }
+        ctx.fill();
+        ctx.strokeStyle = pill.b;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = pill.c;
+        ctx.font = pillFont;
+        ctx.textAlign = "center";
+        ctx.fillText(pill.t, px + w / 2, py + pillH / 2 + 9);
+        ctx.textAlign = "left";
+      }
+      px += w + pillGap;
+    }
+    if (pills.length) y = py + pillH + 30;
+
+    // ---- Equipos con logo ----
+    const equipos = [
+      { nombre: p.awayName || p.eventName || "", logo: awayImg },
+      { nombre: p.homeName || "", logo: homeImg },
+    ];
+    const logoSize = 74;
+    const eqFont = `700 40px ${CARTA_FUENTE}`;
+    for (const eq of equipos) {
+      if (!eq.nombre) continue;
+      ctx.font = eqFont;
+      const lineas = wrapCarta(ctx, eq.nombre, innerW - logoSize - 24, 3);
+      const h = Math.max(logoSize, lineas.length * 52 + 8);
+      if (!esMedicion) {
+        dibujarLogo(ctx, eq.logo, pad, y + 2, logoSize);
+        ctx.font = eqFont;
+        ctx.fillStyle = pal.text;
+        const blockH = lineas.length * 52;
+        const top = y + 2 + logoSize / 2 - blockH / 2;
+        lineas.forEach((l, i) => ctx.fillText(l, pad + logoSize + 24, top + 38 + i * 52));
+      }
+      y += h + 12;
+    }
+    y += 20;
+
+    // ---- Caja Mercado / Pick / Cuota / Confianza ----
+    const boxPadX = 32;
+    const boxPadY = 28;
+    const kCol = 176;
+    const valorX = pad + boxPadX + kCol + 12;
+    const valorW = pad + innerW - boxPadX - valorX;
+    const vFont = `500 36px ${CARTA_FUENTE}`;
+    const vPickFont = `800 36px ${CARTA_FUENTE}`;
+    const lh = 48;
+
+    ctx.font = vFont;
+    const mercLines = wrapCarta(ctx, p.titulo || p.market || "—", valorW, 5);
+    ctx.font = vPickFont;
+    const pickLines = wrapCarta(ctx, p.porque || p.selection || "—", valorW, 4);
+
+    let bh = boxPadY;
+    const mercTop = bh;
+    bh += Math.max(lh, mercLines.length * lh);
+    bh += 16;
+    const pickTop = bh;
+    bh += Math.max(lh, pickLines.length * lh);
+    bh += 26;
+    const metricsTop = bh;
+    bh += 74;
+    bh += boxPadY;
+    const heroH = bh;
+
+    if (!esMedicion) {
+      rutaRedonda(ctx, pad, y, innerW, heroH, 42);
+      ctx.fillStyle = pal.surface2;
+      ctx.fill();
+      ctx.strokeStyle = pal.border2;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // separador antes de las metricas
+      ctx.beginPath();
+      ctx.moveTo(pad + boxPadX, y + metricsTop - 13);
+      ctx.lineTo(pad + innerW - boxPadX, y + metricsTop - 13);
+      ctx.strokeStyle = `rgba(${pal.accentRgb}, 0.14)`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.font = kFont;
+      ctx.fillStyle = pal.text3;
+      ctx.fillText("MERCADO", pad + boxPadX, y + mercTop + 34);
+      ctx.font = vFont;
+      ctx.fillStyle = pal.text;
+      mercLines.forEach((l, i) => ctx.fillText(l, valorX, y + mercTop + 34 + i * lh));
+
+      ctx.font = kFont;
+      ctx.fillStyle = pal.text3;
+      ctx.fillText("PICK", pad + boxPadX, y + pickTop + 34);
+      ctx.font = vPickFont;
+      ctx.fillStyle = pal.accent;
+      pickLines.forEach((l, i) => ctx.fillText(l, valorX, y + pickTop + 34 + i * lh));
+
+      const half = (innerW - boxPadX * 2 - 40) / 2;
+      const col1X = pad + boxPadX;
+      const col2X = col1X + half + 40;
+      const my = y + metricsTop;
+      ctx.font = kFont;
+      ctx.fillStyle = pal.text3;
+      ctx.fillText("CUOTA", col1X, my + 38);
+      ctx.fillText("CONFIANZA", col2X, my + 38);
+      ctx.font = `800 42px ${CARTA_FUENTE}`;
+      ctx.textAlign = "right";
+      ctx.fillStyle = pal.accent2;
+      ctx.fillText(cuota != null ? cuota.toFixed(2) : "—", col1X + half, my + 40);
+      ctx.fillStyle = pal.text;
+      ctx.fillText(conf != null ? `${conf}%` : "—", col2X + half, my + 40);
+      ctx.textAlign = "left";
+
+      const barW = innerW - boxPadX * 2;
+      const barY = my + 58;
+      rutaRedonda(ctx, col1X, barY, barW, 12, 6);
+      ctx.fillStyle = `rgba(${pal.textRgb}, 0.10)`;
+      ctx.fill();
+      if (conf != null) {
+        const pct = Math.min(100, Math.max(0, conf));
+        rutaRedonda(ctx, col1X, barY, Math.max(12, (barW * pct) / 100), 12, 6);
+        ctx.fillStyle = pal.accent;
+        ctx.fill();
+      }
+    }
+    y += heroH + 26;
+
+    // ---- Por que ----
+    if (razon) {
+      const rPadX = 30;
+      const rPadY = 26;
+      const rFont = `500 31px ${CARTA_FUENTE}`;
+      const rLh = 46;
+      ctx.font = rFont;
+      const rLines = wrapCarta(ctx, razon, innerW - 12 - rPadX * 2, 10);
+      const rH = rPadY + 34 + 8 + rLines.length * rLh + rPadY;
+      if (!esMedicion) {
+        rutaRedonda(ctx, pad, y, innerW, rH, 30);
+        ctx.fillStyle = pal.pinkSoft;
+        ctx.fill();
+        rutaRedonda(ctx, pad, y, 10, rH, [30, 0, 0, 30]);
+        ctx.fillStyle = pal.accent;
+        ctx.fill();
+        ctx.font = kFont;
+        ctx.fillStyle = pal.text3;
+        ctx.fillText("POR QUÉ", pad + 12 + rPadX, y + rPadY + 26);
+        ctx.font = rFont;
+        ctx.fillStyle = pal.text2;
+        const textTop = y + rPadY + 34 + 8;
+        rLines.forEach((l, i) => ctx.fillText(l, pad + 12 + rPadX, textTop + 34 + i * rLh));
+      }
+      y += rH + 24;
+    }
+
+    // ---- Ultimos 5 ----
+    if (forma.length) {
+      const fPadX = 28;
+      const fPadY = 26;
+      const rowH = 62;
+      const rowGap = 12;
+      const chip = 58;
+      const chipGap = 10;
+      const fH = fPadY + 34 + 8 + forma.length * rowH + (forma.length - 1) * rowGap + fPadY;
+      if (!esMedicion) {
+        rutaRedonda(ctx, pad, y, innerW, fH, 30);
+        ctx.fillStyle = pal.surface2;
+        ctx.fill();
+        ctx.font = kFont;
+        ctx.fillStyle = pal.text3;
+        ctx.fillText("ÚLTIMOS 5", pad + fPadX, y + fPadY + 26);
+        let ry = y + fPadY + 34 + 8;
+        forma.forEach((f, idx) => {
+          const img = logosForma[idx];
+          if (img) {
+            const cx = pad + fPadX + 29;
+            const cy = ry + rowH / 2;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, 29, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.clip();
+            const esc = Math.min(58 / img.width, 58 / img.height);
+            ctx.drawImage(img, cx - (img.width * esc) / 2, cy - (img.height * esc) / 2, img.width * esc, img.height * esc);
+            ctx.restore();
+          } else {
+            ctx.font = `700 31px ${CARTA_FUENTE}`;
+            ctx.fillStyle = pal.text;
+            ctx.fillText(f.nombre, pad + fPadX, ry + rowH / 2 + 11);
+          }
+          let cx = pad + innerW - fPadX - f.chips.length * chip - (f.chips.length - 1) * chipGap;
+          for (const c of f.chips) {
+            const color = c === "V" ? pal.accent : c === "E" ? pal.accent2 : pal.pinkSoft;
+            const fondo = c === "V" ? `rgba(${pal.accentRgb}, 0.16)` : `rgba(${pal.accent2Rgb}, 0.14)`;
+            const borde = c === "V" ? `rgba(${pal.accentRgb}, 0.35)` : `rgba(${pal.accent2Rgb}, 0.35)`;
+            rutaRedonda(ctx, cx, ry + (rowH - chip) / 2, chip, chip, 18);
+            ctx.fillStyle = fondo;
+            ctx.fill();
+            ctx.strokeStyle = borde;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.font = `900 28px ${CARTA_FUENTE}`;
+            ctx.fillStyle = color;
+            ctx.textAlign = "center";
+            ctx.fillText(c, cx + chip / 2, ry + rowH / 2 + 10);
+            ctx.textAlign = "left";
+            cx += chip + chipGap;
+          }
+          ry += rowH + rowGap;
+        });
+      }
+      y += fH + 24;
+    }
+
+    // ---- Stats ----
+    if (stats.length) {
+      const sPadX = 28;
+      const sPadY = 24;
+      const sFont = `500 30px ${CARTA_FUENTE}`;
+      const sLh = 44;
+      ctx.font = sFont;
+      const items = stats.map((s) => wrapCarta(ctx, s, innerW - sPadX * 2 - 34, 5));
+      const sH = sPadY * 2 + items.reduce((acc, ls) => acc + ls.length * sLh + 12, 0) - 12;
+      if (!esMedicion) {
+        rutaRedonda(ctx, pad, y, innerW, sH, 28);
+        ctx.fillStyle = `rgba(${pal.accentRgb}, 0.06)`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${pal.accentRgb}, 0.18)`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        let sy = y + sPadY;
+        for (const ls of items) {
+          ctx.beginPath();
+          ctx.arc(pad + sPadX + 8, sy + 18, 7, 0, Math.PI * 2);
+          ctx.fillStyle = pal.accent;
+          ctx.fill();
+          ctx.font = sFont;
+          ctx.fillStyle = pal.text;
+          ls.forEach((l, i) => ctx.fillText(l, pad + sPadX + 34, sy + 28 + i * sLh));
+          sy += ls.length * sLh + 12;
+        }
+      }
+      y += sH + 24;
+    }
+
+    // ---- Pie: deporte y fecha ----
+    const liga = String(p.sportLabel || "").toUpperCase();
+    if (liga || fecha) {
+      const fy = y + 4;
+      if (!esMedicion) {
+        ctx.beginPath();
+        ctx.moveTo(pad, fy);
+        ctx.lineTo(W - pad, fy);
+        ctx.strokeStyle = pal.border2;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = `800 28px ${CARTA_FUENTE}`;
+        ctx.fillStyle = pal.accent2;
+        ctx.fillText(liga, pad, fy + 42);
+        ctx.font = `600 28px ${CARTA_FUENTE}`;
+        ctx.fillStyle = pal.text3;
+        ctx.textAlign = "right";
+        ctx.fillText(fecha, W - pad, fy + 42);
+        ctx.textAlign = "left";
+      }
+      y = fy + 42 + 10;
+    }
+
+    return Math.ceil(y + pad);
+  };
+
+  const tmp = document.createElement("canvas");
+  tmp.width = W;
+  tmp.height = 10;
+  const H = Math.ceil(pintar(tmp.getContext("2d")));
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext("2d");
-
-  // Fondo: mismo degradado que .dash-pick / .pick-golden
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, golden ? "#EFDCD2" : "#FFFFFF");
-  bg.addColorStop(1, "#FFFFFF");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-  if (golden) {
-    const glow = ctx.createLinearGradient(0, 0, 0, 560);
-    glow.addColorStop(0, "rgba(184, 92, 66, 0.16)");
-    glow.addColorStop(1, "rgba(184, 92, 66, 0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, 560);
-  }
-  ctx.strokeStyle = golden ? "rgba(184, 92, 66, 0.75)" : "rgba(111, 143, 122, 0.45)";
-  ctx.lineWidth = 8;
-  ctx.strokeRect(16, 16, W - 32, H - 32);
-
-  // Cabecera de marca
-  ctx.textAlign = "center";
-  ctx.fillStyle = acento;
-  ctx.font = "900 46px system-ui, sans-serif";
-  ctx.fillText("3SIXTYBETS", W / 2, 120);
-  ctx.fillStyle = "rgba(184, 92, 66, 0.7)";
-  ctx.font = "600 28px system-ui, sans-serif";
-  ctx.fillText("SPORTS BETTING INTELLIGENCE", W / 2, 162);
-
-  // Badges (los mismos de la tarjeta: confianza, GOLDEN, verificado)
-  const pillOro = ctx.createLinearGradient(0, 0, 300, 0);
-  pillOro.addColorStop(0, "#F2DACD");
-  pillOro.addColorStop(1, "#B85C42");
-  const pills = [];
-  if (p.confidence === "ALTA")
-    pills.push(["🔥 BOMBA", "rgba(184, 92, 66, 0.16)", "#DDE7DE", "rgba(184, 92, 66, 0.45)"]);
-  else if (p.confidence === "MEDIA")
-    pills.push(["⭐ VALOR", "rgba(111, 143, 122, 0.16)", "#DDE7DE", "rgba(111, 143, 122, 0.45)"]);
-  else if (p.confidence === "BAJA")
-    pills.push(["RIESGO", "rgba(184, 92, 66, 0.14)", "#B85C42", "rgba(184, 92, 66, 0.45)"]);
-  if (golden) pills.push(["GOLDEN PICK", pillOro, "#241D20", "#B85C42"]);
-  if (p.verificado >= 2)
-    pills.push(["x2 VERIFICADO", "rgba(111, 143, 122, 0.16)", "#6F8F7A", "rgba(111, 143, 122, 0.45)"]);
-  if (p.result === "ACIERTO")
-    pills.push(["✓ ACERTADO", "rgba(111, 143, 122, 0.16)", "#6F8F7A", "rgba(111, 143, 122, 0.45)"]);
-  let anchoPills = 0;
-  for (const pl of pills) {
-    ctx.font = "800 30px system-ui, sans-serif";
-    anchoPills += ctx.measureText(pl[0]).width + 54 + 14;
-  }
-  let px = (W - (anchoPills - 14)) / 2;
-  for (const pl of pills) {
-    px += dibujarPill(ctx, px, 214, pl[0], pl[1], pl[2], pl[3]) + 14;
-  }
-
-  // Filas de equipos con logo (igual que .dp-evento)
-  const logos = await Promise.all([cargarImagen(p.awayLogo), cargarImagen(p.homeLogo)]);
-  let y = 336;
-  const filas = [
-    { nombre: p.awayName || p.eventName || "", logo: logos[0] },
-    { nombre: p.homeName || "", logo: logos[1] },
-  ];
-  for (const fila of filas) {
-    dibujarLogo(ctx, fila.logo, 92, y, 96);
-    ctx.fillStyle = "#241D20";
-    ctx.font = "800 46px system-ui, sans-serif";
-    const lineas = wrapCarta(ctx, fila.nombre, W - 320);
-    lineas.forEach((l, i) => ctx.fillText(l, 216, y + 62 + i * 52));
-    y += Math.max(132, 46 + lineas.length * 52);
-  }
-
-  // Mercado (titulo del pick)
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#7E7176";
-  ctx.font = "700 36px system-ui, sans-serif";
-  const mercLines = wrapCarta(ctx, p.titulo || p.market || "", W - 200);
-  mercLines.forEach((l, i) => ctx.fillText(l, W / 2, y + 24 + i * 48));
-  y += 24 + mercLines.length * 48 + 44;
-
-  // Seleccion destacada
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "900 54px system-ui, sans-serif";
-  const selLines = wrapCarta(ctx, p.porque || p.selection || "", W - 200);
-  selLines.forEach((l, i) => ctx.fillText(l, W / 2, y + i * 66));
-  y += (selLines.length - 1) * 66 + 40;
-
-  // Cuota grande (como el chip .dp-cuota de la tarjeta)
-  y += 34;
-  ctx.fillStyle = "rgba(184, 92, 66, 0.65)";
-  ctx.font = "800 32px system-ui, sans-serif";
-  ctx.fillText("CUOTA", W / 2, y);
-  ctx.fillStyle = "#6F8F7A";
-  ctx.font = "900 132px system-ui, sans-serif";
-  const cuotaCarta = cuotaRealPick(p);
-  ctx.fillText(cuotaCarta != null ? cuotaCarta.toFixed(2) : "-", W / 2, y + 128);
-  ctx.fillStyle = "rgba(184, 92, 66, 0.75)";
-  ctx.font = "600 30px system-ui, sans-serif";
-  ctx.fillText(
-    golden ? "GOLDEN PICK · rango 1.35-1.40" : "Seleccionada por 3SIXTYBETS AI",
-    W / 2,
-    y + 176
-  );
-  y += 232;
-
-  // Bullets de estadisticas (los .dp-stats de la tarjeta)
-  const statsCarta = statsPick(p);
-  if (statsCarta.length) {
-    ctx.textAlign = "left";
-    ctx.font = "600 30px system-ui, sans-serif";
-    for (const stat of statsCarta.slice(0, 4)) {
-      if (y > H - 240) break; // no invadir el pie de la carta
-      ctx.fillStyle = "#6F8F7A";
-      ctx.beginPath();
-      ctx.arc(108, y - 10, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#241D20";
-      const lineas = wrapCarta(ctx, stat, W - 260);
-      lineas.forEach((l, i) => ctx.fillText(l, 140, y + i * 42));
-      y += Math.max(48, lineas.length * 42 + 8);
-    }
-    ctx.textAlign = "center";
-  }
-
-  // Pie: deporte + fecha y aviso legal
-  ctx.fillStyle = "rgba(184, 92, 66, 0.6)";
-  ctx.font = "700 30px system-ui, sans-serif";
-  ctx.fillText(
-    `${p.sportLabel || ""}${p.league ? ` · ${p.league}` : ""}${p.fechaLabel ? ` · ${p.fechaLabel}` : ""}`,
-    W / 2,
-    H - 150
-  );
-  ctx.fillStyle = "rgba(184, 92, 66, 0.45)";
-  ctx.font = "600 26px system-ui, sans-serif";
-  ctx.fillText("3SIXTYBETS · Juega responsablemente · +18", W / 2, H - 90);
+  pintar(canvas.getContext("2d"));
   return canvas;
 }
 
