@@ -52,23 +52,32 @@ function FavoritoBoton({ activo, onToggle, cargando }) {
 
 /* Escudo del equipo para la carta de parlay: usa el logo real (ESPN CDN si
    falta) y solo cae al texto del codigo si la imagen no carga. */
+const ESPN_CODE = {
+  NOP: "no", NYK: "ny", GSW: "gs", SAS: "sa", UTA: "utah", WAS: "wsh",
+  BKN: "bkn", CHA: "cha", PHO: "phx", JAX: "jax", LVR: "lv", LAR: "lar",
+};
+
 function EscudoEquipo({ equipo, liga }) {
-  const [roto, setRoto] = useState(false);
+  const [intento, setIntento] = useState(0);
   const codigo = String(equipo?.codigo || "").trim();
   const ligaBase = String(liga || "").toLowerCase();
-  const url =
-    equipo?.logo ||
-    (["nba", "nfl", "mlb", "nhl"].includes(ligaBase) && codigo
-      ? `https://a.espncdn.com/i/teamlogos/${ligaBase}/500/${codigo.toLowerCase()}.png`
-      : null);
-  if (url && !roto) {
+  const codeEspn = ESPN_CODE[codigo.toUpperCase()] || codigo.toLowerCase();
+  const candidatos = [
+    equipo?.logo,
+    ["nba", "nfl", "mlb", "nhl"].includes(ligaBase) && codigo
+      ? `https://a.espncdn.com/i/teamlogos/${ligaBase}/500/${codeEspn}.png`
+      : null,
+  ].filter(Boolean);
+  const url = candidatos[intento];
+  if (url) {
     return (
       <img
+        key={url}
         className="dp-logo"
         src={url}
         alt=""
         loading="lazy"
-        onError={() => setRoto(true)}
+        onError={() => setIntento((n) => n + 1)}
       />
     );
   }
