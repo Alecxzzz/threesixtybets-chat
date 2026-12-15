@@ -74,6 +74,16 @@ function TV() {
   const [isPip, setIsPip] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  // Controles del reproductor: se muestran al tocar/mover y se ocultan solos
+  // a los 3 minutos sin actividad. Despues queda solo la pantalla del video.
+  const [controlesVisibles, setControlesVisibles] = useState(true);
+  const ocultarControlesRef = useRef(null);
+  const mostrarControles = useCallback(() => {
+    setControlesVisibles(true);
+    clearTimeout(ocultarControlesRef.current);
+    ocultarControlesRef.current = setTimeout(() => setControlesVisibles(false), 180000);
+  }, []);
+
   // Estados para modo multiview (2 streams)
   const [viewMode, setViewMode] = useState("single"); // "single" | "dual"
   const [channel1, setChannel1] = useState(null);
@@ -721,6 +731,13 @@ function TV() {
   // Controles personalizados
   // ============================
 
+  // Al entrar o cambiar de canal, los controles se muestran y el reloj de
+  // 3 minutos vuelve a empezar.
+  useEffect(() => {
+    mostrarControles();
+    return () => clearTimeout(ocultarControlesRef.current);
+  }, [mostrarControles, currentChannel]);
+
   // Sincroniza el mute del <video> con el estado del botón
   useEffect(() => {
     if (videoRef.current) videoRef.current.muted = isMuted;
@@ -934,7 +951,7 @@ function TV() {
         {/* Modo single: un reproductor (comportamiento original) */}
         {viewMode === "single" && currentChannel && (
           <div className="tv-player-box">
-            <div className="tv-title">
+            <div className={controlesVisibles ? "tv-title" : "tv-title is-hidden"}>
               Reproduciendo: <span>{currentChannel.name}</span>
               {loading && <span className="loading-indicator"> ⏳ Cargando...</span>}
             </div>
@@ -956,6 +973,9 @@ function TV() {
                 <div
                   className={`tv-player-shell ${isFullscreen ? "is-fullscreen" : ""}`}
                   ref={playerBoxRef}
+                  onPointerMove={mostrarControles}
+                  onPointerDown={mostrarControles}
+                  onTouchStart={mostrarControles}
                 >
                   <video
                     ref={videoRef}
@@ -970,7 +990,7 @@ function TV() {
                       <span className="tv-loading-text">Cargando…</span>
                     </div>
                   )}
-                  <div className="tv-controls-bar">
+                  <div className={controlesVisibles ? "tv-controls-bar" : "tv-controls-bar is-hidden"}>
                     <div className="tv-controls-left">
                       <button
                         type="button"

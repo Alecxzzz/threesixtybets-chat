@@ -14,11 +14,24 @@ export default function StreamSlot({ channel, slotId = "1", muted: initialMuted 
   const [isMuted, setIsMuted] = useState(initialMuted);
   const [isPip, setIsPip] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Controles: se muestran al tocar/mover y se ocultan a los 3 minutos sin actividad.
+  const [controlesVisibles, setControlesVisibles] = useState(true);
+  const ocultarControlesRef = useRef(null);
+  const mostrarControles = useCallback(() => {
+    setControlesVisibles(true);
+    clearTimeout(ocultarControlesRef.current);
+    ocultarControlesRef.current = setTimeout(() => setControlesVisibles(false), 180000);
+  }, []);
 
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const playerBoxRef = useRef(null);
   const reloadAttemptsRef = useRef(3);
+
+  useEffect(() => {
+    mostrarControles();
+    return () => clearTimeout(ocultarControlesRef.current);
+  }, [mostrarControles, channel]);
 
   const destroyHls = useCallback(() => {
     if (hlsRef.current) {
@@ -439,7 +452,13 @@ export default function StreamSlot({ channel, slotId = "1", muted: initialMuted 
                 title={channel.name}
               />
             ) : (
-              <div className={"tv-player-shell " + (isFullscreen ? "is-fullscreen" : "")} ref={playerBoxRef}>
+              <div
+                className={"tv-player-shell " + (isFullscreen ? "is-fullscreen" : "")}
+                ref={playerBoxRef}
+                onPointerMove={mostrarControles}
+                onPointerDown={mostrarControles}
+                onTouchStart={mostrarControles}
+              >
                 <video ref={videoRef} autoPlay playsInline muted={isMuted} style={{ width: "100%", height: "100%" }} />
                 {loading && (
                   <div className="tv-loading-overlay" aria-live="polite">
@@ -447,7 +466,7 @@ export default function StreamSlot({ channel, slotId = "1", muted: initialMuted 
                     <span className="tv-loading-text">Cargando…</span>
                   </div>
                 )}
-                <div className="tv-controls-bar">
+                <div className={controlesVisibles ? "tv-controls-bar" : "tv-controls-bar is-hidden"}>
                   <div className="tv-controls-left">
                     <button
                       type="button"
