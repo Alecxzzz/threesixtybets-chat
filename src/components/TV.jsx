@@ -141,40 +141,37 @@ function TV() {
     channelsRef.current = channels;
   }, [channels]);
 
-  // Carga los eventos del dia. Fuente principal: el backend (/events). Si esa
-  // lista llega vacia o falla, se usa iptv-123.live (agenda de hoy con su
-  // senal) y, si tampoco hay, ESPN cruzado con los canales de la pagina.
+  // Carga los eventos del dia. Fuente principal: la agenda de iptv-123.live
+  // (partidos reales de hoy con su senal). Si no trae nada, se usa /events del
+  // backend y, si tampoco hay, ESPN cruzado con los canales de la pagina.
   useEffect(() => {
     let active = true;
 
-    const cargarRespaldo = async () => {
+    const cargarAgenda = async () => {
       try {
         const agenda = await fetchAgendaIptv123();
         if (agenda.length) return agenda;
       } catch {
         // si el sitio no responde se pasa al siguiente respaldo
       }
-      return fetchAgendaHoy(channelsRef.current);
-    };
-
-    fetchEvents(getStoredSession())
-      .then((data) => {
+      try {
+        const data = await fetchEvents(getStoredSession());
         // Solo eventos con stream directo (m3u8). Los que llegan como "iframe"
         // abren el player de daddylive dentro de la pagina (su marca, "Embed
         // code", "THEATER MODE", botones PLAYER 1-7) y se veia muy mal.
         const jugables = (data?.events || []).filter((ev) => ev?.type !== "iframe");
-        if (jugables.length) {
-          if (active) setTodayEvents(ordenarPorHora(jugables));
-          return null;
-        }
-        return cargarRespaldo();
-      })
+        if (jugables.length) return jugables;
+      } catch {
+        // sin eventos del backend: se usa ESPN + canales
+      }
+      return fetchAgendaHoy(channelsRef.current);
+    };
+
+    cargarAgenda()
       .then((agenda) => {
         if (active && agenda) setTodayEvents(ordenarPorHora(agenda));
       })
-      .catch(() => cargarRespaldo().then((agenda) => {
-        if (active && agenda) setTodayEvents(ordenarPorHora(agenda));
-      }))
+      .catch(() => {})
       .finally(() => {
         // Pase lo que pase se quita el "Cargando calendario...": si falla, el
         // panel muestra el aviso de "no hay partidos" en vez de quedarse

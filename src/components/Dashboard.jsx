@@ -115,6 +115,21 @@ function confianzaPick(p) {
   return null;
 }
 
+/* Confianza en % del parlay de Linemate. Usa el pct mas bajo de sus senales
+   (todos los picks del parlay se han cumplido al menos ese % de las veces).
+   Si no hay senales con pct, usa la probabilidad implicita de la cuota final. */
+function confianzaParlay(pl, total) {
+  const directa = Number(pl?.confianza);
+  if (Number.isFinite(directa) && directa > 0 && directa <= 100) {
+    return Math.round(directa);
+  }
+  const pcts = (pl?.senales || [])
+    .map((s) => parseInt(String(s?.pct || "").replace(/[^0-9]/g, ""), 10))
+    .filter((n) => Number.isFinite(n) && n > 0 && n <= 100);
+  if (pcts.length) return Math.min(...pcts);
+  return total && total > 1 ? Math.round(100 / total) : null;
+}
+
 /* Forma V/E/D de cada equipo. Acepta los dos formatos que guarda el backend:
    - "Forma <equipo>: V V E D V"           (picks nuevos)
    - "Motor ESPN (ultimos 5) <equipo>: G 3-2 vs X; P 0-2 vs Y; E 1-1 vs Z"
@@ -943,7 +958,7 @@ export default function Dashboard({ session, onIrACreditos }) {
     }
     return total > 1 ? total : null;
   };
-  const compartirParlay = async (ev, pl, total) => {
+  const compartirParlay = async (ev, pl, total, conf) => {
     ev.stopPropagation();
     const lineas = [
       "Parlay 3SIXTYBETS",
@@ -953,6 +968,7 @@ export default function Dashboard({ session, onIrACreditos }) {
           `- ${leg.jugador || leg.equipo || ""}: ${leg.lado_es || leg.lado || ""} ${leg.linea != null ? leg.linea : ""} ${String(leg.mercado || "").toLowerCase()} @ ${fmtCuotaLeg(leg)}`.replace(/\s+/g, " ").trim()
       ),
       `Cuota final: ${total != null ? total.toFixed(2) : "\u2014"}`,
+      ...(conf != null ? [`Confianza: ${conf}%`] : []),
     ];
     const texto = lineas.join("\n");
     try {
@@ -1187,6 +1203,7 @@ export default function Dashboard({ session, onIrACreditos }) {
       {/* Parlays: misma carta que los pronosticos, dentro del carrusel normal */}
       {vista === "dia" && parlaysTodos.map((pl) => {
         const total = cuotaTotalParlay(pl);
+        const conf = confianzaParlay(pl, total);
         return (
           <article key={`parlay-${pl.liga}-${pl.id}`} className="dash-pick">
             <div className="dp-badges">
@@ -1248,6 +1265,15 @@ export default function Dashboard({ session, onIrACreditos }) {
                       {total != null ? total.toFixed(2) : "—"}
                     </span>
                   </div>
+                  <div className="dp-metric">
+                    <span className="dp-metric-k">Confianza</span>
+                    <span className="dp-metric-v">{conf != null ? `${conf}%` : "—"}</span>
+                  </div>
+                  {conf != null && (
+                    <div className="dp-conf-bar" aria-hidden="true">
+                      <span style={{ width: `${conf}%` }} />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1271,7 +1297,7 @@ export default function Dashboard({ session, onIrACreditos }) {
             <button
               type="button"
               className="dp-share"
-              onClick={(ev) => compartirParlay(ev, pl, total)}
+              onClick={(ev) => compartirParlay(ev, pl, total, conf)}
               title="Compartir parlay (Shift+clic: abrir WhatsApp)"
             >
               📸 Compartir carta
