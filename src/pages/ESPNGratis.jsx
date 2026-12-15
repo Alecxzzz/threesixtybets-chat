@@ -352,10 +352,6 @@ export default function ESPNGratis() {
           </div>
         ) : null}
 
-        {/* CUOTAS Y TENDENCIAS (Linemate): datos de apuestas alrededor del
-            stream. Si la API privada falla, no se pinta nada. */}
-        <LinemateCuotas />
-
         {cargando ? (
           <p style={{ color: "#8b95a1" }}>Cargando el partido...</p>
         ) : (
@@ -402,113 +398,6 @@ export default function ESPNGratis() {
           <span style={{ color: "#5c6670" }}>Solo mayores de 18 años</span>
         </div>
       </div>
-    </div>
-  );
-}
-
-// Cuotas y tendencias de apuestas de Linemate (NFL / NBA). Los datos salen
-// del backend (/linemate), que los cachea 5 minutos.
-function LinemateCuotas() {
-  const [liga, setLiga] = useState("nba");
-  const [datos, setDatos] = useState(null);
-  const [cargando, setCargando] = useState(true);
-
-  useEffect(() => {
-    let vivo = true;
-    setCargando(true);
-    (async () => {
-      try {
-        const r = await fetch(`${API_URL}/linemate?liga=${liga}`);
-        const d = await r.json().catch(() => ({}));
-        if (vivo) setDatos(d?.ok ? d : null);
-      } catch {
-        if (vivo) setDatos(null);
-      } finally {
-        if (vivo) setCargando(false);
-      }
-    })();
-    return () => { vivo = false; };
-  }, [liga]);
-
-  const grupos = (datos?.grupos || []).slice(0, 3);
-  if (!cargando && !grupos.length) return null;
-
-  return (
-    <div style={{
-      marginTop: 20, paddingTop: 16, borderTop: "1px solid #22303c",
-    }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
-        <h2 style={{ fontSize: 16, margin: 0 }}>📈 Cuotas y tendencias</h2>
-        <div style={{ display: "flex", gap: 6 }}>
-          {[["nba", "NBA"], ["nfl", "NFL"]].map(([id, txt]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setLiga(id)}
-              style={{
-                padding: "5px 12px", borderRadius: 8, fontSize: 12, fontWeight: 800,
-                cursor: "pointer",
-                background: liga === id ? "rgba(74,222,128,0.16)" : "#111820",
-                border: `1px solid ${liga === id ? "#4ade80" : "#22303c"}`,
-                color: liga === id ? "#4ade80" : "#8b95a1",
-              }}
-            >{txt}</button>
-          ))}
-        </div>
-      </div>
-      <div style={{ fontSize: 11, color: "#5c6670", marginBottom: 10 }}>
-        Datos de apuestas de Linemate · solo mayores de 18 años
-      </div>
-      {cargando ? (
-        <p style={{ margin: 0, color: "#8b95a1", fontSize: 13 }}>Cargando cuotas...</p>
-      ) : (
-        grupos.map((g) => (
-          <div key={g.titulo} style={{ marginBottom: 14 }}>
-            <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 6, color: "#c9d1d9" }}>
-              {g.titulo}
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 8 }}>
-              {g.items.map((it) => (
-                <div key={it.id} style={{
-                  background: "#111820", border: "1px solid #22303c", borderRadius: 12,
-                  padding: "10px 12px",
-                }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <div style={{ fontWeight: 800, fontSize: 13 }}>
-                      {it.jugador || it.equipo || "Jugada"}
-                    </div>
-                    <div style={{ fontSize: 11, color: "#8b95a1" }}>
-                      {[it.equipo, it.rival ? `vs ${it.rival}` : null].filter(Boolean).join(" ")}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 12.5, color: "#c9d1d9", margin: "4px 0" }}>
-                    {it.lado ? `${String(it.lado).toUpperCase()} ` : ""}
-                    {it.linea != null ? `${it.linea} ` : ""}
-                    {String(it.mercado || "").replace(/_/g, " ").toLowerCase()}
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                    {it.cuota != null ? (
-                      <span style={{
-                        padding: "2px 8px", borderRadius: 6, fontWeight: 800, fontSize: 12,
-                        background: "rgba(74,222,128,0.14)", color: "#4ade80",
-                      }}>
-                        {it.cuota > 0 ? `+${it.cuota}` : it.cuota}
-                      </span>
-                    ) : null}
-                    <span style={{ fontSize: 11, color: "#5c6670" }}>{it.casa}</span>
-                  </div>
-                  {it.senales.slice(0, 2).map((s, i) => (
-                    <div key={i} style={{ fontSize: 11.5, color: "#8b95a1", lineHeight: 1.45 }}>
-                      {s.pct ? <strong style={{ color: "#e6edf3" }}>{s.pct} · </strong> : null}
-                      {s.texto}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))
-      )}
     </div>
   );
 }

@@ -667,6 +667,7 @@ export default function Dashboard({ session, onIrACreditos }) {
   const [favCargando, setFavCargando] = useState({}); // { pickId: true }
   const [filtroDeporte, setFiltroDeporte] = useState("todos");
   const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [parlaysLiga, setParlaysLiga] = useState("nba");
 
   useEffect(() => {
     let alive = true;
@@ -1078,6 +1079,107 @@ export default function Dashboard({ session, onIrACreditos }) {
           )
         )}
       </section>
+
+      {/* ===== PARLAYS DE LINEMATE (vienen dentro de /dashboard) ===== */}
+      {(() => {
+        const grupos = data?.parlays_linemate || [];
+        if (!grupos.length) return null;
+        const grupo = grupos.find((g) => g.liga === parlaysLiga) || grupos[0];
+        const parlays = grupo?.parlays || [];
+        const fmtCuota = (c) => (c == null ? "" : c > 0 ? `+${c}` : `${c}`);
+        const fmtHora = (iso) => {
+          try {
+            return new Date(iso).toLocaleString("es-ES", {
+              weekday: "short", day: "2-digit", month: "short",
+              hour: "2-digit", minute: "2-digit",
+            });
+          } catch { return ""; }
+        };
+        return (
+          <section className="dash-parlays" style={{ marginTop: 22 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+              <h2 className="dash-seccion-titulo" style={{ margin: 0 }}>💰 Parlays del día · Linemate</h2>
+              <div style={{ display: "flex", gap: 6 }}>
+                {grupos.map((g) => (
+                  <button
+                    key={g.liga}
+                    type="button"
+                    onClick={() => setParlaysLiga(g.liga)}
+                    style={{
+                      padding: "5px 12px", borderRadius: 8, fontSize: 12, fontWeight: 800,
+                      cursor: "pointer", textTransform: "uppercase",
+                      background: grupo.liga === g.liga ? "rgba(74,222,128,0.16)" : "rgba(255,255,255,0.04)",
+                      border: `1px solid ${grupo.liga === g.liga ? "#4ade80" : "rgba(255,255,255,0.12)"}`,
+                      color: grupo.liga === g.liga ? "#4ade80" : "#8b95a1",
+                    }}
+                  >{g.liga}</button>
+                ))}
+              </div>
+            </div>
+            <p style={{ margin: "0 0 12px", fontSize: 12, color: "#8b95a1" }}>
+              Combinadas armadas por Linemate con sus cuotas y señales. Solo mayores de 18 años.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12 }}>
+              {parlays.map((pl) => (
+                <article key={pl.id} style={{
+                  background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.10)",
+                  borderRadius: 14, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8,
+                }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>
+                      {pl.visitante?.codigo || pl.visitante?.nombre} @ {pl.local?.codigo || pl.local?.nombre}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#8b95a1", whiteSpace: "nowrap" }}>{fmtHora(pl.inicio)}</div>
+                  </div>
+                  <div style={{ fontSize: 11, color: "#8b95a1" }}>
+                    {pl.visitante?.nombre}{pl.local?.nombre ? ` @ ${pl.local.nombre}` : ""}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {pl.piernas.map((leg, i) => (
+                      <div key={i} style={{
+                        background: "rgba(0,0,0,0.22)", borderRadius: 10, padding: "8px 10px",
+                        display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center",
+                      }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 12.5 }}>
+                            {leg.jugador || leg.equipo || "Selección"}
+                            {leg.equipo ? <span style={{ color: "#8b95a1", fontWeight: 500 }}> · {leg.equipo}</span> : null}
+                          </div>
+                          <div style={{ fontSize: 11.5, color: "#c9d1d9" }}>
+                            {String(leg.lado || "").toUpperCase()} {leg.linea != null ? `${leg.linea} ` : ""}
+                            {String(leg.mercado || "").replace(/_/g, " ").toLowerCase()}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                          {leg.cuota != null ? (
+                            <span style={{
+                              display: "inline-block", padding: "2px 8px", borderRadius: 6,
+                              fontWeight: 800, fontSize: 12,
+                              background: "rgba(74,222,128,0.14)", color: "#4ade80",
+                            }}>{fmtCuota(leg.cuota)}</span>
+                          ) : null}
+                          {leg.casa ? (
+                            <div style={{ fontSize: 10, color: "#5c6670", marginTop: 2 }}>{leg.casa}</div>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {(pl.senales || []).length ? (
+                    <div style={{ fontSize: 11, color: "#8b95a1", lineHeight: 1.45 }}>
+                      {(pl.senales || []).map((s, i) => (
+                        <div key={i}>
+                          {s.pct ? <strong style={{ color: "#e6edf3" }}>{s.pct} · </strong> : null}{s.texto}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* ===== PANEL ADMIN ===== */}
       {esAdmin && (
