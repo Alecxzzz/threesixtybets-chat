@@ -50,6 +50,31 @@ function FavoritoBoton({ activo, onToggle, cargando }) {
   );
 }
 
+/* Escudo del equipo para la carta de parlay: usa el logo real (ESPN CDN si
+   falta) y solo cae al texto del codigo si la imagen no carga. */
+function EscudoEquipo({ equipo, liga }) {
+  const [roto, setRoto] = useState(false);
+  const codigo = String(equipo?.codigo || "").trim();
+  const ligaBase = String(liga || "").toLowerCase();
+  const url =
+    equipo?.logo ||
+    (["nba", "nfl", "mlb", "nhl"].includes(ligaBase) && codigo
+      ? `https://a.espncdn.com/i/teamlogos/${ligaBase}/500/${codigo.toLowerCase()}.png`
+      : null);
+  if (url && !roto) {
+    return (
+      <img
+        className="dp-logo"
+        src={url}
+        alt=""
+        loading="lazy"
+        onError={() => setRoto(true)}
+      />
+    );
+  }
+  return <span className="dp-logo dp-logo-fallback">{(codigo || "?").slice(0, 3)}</span>;
+}
+
 /* Cuota REAL del bookmaker: el backend la guarda como texto dentro de
    stats ("Cuota real: 1.7334 (menor = mas probable)"). Si solo existe una
    cuota ESTIMADA, NO se muestra ningun numero: cuotas inventadas fuera. */
@@ -909,6 +934,40 @@ export default function Dashboard({ session, onIrACreditos }) {
     }
     return total > 1 ? total : null;
   };
+  const compartirParlay = async (ev, pl, total) => {
+    ev.stopPropagation();
+    const lineas = [
+      "Parlay 3SIXTYBETS",
+      [pl.visitante?.nombre, "vs", pl.local?.nombre].filter(Boolean).join(" "),
+      ...(pl.piernas || []).map(
+        (leg) =>
+          `- ${leg.jugador || leg.equipo || ""}: ${leg.lado_es || leg.lado || ""} ${leg.linea != null ? leg.linea : ""} ${String(leg.mercado || "").toLowerCase()} @ ${fmtCuotaLeg(leg)}`.replace(/\s+/g, " ").trim()
+      ),
+      `Cuota final: ${total != null ? total.toFixed(2) : "\u2014"}`,
+    ];
+    const texto = lineas.join("\n");
+    try {
+      if (ev.shiftKey) {
+        window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
+        return;
+      }
+      if (navigator.share) {
+        await navigator.share({ title: "Parlay 3SIXTYBETS", text: texto });
+        return;
+      }
+    } catch {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(texto);
+      const btn = ev.currentTarget;
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = "\u2713 Copiado";
+        setTimeout(() => { btn.textContent = prev; }, 1800);
+      }
+    } catch { /* sin portapapeles */ }
+  };
   const fmtHoraParlay = (iso) => {
     try {
       return new Date(iso).toLocaleString("es-ES", {
@@ -1116,83 +1175,101 @@ export default function Dashboard({ session, onIrACreditos }) {
           )
         )}
 
-      {/* Parlays: se muestran dentro del carrusel normal del dashboard */}
-      {vista === "dia" && parlaysTodos.map((pl) => (
-        <article key={`parlay-${pl.liga}-${pl.id}`} className="dash-pick">
-          <div className="dp-badges">
-            <Badge variant="valor">Parlay</Badge>
-            <Badge variant="suave">{String(pl.liga || "").toUpperCase()}</Badge>
-            <Badge variant="locked">
-              {pl.piernas.length} {pl.piernas.length === 1 ? "pick" : "picks"}
-            </Badge>
-          </div>
-          <div className="dp-evento">
-            <div className="dp-fila-equipo">
-              <span className="dp-logo dp-logo-fallback">{(pl.visitante?.codigo || "?").slice(0, 3)}</span>
-              <span className="dp-equipo">{pl.visitante?.nombre || pl.visitante?.codigo || "Visitante"}</span>
+      {/* Parlays: misma carta que los pronosticos, dentro del carrusel normal */}
+      {vista === "dia" && parlaysTodos.map((pl) => {
+        const total = cuotaTotalParlay(pl);
+        return (
+          <article key={`parlay-${pl.liga}-${pl.id}`} className="dash-pick">
+            <div className="dp-badges">
+              <Badge variant="fuego">💰 Parlay</Badge>
+              <Badge variant="suave">
+                {pl.piernas.length} {pl.piernas.length === 1 ? "pick" : "picks"}
+              </Badge>
             </div>
-            <div className="dp-fila-equipo">
-              <span className="dp-logo dp-logo-fallback">{(pl.local?.codigo || "?").slice(0, 3)}</span>
-              <span className="dp-equipo">{pl.local?.nombre || pl.local?.codigo || "Local"}</span>
+
+            <div className="dp-evento">
+              <div className="dp-fila-equipo">
+                <EscudoEquipo equipo={pl.visitante} liga={pl.liga} />
+                <span className="dp-equipo">{pl.visitante?.nombre || pl.visitante?.codigo || "Visitante"}</span>
+              </div>
+              <div className="dp-fila-equipo">
+                <EscudoEquipo equipo={pl.local} liga={pl.liga} />
+                <span className="dp-equipo">{pl.local?.nombre || pl.local?.codigo || "Local"}</span>
+              </div>
             </div>
-          </div>
-          <div className="dp-hero">
-            {pl.piernas.map((leg, i) => (
-              <div key={i} style={{ ...(i ? { paddingTop: 8, borderTop: "1px solid rgba(111, 143, 122, 0.14)" } : {}), display: "flex", flexDirection: "column", gap: 4 }}>
-                <div className="dp-hero-row">
-                  <span className="dp-hero-k">Pick</span>
-                  <span className="dp-hero-v dp-hero-pick">
-                    {leg.lado_es || leg.lado} {leg.linea != null ? `${leg.linea} ` : ""}
-                    {String(leg.mercado || "").toLowerCase()}
-                  </span>
-                </div>
-                <div className="dp-hero-row">
-                  <span className="dp-hero-k">Jugador</span>
-                  <span className="dp-hero-v">
-                    {leg.jugador || leg.equipo || "—"}
-                    {leg.jugador && leg.equipo ? (
-                      <span style={{ color: "#7E7176" }}> · {leg.equipo}</span>
-                    ) : null}
-                  </span>
-                </div>
-                <div className="dp-hero-row">
-                  <span className="dp-hero-k">Cuota</span>
-                  <span className="dp-hero-v dp-metric-cuota" style={{ fontWeight: 800 }}>
-                    {fmtCuotaLeg(leg)}
+
+            <div className="dp-hero">
+              {pl.piernas.map((leg, i) => (
+                <div key={i} className={i ? "dp-parlay-leg dp-parlay-leg--sep" : "dp-parlay-leg"}>
+                  <div className="dp-hero-row">
+                    <span className="dp-hero-k">Mercado</span>
+                    <span className="dp-hero-v">
+                      {leg.lado_es || leg.lado} {leg.linea != null ? `${leg.linea} ` : ""}
+                      {String(leg.mercado || "").toLowerCase()}
+                    </span>
+                  </div>
+                  <div className="dp-hero-row">
+                    <span className="dp-hero-k">Pick</span>
+                    <span className="dp-hero-v dp-hero-pick">
+                      {leg.jugador || leg.equipo || "—"}
+                      {leg.jugador && leg.equipo ? (
+                        <span style={{ color: "#7E7176" }}> · {leg.equipo}</span>
+                      ) : null}
+                    </span>
+                  </div>
+                  <div className="dp-hero-metrics">
+                    <div className="dp-metric">
+                      <span className="dp-metric-k">Cuota</span>
+                      <span className="dp-metric-v dp-metric-cuota">{fmtCuotaLeg(leg)}</span>
+                    </div>
                     {leg.casa ? (
-                      <span style={{ color: "#7E7176", fontWeight: 500, fontSize: 11 }}> · {leg.casa}</span>
+                      <div className="dp-metric">
+                        <span className="dp-metric-k">Casa</span>
+                        <span className="dp-metric-v">{leg.casa}</span>
+                      </div>
                     ) : null}
-                  </span>
+                  </div>
+                </div>
+              ))}
+              <div className="dp-parlay-leg dp-parlay-leg--sep">
+                <div className="dp-hero-metrics">
+                  <div className="dp-metric">
+                    <span className="dp-metric-k">Cuota final</span>
+                    <span className="dp-metric-v dp-metric-cuota">
+                      {total != null ? total.toFixed(2) : "—"}
+                    </span>
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
-          {(pl.senales || []).length ? (
-            <div className="dp-porque">
-              <span className="dp-seccion-titulo">Señales</span>
-              {(pl.senales || []).map((s, i) => (
-                <p key={i}>
-                  {s.pct ? <strong style={{ color: "#241D20" }}>{s.pct} · </strong> : null}
-                  {s.texto}
-                </p>
-              ))}
             </div>
-          ) : null}
-          <div className="dp-foot">
-            <span className="dp-liga">{pl.liga}</span>
-            <span className="dp-fecha">{fmtHoraParlay(pl.inicio)}</span>
-          </div>
-          <div className="dp-parlay-total">
-            <span>Cuota final</span>
-            <strong>
-              {(() => {
-                const total = cuotaTotalParlay(pl);
-                return total != null ? total.toFixed(2) : "—";
-              })()}
-            </strong>
-          </div>
-        </article>
-      ))}
+
+            {(pl.senales || []).length ? (
+              <div className="dp-porque">
+                <span className="dp-seccion-titulo">Señales</span>
+                {(pl.senales || []).map((s, i) => (
+                  <p key={i}>
+                    {s.pct ? <strong style={{ color: "#241D20" }}>{s.pct} · </strong> : null}
+                    {s.texto}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="dp-foot">
+              <span className="dp-liga">{pl.liga}</span>
+              <span className="dp-fecha">{fmtHoraParlay(pl.inicio)}</span>
+            </div>
+            <button
+              type="button"
+              className="dp-share"
+              onClick={(ev) => compartirParlay(ev, pl, total)}
+              title="Compartir parlay (Shift+clic: abrir WhatsApp)"
+            >
+              📸 Compartir carta
+            </button>
+          </article>
+        );
+      })}
       </section>
 
 

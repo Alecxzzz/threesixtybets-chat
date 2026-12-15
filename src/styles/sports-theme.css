@@ -532,6 +532,18 @@ body {
   color: var(--tsb-text-3) !important;
 }
 
+.dp-parlay-leg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dp-parlay-leg--sep {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(var(--tsb-accent-rgb), 0.16);
+}
+
 .dp-parlay-total {
   display: flex;
   align-items: center;
