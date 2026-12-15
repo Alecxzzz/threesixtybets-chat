@@ -1138,3 +1138,305 @@ th {
   border-color: var(--tsb-accent-soft) !important;
   border-top-color: var(--tsb-accent) !important;
 }
+
+/* ---------------- ESTADISTICAS: cabecera tipo app ---------------- */
+
+.stats-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stats-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--tsb-text);
+}
+
+.stats-updated {
+  font-size: 12px;
+  color: var(--tsb-text-3);
+}
+
+.stats-mobile { display: none; }
+
+.stats-sports {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--tsb-border);
+  margin-top: 12px;
+}
+
+.stats-sports::-webkit-scrollbar { display: none; }
+
+.stats-sport {
+  flex: 1 0 auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 68px;
+  padding: 10px 12px 8px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  color: var(--tsb-text-3);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.stats-sport:hover { color: var(--tsb-text); }
+
+.stats-sport.activo {
+  color: var(--tsb-accent-2);
+  border-bottom-color: var(--tsb-accent-2);
+}
+
+.stats-sport-icon {
+  font-size: 20px;
+  line-height: 1.1;
+  filter: grayscale(0.35);
+}
+
+.stats-sport.activo .stats-sport-icon { filter: none; }
+
+.stats-sport-label { white-space: nowrap; }
+
+/* Teléfono: solo iconos; el activo muestra su nombre */
+@media (max-width: 768px) {
+  .stats-mobile { display: block; }
+  .stats-desktop { display: none; }
+
+  .stats-sports {
+    gap: 0;
+    border-bottom: none;
+    margin-top: 6px;
+  }
+
+  .stats-sport {
+    min-width: 56px;
+    padding: 8px 6px 6px;
+    border-bottom: none;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .stats-sport .stats-sport-label { display: none; }
+  .stats-sport.activo .stats-sport-label { display: block; }
+  .stats-sport-icon { font-size: 22px; }
+}
+
+.stats-seg {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--tsb-surface-2);
+  border: 1px solid var(--tsb-border);
+}
+
+.stats-seg-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tsb-text-3);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.stats-seg-btn.activo {
+  background: var(--tsb-accent-2);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(var(--tsb-accent2-rgb), 0.28);
+}
+
+.stats-desk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.stats-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--tsb-border);
+  flex: 1 1 auto;
+}
+
+.stats-tab {
+  padding: 10px 2px;
+  margin-bottom: -1px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--tsb-text-3);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stats-tab:hover { color: var(--tsb-text); }
+
+.stats-tab.activo {
+  color: var(--tsb-accent-2);
+  border-bottom-color: var(--tsb-accent-2);
+}
+
+.stats-datenav {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--tsb-border);
+  border-radius: 999px;
+  background: var(--tsb-surface);
+  overflow: hidden;
+  flex: none;
+}
+
+.stats-datenav button {
+  padding: 8px 14px;
+  background: none;
+  border: none;
+  color: var(--tsb-accent-2);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stats-datenav .stats-datenav-label {
+  min-width: 128px;
+  border-left: 1px solid var(--tsb-border);
+  border-right: 1px solid var(--tsb-border);
+  color: var(--tsb-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stats-desk-filtros { margin-top: 12px; }
+
+.stats-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stats-chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--tsb-border);
+  background: var(--tsb-surface);
+  color: var(--tsb-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stats-chip:hover { border-color: var(--tsb-accent-2); }
+
+.stats-chip.activo {
+  background: var(--tsb-accent-2);
+  border-color: var(--tsb-accent-2);
+  color: #ffffff;
+}
+
+.stats-chip--vivo.activo { background: var(--tsb-accent-2); }
+
+.stats-odds {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tsb-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stats-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--tsb-border);
+  background: var(--tsb-surface-2);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.stats-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--tsb-text-3);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.stats-switch.on {
+  background: var(--tsb-accent);
+  border-color: var(--tsb-accent);
+}
+
+.stats-switch.on span {
+  transform: translateX(18px);
+  background: #ffffff;
+}
+
+.stats-torneos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.stats-torneo {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--tsb-border);
+  background: var(--tsb-surface);
+  color: var(--tsb-text);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stats-torneo:hover { border-color: var(--tsb-accent); }
+
+.stats-torneo.activo {
+  border-color: var(--tsb-accent);
+  background: rgba(var(--tsb-accent-rgb), 0.16);
+  color: var(--tsb-accent);
+}
+
+.stats-vacio {
+  margin-top: 20px;
+  text-align: center;
+  color: var(--tsb-text-3);
+  font-size: 13px;
+}
+
+[data-theme="dark"] .stats-seg-btn.activo,
+[data-theme="dark"] .stats-chip.activo,
+[data-theme="dark"] .stats-chip--vivo.activo {
+  color: #1A1210;
+}

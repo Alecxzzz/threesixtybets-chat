@@ -74,7 +74,7 @@ function estadoRail(game) {
   return { vivo: false, texto: hora(game.date) || "—" };
 }
 
-function FilaEquipo({ equipo, marcador, odd, conMarcador }) {
+function FilaEquipo({ equipo, marcador, odd, conMarcador, mostrarCuotas = true }) {
   return (
     <div className="cz-fila">
       {equipo?.logo ? (
@@ -87,12 +87,12 @@ function FilaEquipo({ equipo, marcador, odd, conMarcador }) {
       {conMarcador && (
         <span className="cz-marcador">{marcador === null || marcador === undefined ? "-" : marcador}</span>
       )}
-      {odd ? <span className="cz-cuota">{odd}</span> : null}
+      {mostrarCuotas && odd ? <span className="cz-cuota">{odd}</span> : null}
     </div>
   );
 }
 
-function Partido({ game, onOpen }) {
+function Partido({ game, onOpen, mostrarCuotas = true }) {
   const rail = estadoRail(game);
   const odds = game.odds || {};
   const conMarcador = game.state === "in" || game.state === "post";
@@ -130,13 +130,15 @@ function Partido({ game, onOpen }) {
           marcador={game.home?.score}
           odd={oddLocal}
           conMarcador={conMarcador}
+          mostrarCuotas={mostrarCuotas}
         />
-        {oddEmpate ? <div className="cz-x">X {oddEmpate}</div> : null}
+        {mostrarCuotas && oddEmpate ? <div className="cz-x">X {oddEmpate}</div> : null}
         <FilaEquipo
           equipo={game.away}
           marcador={game.away?.score}
           odd={oddVisitante}
           conMarcador={conMarcador}
+          mostrarCuotas={mostrarCuotas}
         />
         {chips.length > 0 ? (
           <div className="cz-chips">
@@ -153,7 +155,7 @@ function Partido({ game, onOpen }) {
   );
 }
 
-function CardLiga({ liga, juegos, onOpen, esFav, onToggleFav }) {
+function CardLiga({ liga, juegos, onOpen, esFav, onToggleFav, mostrarCuotas = true }) {
   const [abierta, setAbierta] = useState(true);
   const enVivo = juegos.filter((g) => g.state === "in").length;
   const favorito = juegos.some((g) => esFav(g));
@@ -191,7 +193,7 @@ function CardLiga({ liga, juegos, onOpen, esFav, onToggleFav }) {
       {abierta && (
         <div className="cz-partidos">
           {juegos.map((g) => (
-            <Partido key={g.id} game={g} onOpen={onOpen} />
+            <Partido key={g.id} game={g} onOpen={onOpen} mostrarCuotas={mostrarCuotas} />
           ))}
         </div>
       )}
@@ -199,7 +201,7 @@ function CardLiga({ liga, juegos, onOpen, esFav, onToggleFav }) {
   );
 }
 
-function LigasCanzu({ games, onOpen, esFav, onToggleFav }) {
+function LigasCanzu({ games, onOpen, esFav, onToggleFav, mostrarCuotas = true }) {
   const secciones = useMemo(() => {
     const porDia = new Map();
     for (const g of games) {
@@ -257,6 +259,7 @@ function LigasCanzu({ games, onOpen, esFav, onToggleFav }) {
                 liga={liga}
                 juegos={juegos}
                 onOpen={onOpen}
+                mostrarCuotas={mostrarCuotas}
                 esFav={esFav}
                 onToggleFav={onToggleFav}
               />

@@ -24,12 +24,12 @@ import NbaPlantilla from "./NbaPlantilla";
 import H2HSection from "./H2HSection";
 
 const SPORTS = [
-  { key: "soccer", label: "⚽ Futbol" },
-  { key: "nba", label: "🏀 NBA" },
-  { key: "mlb", label: "⚾ MLB" },
-  { key: "nfl", label: "🏈 NFL" },
-  { key: "tennis", label: "🎾 Tenis" },
-  { key: "mma", label: "🥊 MMA/UFC" },
+  { key: "soccer", label: "Fútbol", icon: "⚽" },
+  { key: "nba", label: "NBA", icon: "🏀" },
+  { key: "mlb", label: "MLB", icon: "⚾" },
+  { key: "nfl", label: "NFL", icon: "🏈" },
+  { key: "tennis", label: "Tenis", icon: "🎾" },
+  { key: "mma", label: "MMA", icon: "🥊" },
 ];
 
 const SPORT_THEMES = {
@@ -935,7 +935,9 @@ function Stats() {
   // guardan para que "Volver" regrese al partido anterior y no a la lista.
   const [pila, setPila] = useState([]);
   const [filter, setFilter] = useState("all"); // all | in | pre | post
-  const [dayFilter, setDayFilter] = useState(null); // null=todo | -1..2
+  const [dayFilter, setDayFilter] = useState(0); // -1..2 (0 = hoy)
+  const [modo, setModo] = useState("partidos"); // partidos | favoritos | torneos
+  const [mostrarCuotas, setMostrarCuotas] = useState(true);
   const [favs, setFavs] = useState({}); // "equipo:<id>" -> true
 
   useEffect(() => {
@@ -1065,135 +1067,224 @@ function Stats() {
     displayGames = [...displayGames].sort((a, b) => esFav(a) - esFav(b));
   }
 
+  const esFavGame = (g) => Boolean(favs[`equipo:${g.home?.id}`] || favs[`equipo:${g.away?.id}`]);
+  const favoritos = displayGames.filter(esFavGame);
+  if (modo === "favoritos") displayGames = favoritos;
+
+  const etiquetaDia = (d) => {
+    if (d === null || d === undefined) return "Todos";
+    if (d === 0) return "Hoy";
+    if (d === -1) return "Ayer";
+    if (d === 1) return "Mañana";
+    if (d === 2) return "Pasado mañana";
+    return "";
+  };
+  const moverDia = (delta) => {
+    const actual = dayFilter === null ? 0 : dayFilter;
+    setDayFilter(Math.max(-1, Math.min(2, actual + delta)));
+  };
+
+  function listaTorneos() {
+    return (
+      <div className="stats-torneos">
+        <button
+          type="button"
+          className={!league ? "stats-torneo activo" : "stats-torneo"}
+          onClick={() => { setLeague(null); setModo("partidos"); }}
+        >
+          🌍 Todas las ligas
+        </button>
+        {leagues.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            className={league === l.code ? "stats-torneo activo" : "stats-torneo"}
+            onClick={() => { setLeague(l.code); setModo("partidos"); }}
+          >
+            {l.name}
+          </button>
+        ))}
+        {!leagues.length && (
+          <p className="stats-vacio">No hay torneos disponibles para este deporte.</p>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <section className="tool-page">
-      <div className="tool-panel" style={{ width: "100%", maxWidth: 1180, margin: "0 auto", boxSizing: "border-box" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-          <h2 style={{ margin: 0 }}>Estadisticas en vivo</h2>
-          <span style={{ fontSize: 12, color: "#7E7176" }}>
-            {lastUpdate && `Actualizado ${lastUpdate.toLocaleTimeString("es-NI")}`} · auto cada 60s
+    <section className="tool-page stats-page">
+      <div className="tool-panel stats-panel" style={{ width: "100%", maxWidth: 1180, margin: "0 auto", boxSizing: "border-box" }}>
+        <div className="stats-head">
+          <h2 className="stats-title">Estadísticas en vivo</h2>
+          <span className="stats-updated">
+            {lastUpdate && `Actualizado ${lastUpdate.toLocaleTimeString("es-NI")} · `}auto cada 60s
           </span>
         </div>
 
-        {/* Tabs por deporte */}
-        <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
-          {SPORTS.map((s) => {
-            const active = sport === s.key;
-            const th = SPORT_THEMES[s.key];
-            return (
-              <button
-                key={s.key}
-                onClick={() => { setSport(s.key); setLeague(null); setFilter("all"); }}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: 10,
-                  border: `1px solid ${active ? th.accent : "#EFDCD2"}`,
-                  background: active ? th.grad : "#FFFFFF",
-                  color: active ? "#FFFFFF" : "#241D20",
-                  cursor: "pointer",
-                  fontWeight: active ? 700 : 400,
-                  boxShadow: active ? `0 0 12px ${th.accent}44` : "none",
-                }}
-              >
-                {s.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Selector de liga: disponibles para futbol, tenis y MMA (según backend) */}
-        {leagues.length > 0 && (
-          <div style={{ marginTop: 12 }}>
-            <select
-              value={league || ""}
-              onChange={(e) => setLeague(e.target.value || null)}
-              style={{
-                width: "100%",
-                maxWidth: 420,
-                padding: "8px 12px",
-                borderRadius: 10,
-                border: "1px solid #EFDCD2",
-                background: "#F3E6DE",
-                color: "#241D20",
-                fontSize: 13,
-                cursor: "pointer",
-              }}
-            >
-              <option value="">🌍 Todas las ligas</option>
-              {leagues.map((l) => (
-                <option key={l.code} value={l.code}>{l.name}</option>
-              ))}
-            </select>
+        {/* ==== TELÉFONO: iconos de deporte + Partidos / Torneos ==== */}
+        <div className="stats-mobile">
+          <div className="stats-sports" role="tablist" aria-label="Deportes">
+            {SPORTS.map((sp) => {
+              const active = sport === sp.key;
+              return (
+                <button
+                  key={sp.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={active ? "stats-sport activo" : "stats-sport"}
+                  onClick={() => { setSport(sp.key); setLeague(null); setFilter("all"); setModo("partidos"); }}
+                >
+                  <span className="stats-sport-icon" aria-hidden="true">{sp.icon}</span>
+                  <span className="stats-sport-label">{sp.label}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
-
-        {/* Filtros por estado */}
-        <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-          {[
-            { key: "all", label: "📋 Todos", count: games.length },
-            { key: "in", label: "🔴 En vivo", count: live.length },
-            { key: "pre", label: "📅 Proximos", count: upcoming.length },
-            { key: "post", label: "✅ Finalizados", count: finished.length },
-          ].map((f) => (
+          <div className="stats-seg" role="tablist" aria-label="Vista">
             <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 8,
-                border: `1px solid ${filter === f.key ? "#E0CCC2" : "#EFDCD2"}`,
-                background: filter === f.key ? "#EFDCD2" : "transparent",
-                color: filter === f.key ? "#241D20" : "#7E7176",
-                cursor: "pointer",
-                fontSize: 12,
-                fontWeight: filter === f.key ? 700 : 400,
-              }}
+              type="button"
+              role="tab"
+              aria-selected={modo !== "torneos"}
+              className={modo !== "torneos" ? "stats-seg-btn activo" : "stats-seg-btn"}
+              onClick={() => setModo("partidos")}
             >
-              {f.label} ({f.count})
+              Partidos
             </button>
-          ))}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={modo === "torneos"}
+              className={modo === "torneos" ? "stats-seg-btn activo" : "stats-seg-btn"}
+              onClick={() => setModo("torneos")}
+            >
+              Torneos
+            </button>
+          </div>
         </div>
 
-        {/* Filtro por dia (hora Nicaragua) */}
-        <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-          {[
-            { key: null, label: "🗓️ Todos los dias" },
-            { key: -1, label: "⬅️ Ayer" },
-            { key: 0, label: "Hoy" },
-            { key: 1, label: "Mañana" },
-            { key: 2, label: "Pasado manana" },
-          ].map((d) => (
-            <button
-              key={String(d.key)}
-              onClick={() => setDayFilter(d.key)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 8,
-                border: `1px solid ${dayFilter === d.key ? (SPORT_THEMES[sport] || SPORT_THEMES.soccer).accent : "#EFDCD2"}`,
-                background: dayFilter === d.key ? "#EFDCD2" : "transparent",
-                color: dayFilter === d.key ? "#241D20" : "#7E7176",
-                cursor: "pointer",
-                fontSize: 12,
-                fontWeight: dayFilter === d.key ? 700 : 400,
-              }}
-            >
-              {d.label}
-            </button>
-          ))}
+        {/* ==== COMPUTADORA: tabs + día + estados + cuotas ==== */}
+        <div className="stats-desktop">
+          <div className="stats-sports" role="tablist" aria-label="Deportes">
+            {SPORTS.map((sp) => {
+              const active = sport === sp.key;
+              return (
+                <button
+                  key={sp.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={active ? "stats-sport activo" : "stats-sport"}
+                  onClick={() => { setSport(sp.key); setLeague(null); setFilter("all"); setModo("partidos"); }}
+                >
+                  <span className="stats-sport-icon" aria-hidden="true">{sp.icon}</span>
+                  <span className="stats-sport-label">{sp.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="stats-desk-row">
+            <div className="stats-tabs" role="tablist" aria-label="Tipo de vista">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modo === "partidos"}
+                className={modo === "partidos" ? "stats-tab activo" : "stats-tab"}
+                onClick={() => setModo("partidos")}
+              >
+                Todos
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modo === "favoritos"}
+                className={modo === "favoritos" ? "stats-tab activo" : "stats-tab"}
+                onClick={() => setModo("favoritos")}
+              >
+                Favoritos
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modo === "torneos"}
+                className={modo === "torneos" ? "stats-tab activo" : "stats-tab"}
+                onClick={() => setModo("torneos")}
+              >
+                Competiciones
+              </button>
+            </div>
+
+            <div className="stats-datenav" aria-label="Día">
+              <button type="button" onClick={() => moverDia(-1)} aria-label="Día anterior">‹</button>
+              <button
+                type="button"
+                className="stats-datenav-label"
+                onClick={() => setDayFilter(0)}
+                title="Ir a hoy"
+              >
+                {etiquetaDia(dayFilter)}
+              </button>
+              <button type="button" onClick={() => moverDia(1)} aria-label="Día siguiente">›</button>
+            </div>
+          </div>
+
+          {modo !== "torneos" && (
+            <div className="stats-desk-row stats-desk-filtros">
+              <div className="stats-chips" role="tablist" aria-label="Estado">
+                {[
+                  { key: "all", label: "Todos" },
+                  { key: "in", label: `En vivo (${live.length})`, vivo: true },
+                  { key: "post", label: "Finalizados" },
+                  { key: "pre", label: "Próximos" },
+                ].map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === f.key}
+                    className={`stats-chip${filter === f.key ? " activo" : ""}${f.vivo ? " stats-chip--vivo" : ""}`}
+                    onClick={() => setFilter(f.key)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <label className="stats-odds">
+                <span>Cuotas</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={mostrarCuotas}
+                  aria-label="Mostrar cuotas"
+                  className={mostrarCuotas ? "stats-switch on" : "stats-switch"}
+                  onClick={() => setMostrarCuotas((v) => !v)}
+                >
+                  <span />
+                </button>
+              </label>
+            </div>
+          )}
         </div>
 
         {/* Contenido */}
-        {loading ? (
+        {modo === "torneos" ? (
+          listaTorneos()
+        ) : loading ? (
           <LoadingScreen sport={sport} />
         ) : error ? (
           <p style={{ color: "#6F8F7A" }}>Error: {error}</p>
         ) : displayGames.length === 0 ? (
-          <p style={{ color: "#7E7176", marginTop: 20, textAlign: "center" }}>
-            No hay partidos en esta categoria.
+          <p className="stats-vacio">
+            {modo === "favoritos"
+              ? "No tienes equipos favoritos para este día. Toca la estrella de un partido para agregarlo."
+              : "No hay partidos en esta categoria."}
           </p>
         ) : (
           <LigasCanzu
             games={displayGames}
+            mostrarCuotas={mostrarCuotas}
             onOpen={(game) => {
               setPila([]);
               setSelected({
@@ -1202,7 +1293,7 @@ function Stats() {
                 league: sport === "soccer" ? game.league_code || null : null,
               });
             }}
-            esFav={(g) => Boolean(favs[`equipo:${g.home?.id}`] || favs[`equipo:${g.away?.id}`])}
+            esFav={esFavGame}
             onToggleFav={toggleFav}
           />
         )}
