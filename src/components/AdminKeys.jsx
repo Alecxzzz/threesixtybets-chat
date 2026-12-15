@@ -195,10 +195,10 @@ function AdminKeys({ session }) {
                         : "#EFDCD2",
                     color:
                       key.status === "available"
-                        ? "#D9488C"
+                        ? "#6F8F7A"
                         : key.status === "claimed"
-                        ? "#F2D2E1"
-                        : "#F2D2E1",
+                        ? "#DDE7DE"
+                        : "#DDE7DE",
                   }}
                 >
                   {key.status === "available"
@@ -215,7 +215,7 @@ function AdminKeys({ session }) {
                   : "-"}
               </div>
               {key.status === "claimed" && (
-                <div style={{ fontSize: 12, color: "#D9488C" }}>
+                <div style={{ fontSize: 12, color: "#6F8F7A" }}>
                   👤 Reclamada por{" "}
                   <strong>
                     {key.claimed_by_username || key.claimed_by || "?"}
@@ -228,8 +228,8 @@ function AdminKeys({ session }) {
                   style={{
                     alignSelf: "flex-start",
                     background: "#EFDCD2",
-                    color: "#D9488C",
-                    border: "1px solid #D9488C",
+                    color: "#6F8F7A",
+                    border: "1px solid #6F8F7A",
                     borderRadius: 8,
                     padding: "4px 10px",
                     fontSize: 12,
@@ -254,8 +254,8 @@ function AdminKeys({ session }) {
             disabled={testingAll}
             style={{
               background: "#EFDCD2",
-              color: "#D9488C",
-              border: "1px solid #D9488C",
+              color: "#6F8F7A",
+              border: "1px solid #6F8F7A",
               borderRadius: 8,
               padding: "8px 16px",
               fontWeight: 700,
@@ -300,12 +300,12 @@ function AdminKeys({ session }) {
                     <span style={{ fontSize: 11, color: "#7E7176" }}>sin probar</span>
                   )}
                   {t && !t.loading && t.ok && (
-                    <span style={{ fontSize: 11, color: "#D9488C", fontWeight: 700 }}>
+                    <span style={{ fontSize: 11, color: "#6F8F7A", fontWeight: 700 }}>
                       🟢 OK ({t.status})
                     </span>
                   )}
                   {t && !t.loading && !t.ok && (
-                    <span style={{ fontSize: 11, color: "#D9488C", fontWeight: 700 }}>
+                    <span style={{ fontSize: 11, color: "#6F8F7A", fontWeight: 700 }}>
                       🔴 CAÍDO{t.status ? ` (${t.status})` : ""}
                     </span>
                   )}

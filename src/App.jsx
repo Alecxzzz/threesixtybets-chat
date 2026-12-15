@@ -48,8 +48,8 @@ function SoloPremium({ onIrACreditos }) {
         type="button"
         onClick={onIrACreditos}
         style={{
-          marginTop: 6, padding: "12px 22px", border: "1px solid #D9488C",
-          borderRadius: 10, background: "rgba(217, 72, 140, 0.12)", color: "#D9488C",
+          marginTop: 6, padding: "12px 22px", border: "1px solid #6F8F7A",
+          borderRadius: 10, background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A",
           fontWeight: 800, fontSize: 14, cursor: "pointer",
         }}
       >
@@ -80,8 +80,8 @@ function NecesitaCuenta({ onIrAAuth, seccion }) {
         type="button"
         onClick={onIrAAuth}
         style={{
-          marginTop: 6, padding: "12px 22px", border: "1px solid #D9488C",
-          borderRadius: 10, background: "rgba(217, 72, 140, 0.12)", color: "#D9488C",
+          marginTop: 6, padding: "12px 22px", border: "1px solid #6F8F7A",
+          borderRadius: 10, background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A",
           fontWeight: 800, fontSize: 14, cursor: "pointer",
         }}
       >
@@ -120,8 +120,8 @@ function PanelPrecios({ onIrAAuth, plans, metodos }) {
         type="button"
         onClick={onIrAAuth}
         style={{
-          padding: "12px 22px", border: "1px solid #D9488C",
-          borderRadius: 10, background: "rgba(217, 72, 140, 0.12)", color: "#D9488C",
+          padding: "12px 22px", border: "1px solid #6F8F7A",
+          borderRadius: 10, background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A",
           fontWeight: 800, fontSize: 14, cursor: "pointer",
         }}
       >

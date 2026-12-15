@@ -297,7 +297,7 @@ function AdminChannels({ session }) {
           </button>
           <button
             type="button"
-            style={{ ...styles.btn, background: "#EFDCD2", color: "#D9488C", borderColor: "#D9488C" }}
+            style={{ ...styles.btn, background: "#EFDCD2", color: "#6F8F7A", borderColor: "#6F8F7A" }}
             onClick={handleAdd}
             disabled={saving || !form.name.trim() || !form.stream.trim()}
           >
@@ -307,7 +307,7 @@ function AdminChannels({ session }) {
       </form>
 
       {error && <p className="auth-error">{error}</p>}
-      {saved && <p style={{ color: "#D9488C", fontSize: 13 }}>{saved}</p>}
+      {saved && <p style={{ color: "#6F8F7A", fontSize: 13 }}>{saved}</p>}
 
       {p && (
         <div style={styles.previewBox}>
@@ -315,12 +315,12 @@ function AdminChannels({ session }) {
             <strong style={{ color: "#241D20", fontSize: 13 }}>Vista previa: {p.channel?.name}</strong>
             {p.loading && <span style={{ fontSize: 12, color: "#7E7176" }}>⏳ Probando el stream...</span>}
             {p.result && p.result.ok && (
-              <span style={{ fontSize: 12, color: "#D9488C", fontWeight: 700 }}>
+              <span style={{ fontSize: 12, color: "#6F8F7A", fontWeight: 700 }}>
                 🟢 El servidor responde OK ({p.result.status}, HLS: {p.result.is_hls ? "sí" : "no"})
               </span>
             )}
             {p.result && !p.result.ok && (
-              <span style={{ fontSize: 12, color: "#D9488C", fontWeight: 700 }}>
+              <span style={{ fontSize: 12, color: "#6F8F7A", fontWeight: 700 }}>
                 🔴 El stream NO responde bien{p.result.status ? ` (${p.result.status})` : ""}
               </span>
             )}
@@ -357,7 +357,7 @@ function AdminChannels({ session }) {
                     padding: "2px 8px",
                     borderRadius: 999,
                     background: "#EFDCD2",
-                    color: "#D9488C",
+                    color: "#6F8F7A",
                   }}
                   title="FFmpeg convierte el canal a H.264/AAC en el backend"
                 >
@@ -399,7 +399,7 @@ function AdminChannels({ session }) {
           )}
 
           {p.playing && (
-            <div style={{ fontSize: 12, color: "#D9488C", marginTop: 6 }}>
+            <div style={{ fontSize: 12, color: "#6F8F7A", marginTop: 6 }}>
               ✅ El video carga correctamente en el reproductor.
               {p.viaTranscoder && (
                 <span style={{ color: "#B85C42" }}>
@@ -416,7 +416,7 @@ function AdminChannels({ session }) {
             </div>
           )}
           {p.playerError && (
-            <div style={{ fontSize: 12, color: "#D9488C", marginTop: 6 }}>
+            <div style={{ fontSize: 12, color: "#6F8F7A", marginTop: 6 }}>
               ⚠️ {p.playerError}
               {p.viaTranscoder ? (
                 <div style={{ color: "#7E7176" }}>
@@ -462,7 +462,7 @@ function AdminChannels({ session }) {
                     padding: "2px 8px",
                     borderRadius: 999,
                     background: activo ? "#EFDCD2" : "#EFDCD2",
-                    color: activo ? "#D9488C" : "#F2D2E1",
+                    color: activo ? "#6F8F7A" : "#DDE7DE",
                   }}
                 >
                   {activo ? "🟢 ACTIVO" : "🔴 APAGADO"}
@@ -480,8 +480,8 @@ function AdminChannels({ session }) {
                     padding: "4px 10px",
                     fontSize: 12,
                     background: activo ? "#EFDCD2" : "#EFDCD2",
-                    color: activo ? "#F2D2E1" : "#D9488C",
-                    borderColor: activo ? "#D9488C" : "#D9488C",
+                    color: activo ? "#DDE7DE" : "#6F8F7A",
+                    borderColor: activo ? "#6F8F7A" : "#6F8F7A",
                   }}
                 >
                   {activo ? "⏹ Apagar" : "▶ Encender"}
@@ -496,17 +496,17 @@ function AdminChannels({ session }) {
                 <button
                   type="button"
                   onClick={() => deleteChannel(ch)}
-                  style={{ ...styles.btn, padding: "4px 10px", fontSize: 12, background: "#EFDCD2", color: "#D9488C", borderColor: "#D9488C" }}
+                  style={{ ...styles.btn, padding: "4px 10px", fontSize: 12, background: "#EFDCD2", color: "#6F8F7A", borderColor: "#6F8F7A" }}
                 >
                   🗑 Borrar
                 </button>
               </div>
               {t?.loading && <span style={{ fontSize: 11, color: "#7E7176" }}>⏳ Probando…</span>}
               {t && !t.loading && t.ok && (
-                <span style={{ fontSize: 11, color: "#D9488C", fontWeight: 700 }}>🟢 OK ({t.status})</span>
+                <span style={{ fontSize: 11, color: "#6F8F7A", fontWeight: 700 }}>🟢 OK ({t.status})</span>
               )}
               {t && !t.loading && !t.ok && (
-                <span style={{ fontSize: 11, color: "#D9488C", fontWeight: 700 }}>
+                <span style={{ fontSize: 11, color: "#6F8F7A", fontWeight: 700 }}>
                   🔴 CAÍDO{t.status ? ` (${t.status})` : ""}
                 </span>
               )}

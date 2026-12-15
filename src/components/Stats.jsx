@@ -33,12 +33,12 @@ const SPORTS = [
 ];
 
 const SPORT_THEMES = {
-  soccer: { grad: "linear-gradient(135deg,#F2D2E1 0%,#B85C42 50%,#F2D2E1 100%)", accent: "#D9488C" },
+  soccer: { grad: "linear-gradient(135deg,#DDE7DE 0%,#B85C42 50%,#DDE7DE 100%)", accent: "#6F8F7A" },
   nba: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
   mlb: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
-  nfl: { grad: "linear-gradient(135deg,#B85C42 0%,#D9488C 50%,#F2DACD 100%)", accent: "#F2D2E1" },
-  tennis: { grad: "linear-gradient(135deg,#F2D2E1 0%,#D9488C 50%,#F2D2E1 100%)", accent: "#D9488C" },
-  mma: { grad: "linear-gradient(135deg,#F2D2E1 0%,#D9488C 50%,#F2D2E1 100%)", accent: "#F2D2E1" },
+  nfl: { grad: "linear-gradient(135deg,#B85C42 0%,#6F8F7A 50%,#F2DACD 100%)", accent: "#DDE7DE" },
+  tennis: { grad: "linear-gradient(135deg,#DDE7DE 0%,#6F8F7A 50%,#DDE7DE 100%)", accent: "#6F8F7A" },
+  mma: { grad: "linear-gradient(135deg,#DDE7DE 0%,#6F8F7A 50%,#DDE7DE 100%)", accent: "#DDE7DE" },
 };
 
 const REFRESH_MS = 60_000;
@@ -195,7 +195,7 @@ function Scoreboard({ detail }) {
                       width: 7,
                       height: 7,
                       borderRadius: "50%",
-                      background: i < (sit.outs || 0) ? "#D9488C" : "#ffffff33",
+                      background: i < (sit.outs || 0) ? "#6F8F7A" : "#ffffff33",
                     }}
                   />
                 ))}
@@ -299,15 +299,15 @@ function TablaPosiciones({ league }) {
   // Color de la barra lateral segun la zona de clasificacion
   function colorZona(nombre) {
     const n = (nombre || "").toLowerCase();
-    if (n.includes("champions")) return "#D9488C";
+    if (n.includes("champions")) return "#6F8F7A";
     if (n.includes("europa")) return "#B85C42";
-    if (n.includes("conference")) return "#D9488C";
-    if (n.includes("descenso") || n.includes("relegation")) return "#D9488C";
+    if (n.includes("conference")) return "#6F8F7A";
+    if (n.includes("descenso") || n.includes("relegation")) return "#6F8F7A";
     return "#E0CCC2";
   }
 
   function chipForma(res) {
-    const color = res === "W" ? "#D9488C" : res === "L" ? "#D9488C" : "#7E7176";
+    const color = res === "W" ? "#6F8F7A" : res === "L" ? "#6F8F7A" : "#7E7176";
     return (
       <span key={res + Math.random()} style={{
         background: color, color: "#FFFFFF", borderRadius: 4,
@@ -348,7 +348,7 @@ function TablaPosiciones({ league }) {
                   return (
                     <div key={eq.team + idx} style={{
                       display: "flex", alignItems: "center", gap: 8,
-                      background: "rgba(217, 72, 140, 0.85)", borderRadius: 6, padding: "5px 8px",
+                      background: "rgba(111, 143, 122, 0.85)", borderRadius: 6, padding: "5px 8px",
                       borderLeft: `3px solid ${color}`,
                     }}>
                       <span style={{ width: 16, textAlign: "center", color: "#7E7176", fontSize: 11, fontWeight: 700 }}>{idx + 1}</span>
@@ -357,9 +357,9 @@ function TablaPosiciones({ league }) {
                       ) : <span style={{ width: 18 }} />}
                       <span style={{ flex: 1, fontSize: 12, color: "#241D20", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{eq.team}</span>
                       <span style={{ width: 20, textAlign: "center", fontSize: 11, color: "#241D20" }}>{eq.pj}</span>
-                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#D9488C" }}>{eq.g}</span>
+                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#6F8F7A" }}>{eq.g}</span>
                       <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#241D20" }}>{eq.e}</span>
-                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#D9488C" }}>{eq.p}</span>
+                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#6F8F7A" }}>{eq.p}</span>
                       <span style={{ width: 34, textAlign: "center", fontSize: 11, color: "#241D20" }}>
                         {eq.dif > 0 ? `+${eq.dif}` : eq.dif}
                       </span>
@@ -367,7 +367,7 @@ function TablaPosiciones({ league }) {
                       <span style={{ display: "flex", gap: 2, alignItems: "center" }}>
                         {(eq.forma || []).map((f, fi) => chipForma(f))}
                       </span>
-                      <span style={{ width: 24, textAlign: "center", fontSize: 12, fontWeight: 800, color: "#D9488C" }}>{eq.pts}</span>
+                      <span style={{ width: 24, textAlign: "center", fontSize: 12, fontWeight: 800, color: "#6F8F7A" }}>{eq.pts}</span>
                     </div>
                   );
                 })}
@@ -520,7 +520,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
       >
         ← Volver a partidos
       </button>
-        <p style={{ color: "#D9488C" }}>Error: {error}</p>
+        <p style={{ color: "#6F8F7A" }}>Error: {error}</p>
       </div>
       </section>
     );
@@ -673,7 +673,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
                 <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
                   <button
                     onClick={copiarAnalisis}
-                    style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #EFDCD2", background: "#F3E6DE", color: shareCopied ? "#D9488C" : "#241D20", cursor: "pointer", fontSize: 12 }}
+                    style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #EFDCD2", background: "#F3E6DE", color: shareCopied ? "#6F8F7A" : "#241D20", cursor: "pointer", fontSize: 12 }}
                   >
                     {shareCopied ? "✓ Copiado" : "📋 Copiar"}
                   </button>
@@ -806,8 +806,8 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
             <div className="sd-card" data-tab="resumen">
               <h3 style={sectionTitle()}>⭐ Jugadores destacados</h3>
               {detail.status === "in" && (
-                <div style={{ fontSize: 11, color: "#D9488C", fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#D9488C", display: "inline-block", animation: "blink 1.5s infinite" }} />
+                <div style={{ fontSize: 11, color: "#6F8F7A", fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#6F8F7A", display: "inline-block", animation: "blink 1.5s infinite" }} />
                   EN VIVO — Tiros y tiros a puerta actualizados en tiempo real
                 </div>
               )}
@@ -852,7 +852,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
                             {shots && (
                               <div style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 3 }}>
                                 <span style={{ color: "#7E7176" }}>🎯 Tiros:</span>
-                                <span style={{ color: "#D9488C", fontWeight: 700 }}>{shots.value}</span>
+                                <span style={{ color: "#6F8F7A", fontWeight: 700 }}>{shots.value}</span>
                               </div>
                             )}
                             {shotsOnTarget && (
@@ -890,7 +890,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
               <div key={cat} className="sd-card" data-tab="stats">
                 <h3 style={sectionTitle()}>📊 {cat}</h3>
                 {list.map((s, i) => (
-                  <StatBar key={i} stat={s} awayColor="#B85C42" homeColor="#D9488C" />
+                  <StatBar key={i} stat={s} awayColor="#B85C42" homeColor="#6F8F7A" />
                 ))}
               </div>
             ))}
@@ -1186,7 +1186,7 @@ function Stats() {
         {loading ? (
           <LoadingScreen sport={sport} />
         ) : error ? (
-          <p style={{ color: "#D9488C" }}>Error: {error}</p>
+          <p style={{ color: "#6F8F7A" }}>Error: {error}</p>
         ) : displayGames.length === 0 ? (
           <p style={{ color: "#7E7176", marginTop: 20, textAlign: "center" }}>
             No hay partidos en esta categoria.

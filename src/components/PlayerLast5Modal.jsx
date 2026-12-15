@@ -95,7 +95,7 @@ export default function PlayerLast5Modal({ player, onClose }) {
           <div style={{
             padding: "20px",
             textAlign: "center",
-            color: "#D9488C",
+            color: "#6F8F7A",
             fontSize: 13
           }}>
             No se pudieron cargar las estadísticas del jugador.
@@ -146,7 +146,7 @@ export default function PlayerLast5Modal({ player, onClose }) {
             marginTop: 16,
             width: "100%",
             padding: "8px",
-            background: "#D9488C",
+            background: "#6F8F7A",
             color: "#FFFFFF",
             border: "none",
             borderRadius: 6,
@@ -154,8 +154,8 @@ export default function PlayerLast5Modal({ player, onClose }) {
             cursor: "pointer",
             transition: "background .2s"
           }}
-          onMouseEnter={(e) => e.currentTarget.style.background = "#D9488C"}
-          onMouseLeave={(e) => e.currentTarget.style.background = "#D9488C"}
+          onMouseEnter={(e) => e.currentTarget.style.background = "#6F8F7A"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "#6F8F7A"}
         >
           Cerrar
         </button>

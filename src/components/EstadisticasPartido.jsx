@@ -16,8 +16,8 @@ import TrackerPartido from "./TrackerPartido";
  * desactivado con `prefers-reduced-motion`.
  */
 
-const LOCAL = "#D9488C";
-const VISITA = "#D9488C";
+const LOCAL = "#6F8F7A";
+const VISITA = "#6F8F7A";
 
 /** FotMob manda los títulos en inglés; aquí van en español. */
 const TITULOS = {

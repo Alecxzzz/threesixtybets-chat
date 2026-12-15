@@ -31,7 +31,19 @@ function Header({ openSidebar, user, onSignOut }) {
   const [accountOpen, setAccountOpen] = useState(false);
   const [perfilOpen, setPerfilOpen] = useState(false);
   const [soporteOpen, setSoporteOpen] = useState(false);
+  const [dark, setDark] = useState(
+    () => document.documentElement.dataset.theme === "dark"
+  );
   const displayName = user.name || user.username;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    try {
+      localStorage.setItem("tsb_theme", dark ? "dark" : "light");
+    } catch {
+      // Sin almacenamiento: el tema dura solo esta visita.
+    }
+  }, [dark]);
   const inicial = String(displayName || "?").trim().charAt(0).toUpperCase() || "?";
 
   return (
@@ -49,6 +61,18 @@ function Header({ openSidebar, user, onSignOut }) {
 
       <div className="header-actions">
         <span className="status">Online</span>
+        <button
+          type="button"
+          className="theme-switch"
+          role="switch"
+          aria-checked={dark}
+          aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+          title={dark ? "Modo claro" : "Modo oscuro"}
+          onClick={() => setDark((v) => !v)}
+        >
+          <span className="theme-switch-icon theme-switch-icon--sol" aria-hidden="true">☀</span>
+          <span className="theme-switch-icon theme-switch-icon--luna" aria-hidden="true">☾</span>
+        </button>
         <div className="account-menu">
           <button
             className="user-pill"

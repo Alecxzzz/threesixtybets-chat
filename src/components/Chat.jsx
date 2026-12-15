@@ -302,8 +302,8 @@ function Chat({ session }) {
         }}>
           La IA puede equivocarse: verifica cuotas, alineaciones y resultados en la
           fuente oficial. Solo mayores de 18 años.{" "}
-          <a href="/terminos" style={{ color: "#D9488C" }}>Términos</a> ·{" "}
-          <a href="/privacidad" style={{ color: "#D9488C" }}>Privacidad</a>
+          <a href="/terminos" style={{ color: "#6F8F7A" }}>Términos</a> ·{" "}
+          <a href="/privacidad" style={{ color: "#6F8F7A" }}>Privacidad</a>
         </p>
       </div>
     </section>

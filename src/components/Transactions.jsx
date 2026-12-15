@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { fetchTransactions, transactionInvoiceUrl } from "../services/api";
 
 const STATUS_STYLES = {
-  APROBADO: { background: "#EFDCD2", color: "#D9488C" },
+  APROBADO: { background: "#EFDCD2", color: "#6F8F7A" },
   PENDIENTE: { background: "#EFDCD2", color: "#B85C42" },
-  CANCELADO: { background: "#EFDCD2", color: "#D9488C" },
-  RECHAZADO: { background: "#EFDCD2", color: "#D9488C" },
-  FALLIDO: { background: "#EFDCD2", color: "#D9488C" },
+  CANCELADO: { background: "#EFDCD2", color: "#6F8F7A" },
+  RECHAZADO: { background: "#EFDCD2", color: "#6F8F7A" },
+  FALLIDO: { background: "#EFDCD2", color: "#6F8F7A" },
   EXPIRADO: { background: "#EFDCD2", color: "#241D20" },
 };
 
@@ -69,7 +69,7 @@ function Transactions({ session }) {
     td: { padding: "12px", borderBottom: "1px solid #EFDCD2", verticalAlign: "middle" },
     pdfBtn: { background: "#B85C42", border: "none", color: "#241D20", fontWeight: 700, padding: "6px 12px", borderRadius: "8px", cursor: "pointer", fontSize: "12px", whiteSpace: "nowrap" },
     empty: { textAlign: "center", color: "#7E7176", padding: "40px 10px", fontSize: "14px", background: "#F3E6DE", borderRadius: "12px" },
-    err: { textAlign: "center", color: "#D9488C", padding: "40px 10px", fontSize: "14px", background: "#F3E6DE", borderRadius: "12px" },
+    err: { textAlign: "center", color: "#6F8F7A", padding: "40px 10px", fontSize: "14px", background: "#F3E6DE", borderRadius: "12px" },
     refresh: { background: "none", border: "1px solid #EFDCD2", color: "#7E7176", borderRadius: "8px", padding: "6px 14px", fontSize: "12px", cursor: "pointer", marginBottom: "12px" },
   };
 

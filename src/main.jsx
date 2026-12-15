@@ -12,6 +12,17 @@ import { registrarVista } from "./utils/telemetria";
 import "./styles/tailwind.css";
 import "./styles/design-system.css";
 import "./styles/sports-theme.css";
+import "./styles/dark-theme.css";
+
+// Tema guardado por el usuario: se aplica antes de montar para evitar el
+// destello del tema claro al recargar.
+try {
+  if (localStorage.getItem("tsb_theme") === "dark") {
+    document.documentElement.dataset.theme = "dark";
+  }
+} catch {
+  // Sin almacenamiento: se queda en el tema claro.
+}
 
 // Conteo de visitas propio (sin cookies ni terceros). Se hace antes de montar
 // para que cuente también las páginas que fallan al renderizar.

@@ -369,7 +369,7 @@ async function dibujarCartaPick(p) {
   const golden = esGolden(p);
   const W = 1080;
   const H = 1400;
-  const acento = golden ? "#B85C42" : "#D9488C";
+  const acento = golden ? "#B85C42" : "#6F8F7A";
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -388,7 +388,7 @@ async function dibujarCartaPick(p) {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, 560);
   }
-  ctx.strokeStyle = golden ? "rgba(184, 92, 66, 0.75)" : "rgba(217, 72, 140, 0.45)";
+  ctx.strokeStyle = golden ? "rgba(184, 92, 66, 0.75)" : "rgba(111, 143, 122, 0.45)";
   ctx.lineWidth = 8;
   ctx.strokeRect(16, 16, W - 32, H - 32);
 
@@ -407,16 +407,16 @@ async function dibujarCartaPick(p) {
   pillOro.addColorStop(1, "#B85C42");
   const pills = [];
   if (p.confidence === "ALTA")
-    pills.push(["🔥 BOMBA", "rgba(184, 92, 66, 0.16)", "#F2D2E1", "rgba(184, 92, 66, 0.45)"]);
+    pills.push(["🔥 BOMBA", "rgba(184, 92, 66, 0.16)", "#DDE7DE", "rgba(184, 92, 66, 0.45)"]);
   else if (p.confidence === "MEDIA")
-    pills.push(["⭐ VALOR", "rgba(217, 72, 140, 0.16)", "#F2D2E1", "rgba(217, 72, 140, 0.45)"]);
+    pills.push(["⭐ VALOR", "rgba(111, 143, 122, 0.16)", "#DDE7DE", "rgba(111, 143, 122, 0.45)"]);
   else if (p.confidence === "BAJA")
     pills.push(["RIESGO", "rgba(184, 92, 66, 0.14)", "#B85C42", "rgba(184, 92, 66, 0.45)"]);
   if (golden) pills.push(["GOLDEN PICK", pillOro, "#241D20", "#B85C42"]);
   if (p.verificado >= 2)
-    pills.push(["x2 VERIFICADO", "rgba(217, 72, 140, 0.16)", "#D9488C", "rgba(217, 72, 140, 0.45)"]);
+    pills.push(["x2 VERIFICADO", "rgba(111, 143, 122, 0.16)", "#6F8F7A", "rgba(111, 143, 122, 0.45)"]);
   if (p.result === "ACIERTO")
-    pills.push(["✓ ACERTADO", "rgba(217, 72, 140, 0.16)", "#D9488C", "rgba(217, 72, 140, 0.45)"]);
+    pills.push(["✓ ACERTADO", "rgba(111, 143, 122, 0.16)", "#6F8F7A", "rgba(111, 143, 122, 0.45)"]);
   let anchoPills = 0;
   for (const pl of pills) {
     ctx.font = "800 30px system-ui, sans-serif";
@@ -463,7 +463,7 @@ async function dibujarCartaPick(p) {
   ctx.fillStyle = "rgba(184, 92, 66, 0.65)";
   ctx.font = "800 32px system-ui, sans-serif";
   ctx.fillText("CUOTA", W / 2, y);
-  ctx.fillStyle = "#D9488C";
+  ctx.fillStyle = "#6F8F7A";
   ctx.font = "900 132px system-ui, sans-serif";
   const cuotaCarta = cuotaRealPick(p);
   ctx.fillText(cuotaCarta != null ? cuotaCarta.toFixed(2) : "-", W / 2, y + 128);
@@ -483,7 +483,7 @@ async function dibujarCartaPick(p) {
     ctx.font = "600 30px system-ui, sans-serif";
     for (const stat of statsCarta.slice(0, 4)) {
       if (y > H - 240) break; // no invadir el pie de la carta
-      ctx.fillStyle = "#D9488C";
+      ctx.fillStyle = "#6F8F7A";
       ctx.beginPath();
       ctx.arc(108, y - 10, 8, 0, Math.PI * 2);
       ctx.fill();
@@ -1150,7 +1150,7 @@ export default function Dashboard({ session, onIrACreditos }) {
                   </div>
                   <div className="dp-hero">
                     {pl.piernas.map((leg, i) => (
-                      <div key={i} style={{ ...(i ? { paddingTop: 8, borderTop: "1px solid rgba(217, 72, 140, 0.14)" } : {}), display: "flex", flexDirection: "column", gap: 4 }}>
+                      <div key={i} style={{ ...(i ? { paddingTop: 8, borderTop: "1px solid rgba(111, 143, 122, 0.14)" } : {}), display: "flex", flexDirection: "column", gap: 4 }}>
                         <div className="dp-hero-row">
                           <span className="dp-hero-k">Pick</span>
                           <span className="dp-hero-v dp-hero-pick">
@@ -1230,13 +1230,13 @@ export default function Dashboard({ session, onIrACreditos }) {
         usuario. Plataforma exclusiva para mayores de 18 años.
         <PagosAceptados />
         <div style={{ marginTop: 10, display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
-          <a href="/terminos" style={{ color: "#D9488C", fontWeight: 700, fontSize: 12 }}>
+          <a href="/terminos" style={{ color: "#6F8F7A", fontWeight: 700, fontSize: 12 }}>
             Términos y Condiciones
           </a>
-          <a href="/privacidad" style={{ color: "#D9488C", fontWeight: 700, fontSize: 12 }}>
+          <a href="/privacidad" style={{ color: "#6F8F7A", fontWeight: 700, fontSize: 12 }}>
             Política de Privacidad
           </a>
-          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#D9488C", fontWeight: 700, fontSize: 12 }}>
+          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#6F8F7A", fontWeight: 700, fontSize: 12 }}>
             Soporte
           </a>
         </div>

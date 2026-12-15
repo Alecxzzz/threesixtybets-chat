@@ -111,7 +111,7 @@ function InstalarApp() {
           width: "100%",
           maxWidth: "420px",
           background: "#F3E6DE",
-          border: "1px solid #D9488C",
+          border: "1px solid #6F8F7A",
           borderRadius: "18px",
           padding: "26px 22px",
           boxShadow: "0 24px 70px rgba(184, 92, 66, 0.5), 0 0 30px #4ade8022",
@@ -133,7 +133,7 @@ function InstalarApp() {
           />
           <h2
             id="instalar-app-titulo"
-            style={{ margin: 0, color: "#D9488C", fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}
+            style={{ margin: 0, color: "#6F8F7A", fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}
           >
             Usa 3SIXTYBETS como app
           </h2>
@@ -151,9 +151,9 @@ function InstalarApp() {
               margin: 0,
               padding: "10px 12px",
               background: "#EFDCD2",
-              border: "1px solid #D9488C",
+              border: "1px solid #6F8F7A",
               borderRadius: 10,
-              color: "#D9488C",
+              color: "#6F8F7A",
               fontSize: 14,
               lineHeight: 1.5,
             }}
@@ -170,7 +170,7 @@ function InstalarApp() {
             padding: "13px",
             border: "none",
             borderRadius: "12px",
-            background: "#D9488C",
+            background: "#6F8F7A",
             color: "#FFFFFF",
             fontWeight: 800,
             fontSize: 16,

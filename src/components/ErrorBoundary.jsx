@@ -94,10 +94,10 @@ const shell = {
 const btn = {
   marginTop: 6,
   padding: "12px 22px",
-  border: "1px solid #D9488C",
+  border: "1px solid #6F8F7A",
   borderRadius: 10,
-  background: "rgba(217, 72, 140, 0.12)",
-  color: "#D9488C",
+  background: "rgba(111, 143, 122, 0.12)",
+  color: "#6F8F7A",
   fontWeight: 800,
   fontSize: 14,
   cursor: "pointer",

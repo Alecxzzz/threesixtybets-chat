@@ -16,15 +16,15 @@ import FichaJugador from "./FichaJugador";
  * que el local se pinta en la mitad izquierda y el visitante en la derecha.
  */
 
-const COLOR_LOCAL = "#D9488C";
+const COLOR_LOCAL = "#6F8F7A";
 const COLOR_VISITA = "#B85C42";
 
 /** Color de la nota (estilo SofaScore). */
 function colorNota(nota) {
   if (nota == null) return "#B85C42";
-  if (nota >= 7) return "#D9488C";
+  if (nota >= 7) return "#6F8F7A";
   if (nota >= 6) return "#B85C42";
-  return "#D9488C";
+  return "#6F8F7A";
 }
 
 /**

@@ -21,10 +21,10 @@ const DARK = {
   boxSizing: "border-box",
 };
 
-const H2 = { fontSize: 15, margin: "22px 0 8px", color: "#D9488C", fontWeight: 800 };
+const H2 = { fontSize: 15, margin: "22px 0 8px", color: "#6F8F7A", fontWeight: 800 };
 const P = { fontSize: 13.5, lineHeight: 1.65, color: "#241D20", margin: "0 0 10px" };
 const LI = { fontSize: 13.5, lineHeight: 1.65, color: "#241D20", marginBottom: 6 };
-const LINK = { color: "#D9488C", textDecoration: "underline" };
+const LINK = { color: "#6F8F7A", textDecoration: "underline" };
 
 function Nav() {
   return (

@@ -14,7 +14,7 @@ function partesFecha(dateStr) {
   return { dia: d.getDate(), mes: MESES[d.getMonth()], anio: d.getFullYear() };
 }
 
-const COLOR_RESULTADO = { G: "#D9488C", P: "#D9488C", E: "#7E7176" };
+const COLOR_RESULTADO = { G: "#6F8F7A", P: "#6F8F7A", E: "#7E7176" };
 
 /* ¿El equipo jugó de local en este partido? */
 function deLocal(game, team) {

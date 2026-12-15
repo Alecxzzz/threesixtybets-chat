@@ -205,7 +205,7 @@ export default function ESPNGratis() {
                     {home.score ?? "-"} : {away.score ?? "-"}
                   </div>
                 )}
-                <div style={{ fontSize: 12, color: enVivo ? "#D9488C" : "#7E7176", fontWeight: 700 }}>
+                <div style={{ fontSize: 12, color: enVivo ? "#6F8F7A" : "#7E7176", fontWeight: 700 }}>
                   {enVivo ? `● EN VIVO ${match.reloj || ""}` : match.status || match.estado}
                 </div>
                 {esBoxeo && (match.boxeo?.asalto_max || match.boxeo?.peso) ? (
@@ -271,8 +271,8 @@ export default function ESPNGratis() {
                 onClick={() => setMostrarSpurs((v) => !v)}
                 style={{
                   padding: "10px 18px", borderRadius: 10, fontWeight: 800, fontSize: 13,
-                  background: "rgba(217, 72, 140, 0.14)", border: "1px solid #D9488C",
-                  color: "#D9488C", cursor: "pointer",
+                  background: "rgba(111, 143, 122, 0.14)", border: "1px solid #6F8F7A",
+                  color: "#6F8F7A", cursor: "pointer",
                 }}
               >
                 {mostrarSpurs ? "Ocultar Spurs vs Celtics" : "Ver Spurs vs Celtics"}
@@ -324,7 +324,7 @@ export default function ESPNGratis() {
                     <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
                       {matchSpurs.teams[0].score ?? "-"} : {matchSpurs.teams[1].score ?? "-"}
                     </div>
-                    <div style={{ fontSize: 12, color: matchSpurs.estado === "in" ? "#D9488C" : "#7E7176", fontWeight: 700 }}>
+                    <div style={{ fontSize: 12, color: matchSpurs.estado === "in" ? "#6F8F7A" : "#7E7176", fontWeight: 700 }}>
                       {matchSpurs.estado === "in" ? `● EN VIVO ${matchSpurs.reloj || ""}` : matchSpurs.status || matchSpurs.estado}
                     </div>
                     <div style={{ fontSize: 11, color: "#7E7176", marginTop: 2 }}>{matchSpurs.liga}</div>
@@ -375,8 +375,8 @@ export default function ESPNGratis() {
               </p>
               <a href="/?page=credits" style={{
                 display: "inline-block", padding: "10px 18px", borderRadius: 10,
-                background: "rgba(217, 72, 140, 0.14)", border: "1px solid #D9488C",
-                color: "#D9488C", fontWeight: 800, fontSize: 13, textDecoration: "none",
+                background: "rgba(111, 143, 122, 0.14)", border: "1px solid #6F8F7A",
+                color: "#6F8F7A", fontWeight: 800, fontSize: 13, textDecoration: "none",
               }}>
                 SUSCRÍBETE — Todo el fútbol en vivo
               </a>
@@ -392,9 +392,9 @@ export default function ESPNGratis() {
           display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center",
           fontSize: 12,
         }}>
-          <a href="/terminos" style={{ color: "#D9488C", fontWeight: 700 }}>Términos y Condiciones</a>
-          <a href="/privacidad" style={{ color: "#D9488C", fontWeight: 700 }}>Política de Privacidad</a>
-          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#D9488C", fontWeight: 700 }}>Soporte</a>
+          <a href="/terminos" style={{ color: "#6F8F7A", fontWeight: 700 }}>Términos y Condiciones</a>
+          <a href="/privacidad" style={{ color: "#6F8F7A", fontWeight: 700 }}>Política de Privacidad</a>
+          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#6F8F7A", fontWeight: 700 }}>Soporte</a>
           <span style={{ color: "#7E7176" }}>Solo mayores de 18 años</span>
         </div>
       </div>
@@ -732,7 +732,7 @@ function SenalGratis({ streamUrl = "" }) {
               {silenciado ? <IconoMudo /> : <IconoSonido />}
             </button>
             <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#D9488C", display: "inline-block" }} />
+              <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#6F8F7A", display: "inline-block" }} />
               <span style={{ fontWeight: 800, fontSize: 14, letterSpacing: 0.6, color: "#FFFFFF" }}>LIVE</span>
             </span>
             <span style={{ flex: 1 }} />
@@ -767,7 +767,7 @@ function SenalGratis({ streamUrl = "" }) {
                 <button
                   type="button"
                   onClick={() => setIntento((n) => n + 1)}
-                  style={{ padding: "10px 18px", borderRadius: 10, border: "1px solid #D9488C", background: "rgba(217, 72, 140, 0.12)", color: "#D9488C", fontWeight: 800, cursor: "pointer" }}
+                  style={{ padding: "10px 18px", borderRadius: 10, border: "1px solid #6F8F7A", background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A", fontWeight: 800, cursor: "pointer" }}
                 >
                   Reintentar
                 </button>
@@ -790,9 +790,9 @@ function SenalGratis({ streamUrl = "" }) {
               onClick={() => cambiar(i)}
               style={{
                 padding: "8px 14px", borderRadius: 9, fontWeight: 800, fontSize: 12.5, cursor: "pointer",
-                border: i === idx ? "1px solid #D9488C" : "1px solid #E0CCC2",
-                background: i === idx ? "rgba(217, 72, 140, 0.15)" : "transparent",
-                color: i === idx ? "#D9488C" : "#7E7176",
+                border: i === idx ? "1px solid #6F8F7A" : "1px solid #E0CCC2",
+                background: i === idx ? "rgba(111, 143, 122, 0.15)" : "transparent",
+                color: i === idx ? "#6F8F7A" : "#7E7176",
               }}
             >
               {o.label || `Opción ${i + 1}`}
@@ -873,7 +873,7 @@ function StreamSimple({ titulo, subtitulo, opciones = [] }) {
             <button
               type="button"
               onClick={() => { setError(false); setIdx((prev) => (prev + 1) % Math.max(1, opciones.length)); }}
-              style={{ padding: "10px 18px", border: "1px solid #D9488C", borderRadius: 10, background: "rgba(217, 72, 140, 0.12)", color: "#D9488C", fontWeight: 800, cursor: "pointer" }}
+              style={{ padding: "10px 18px", border: "1px solid #6F8F7A", borderRadius: 10, background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A", fontWeight: 800, cursor: "pointer" }}
             >
               Reintentar
             </button>
@@ -888,9 +888,9 @@ function StreamSimple({ titulo, subtitulo, opciones = [] }) {
             onClick={() => setIdx(i)}
             style={{
               padding: "9px 16px", borderRadius: 9, fontWeight: 800, fontSize: 13, cursor: "pointer",
-              border: i === idx ? "1px solid #D9488C" : "1px solid #E0CCC2",
-              background: i === idx ? "rgba(217, 72, 140, 0.15)" : "transparent",
-              color: i === idx ? "#D9488C" : "#7E7176",
+              border: i === idx ? "1px solid #6F8F7A" : "1px solid #E0CCC2",
+              background: i === idx ? "rgba(111, 143, 122, 0.15)" : "transparent",
+              color: i === idx ? "#6F8F7A" : "#7E7176",
             }}
           >
             {o.label || `Opción ${i + 1}`}
@@ -922,7 +922,7 @@ function Cuartos({ equipos = [] }) {
             {Array.from({ length: cuartos }, (_, i) => (
               <th key={i} style={cabecera}>{i < 4 ? `Q${i + 1}` : `P${i - 3}`}</th>
             ))}
-            <th style={{ ...cabecera, color: "#D9488C" }}>T</th>
+            <th style={{ ...cabecera, color: "#6F8F7A" }}>T</th>
           </tr>
         </thead>
         <tbody>
@@ -944,7 +944,7 @@ function Cuartos({ equipos = [] }) {
                   </td>
                 );
               })}
-              <td style={{ ...celda, fontWeight: 800, color: "#D9488C" }}>{t.score ?? "-"}</td>
+              <td style={{ ...celda, fontWeight: 800, color: "#6F8F7A" }}>{t.score ?? "-"}</td>
             </tr>
           ))}
         </tbody>
@@ -1008,7 +1008,7 @@ function PlayerBox({ playerState, match, videoRef, opciones = [], opcionActiva =
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                style={{ padding: "10px 18px", border: "1px solid #D9488C", borderRadius: 10, background: "rgba(217, 72, 140, 0.12)", color: "#D9488C", fontWeight: 800, cursor: "pointer" }}
+                style={{ padding: "10px 18px", border: "1px solid #6F8F7A", borderRadius: 10, background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A", fontWeight: 800, cursor: "pointer" }}
               >
                 Reintentar
               </button>
@@ -1059,9 +1059,9 @@ function PlayerBox({ playerState, match, videoRef, opciones = [], opcionActiva =
               fontWeight: 800,
               fontSize: 13,
               cursor: "pointer",
-              border: i === opcionActiva ? "1px solid #D9488C" : "1px solid #E0CCC2",
-              background: i === opcionActiva ? "rgba(217, 72, 140, 0.15)" : "transparent",
-              color: i === opcionActiva ? "#D9488C" : "#7E7176",
+              border: i === opcionActiva ? "1px solid #6F8F7A" : "1px solid #E0CCC2",
+              background: i === opcionActiva ? "rgba(111, 143, 122, 0.15)" : "transparent",
+              color: i === opcionActiva ? "#6F8F7A" : "#7E7176",
             }}
           >
             {o.label || `Opción ${i + 1}`}

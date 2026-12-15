@@ -215,7 +215,7 @@ function Auth({ onAuth }) {
                 d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
               />
               <path
-                fill="#D9488C"
+                fill="#6F8F7A"
                 d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.3C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
               />
               <path
@@ -230,9 +230,9 @@ function Auth({ onAuth }) {
               SIEMPRE visibles antes de crear la cuenta. */}
           <p className="auth-legal" style={{ marginTop: 12, fontSize: 11.5, color: "#7E7176", textAlign: "center", lineHeight: 1.5 }}>
             Al continuar aceptas los{" "}
-            <a href="/terminos" style={{ color: "#D9488C" }}>Términos y Condiciones</a>{" "}
+            <a href="/terminos" style={{ color: "#6F8F7A" }}>Términos y Condiciones</a>{" "}
             y la{" "}
-            <a href="/privacidad" style={{ color: "#D9488C" }}>Política de Privacidad</a>.
+            <a href="/privacidad" style={{ color: "#6F8F7A" }}>Política de Privacidad</a>.
             Solo para mayores de 18 años.
           </p>
         </form>

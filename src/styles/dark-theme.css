@@ -1,0 +1,229 @@
+/* ============================================================================
+   MODO OSCURO (opcional, lo elige el usuario con el switch del header)
+   Se importa al final. Solo cambia los valores de la paleta y corrige los
+   colores que quedaron escritos dentro de los estilos en linea (JSX).
+   ========================================================================= */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --tsb-bg: #171210;
+  --tsb-bg-rgb: 23, 18, 16;
+  --tsb-surface: #221B18;
+  --tsb-surface-rgb: 34, 27, 24;
+  --tsb-surface-2: #2B221E;
+  --tsb-surface2-rgb: 43, 34, 30;
+  --tsb-peach: #33251F;
+  --tsb-peach-rgb: 51, 37, 31;
+  --tsb-pink-soft: #2A342C;
+  --tsb-pinksoft-rgb: 42, 52, 44;
+  --tsb-border: #3D302A;
+  --tsb-border-2: #4A3A33;
+  --tsb-text: #F4EBE5;
+  --tsb-text-rgb: 244, 235, 229;
+  --tsb-text-2: #D6C7BF;
+  --tsb-text-3: #A9978E;
+  --tsb-text3-rgb: 169, 151, 142;
+  --tsb-accent: #9DBFA6;
+  --tsb-accent-rgb: 157, 191, 166;
+  --tsb-accent-2: #E0A184;
+  --tsb-accent2-rgb: 224, 161, 132;
+  --tsb-accent-strong: #B4D2BA;
+  --tsb-accent-soft: #6E8F78;
+  --tsb-accent-2-soft: #A97C63;
+
+  /* Tokens del design system y de Tailwind */
+  --ds-text: var(--tsb-text);
+  --ds-text-2: var(--tsb-text-2);
+  --ds-text-3: var(--tsb-text-3);
+  --ds-border: var(--tsb-border);
+  --ds-surface: var(--tsb-surface);
+  --ds-surface-2: var(--tsb-surface-2);
+  --ds-green: var(--tsb-accent);
+  --ds-green-text: var(--tsb-accent);
+  --ds-purple: var(--tsb-accent);
+  --ds-gold: var(--tsb-accent-2);
+
+  --background: var(--tsb-bg);
+  --foreground: var(--tsb-text);
+  --card: var(--tsb-surface);
+  --card-foreground: var(--tsb-text);
+  --popover: var(--tsb-surface);
+  --popover-foreground: var(--tsb-text);
+  --primary: var(--tsb-accent);
+  --primary-foreground: #1A1210;
+  --accent: var(--tsb-accent-2);
+  --accent-foreground: #1A1210;
+  --gold: var(--tsb-accent-2);
+  --gold-foreground: #1A1210;
+  --secondary: var(--tsb-surface-2);
+  --secondary-foreground: var(--tsb-text);
+  --muted: var(--tsb-surface-2);
+  --muted-foreground: var(--tsb-text-3);
+  --border: var(--tsb-border);
+  --input: var(--tsb-border);
+  --ring: var(--tsb-accent);
+}
+
+[data-theme="dark"] html,
+[data-theme="dark"] body {
+  background: var(--tsb-bg) !important;
+  color: var(--tsb-text) !important;
+}
+
+[data-theme="dark"] body {
+  background:
+    radial-gradient(900px 520px at 100% -10%, rgba(var(--tsb-pinksoft-rgb), 0.55) 0%, transparent 60%),
+    radial-gradient(900px 620px at -10% 110%, rgba(var(--tsb-peach-rgb), 0.5) 0%, transparent 55%),
+    var(--tsb-bg) !important;
+}
+
+[data-theme="dark"] .header {
+  background: rgba(var(--tsb-bg-rgb), 0.86) !important;
+  border-bottom-color: var(--tsb-border) !important;
+}
+
+[data-theme="dark"] .sidebar,
+[data-theme="dark"] .tabbar {
+  background: var(--tsb-surface) !important;
+  border-color: var(--tsb-border) !important;
+}
+
+[data-theme="dark"] .account-popover,
+[data-theme="dark"] .perfil-modal,
+[data-theme="dark"] .modal-card {
+  background: var(--tsb-surface) !important;
+  border-color: var(--tsb-border) !important;
+  color: var(--tsb-text) !important;
+}
+
+[data-theme="dark"] .fj-nota-alto .fj-cab,
+[data-theme="dark"] .fj-nota-medio .fj-cab,
+[data-theme="dark"] .fj-nota-bajo .fj-cab {
+  background: linear-gradient(180deg, rgba(var(--tsb-accent-rgb), 0.22), transparent 82%), var(--tsb-surface) !important;
+}
+
+/* Sombras mas suaves sobre fondo oscuro */
+[data-theme="dark"] .cz-card,
+[data-theme="dark"] .dash-kpi,
+[data-theme="dark"] .dash-hero,
+[data-theme="dark"] .dash-card {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* ---- Colores escritos en estilos en linea (React los guarda como rgb) ---- */
+
+[data-theme="dark"] [style*="background: rgb(255, 255, 255)"],
+[data-theme="dark"] [style*="background-color: rgb(255, 255, 255)"] {
+  background-color: var(--tsb-surface) !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(243, 230, 222)"],
+[data-theme="dark"] [style*="background-color: rgb(243, 230, 222)"] {
+  background-color: var(--tsb-surface) !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(239, 220, 210)"],
+[data-theme="dark"] [style*="background-color: rgb(239, 220, 210)"] {
+  background-color: var(--tsb-surface-2) !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(234, 221, 213)"],
+[data-theme="dark"] [style*="background-color: rgb(234, 221, 213)"] {
+  background-color: var(--tsb-bg) !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(242, 218, 205)"],
+[data-theme="dark"] [style*="background-color: rgb(242, 218, 205)"] {
+  background-color: var(--tsb-peach) !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(242, 210, 225)"],
+[data-theme="dark"] [style*="background-color: rgb(242, 210, 225)"] {
+  background-color: var(--tsb-pink-soft) !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(36, 29, 32)"] {
+  color: var(--tsb-text) !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(85, 74, 78)"] {
+  color: var(--tsb-text-2) !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(126, 113, 118)"] {
+  color: var(--tsb-text-3) !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(111, 143, 122)"] {
+  color: var(--tsb-accent) !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(184, 92, 66)"] {
+  color: var(--tsb-accent-2) !important;
+}
+
+/* Degradados en linea que terminan en un tono claro (chips activos) */
+[data-theme="dark"] [style*="linear-gradient"][style*="rgb(242, 218, 205)"],
+[data-theme="dark"] [style*="linear-gradient"][style*="rgb(221, 231, 222)"] {
+  background: linear-gradient(135deg, var(--tsb-accent-2) 0%, var(--tsb-accent) 100%) !important;
+  border-color: var(--tsb-accent-2) !important;
+}
+
+[data-theme="dark"] [style*="solid rgb(242, 218, 205)"],
+[data-theme="dark"] [style*="solid rgb(239, 220, 210)"],
+[data-theme="dark"] [style*="solid rgb(243, 230, 222)"] {
+  border-color: var(--tsb-border) !important;
+}
+
+/* ---- Switch de tema (header) ---- */
+
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--tsb-border);
+  background: var(--tsb-surface-2);
+  cursor: pointer;
+  position: relative;
+  flex: none;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.theme-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tsb-accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  transition: transform 0.18s ease;
+}
+
+.theme-switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+
+.theme-switch:focus-visible {
+  outline: 2px solid var(--tsb-accent);
+  outline-offset: 2px;
+}
+
+.theme-switch-icon {
+  font-size: 11px;
+  line-height: 1;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.theme-switch-icon--sol { left: 6px; }
+.theme-switch-icon--luna { right: 6px; }

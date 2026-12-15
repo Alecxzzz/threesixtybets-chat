@@ -52,33 +52,33 @@
   color-scheme: light;
 
   /* Superficies (tema claro crema) */
-  --background: #EADDD5;
-  --foreground: #241D20;
-  --card: #F3E6DE;
-  --card-foreground: #241D20;
-  --popover: #F3E6DE;
-  --popover-foreground: #241D20;
+  --background: var(--tsb-bg);
+  --foreground: var(--tsb-text);
+  --card: var(--tsb-surface);
+  --card-foreground: var(--tsb-text);
+  --popover: var(--tsb-surface);
+  --popover-foreground: var(--tsb-text);
 
   /* Marca */
-  --primary: #D9488C;
+  --primary: var(--tsb-accent);
   --primary-foreground: #ffffff;
-  --accent: #B85C42;
+  --accent: var(--tsb-accent-2);
   --accent-foreground: #ffffff;
-  --gold: #B85C42;
+  --gold: var(--tsb-accent-2);
   --gold-foreground: #ffffff;
 
   /* Neutros */
-  --secondary: #EFDCD2;
-  --secondary-foreground: #241D20;
-  --muted: #EFDCD2;
-  --muted-foreground: #7E7176;
+  --secondary: var(--tsb-surface-2);
+  --secondary-foreground: var(--tsb-text);
+  --muted: var(--tsb-surface-2);
+  --muted-foreground: var(--tsb-text-3);
 
-  --destructive: #B85C42;
+  --destructive: var(--tsb-accent-2);
   --destructive-foreground: #ffffff;
 
-  --border: #E0CCC2;
-  --input: #E0CCC2;
-  --ring: #D9488C;
+  --border: var(--tsb-border);
+  --input: var(--tsb-border);
+  --ring: var(--tsb-accent);
 
   --radius: 0.75rem;
 

@@ -93,7 +93,7 @@ export default function DatosPartido({ sport = "soccer", eventId, league = null,
           <h4 className="dp-titulo">💡 Datos del partido</h4>
           <ul className="dp-insights">
             {insights.map((i, idx) => (
-              <li key={idx} style={{ borderLeftColor: i.color || "#D9488C" }}>
+              <li key={idx} style={{ borderLeftColor: i.color || "#6F8F7A" }}>
                 {i.texto}
               </li>
             ))}

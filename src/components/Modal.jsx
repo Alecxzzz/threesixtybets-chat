@@ -23,8 +23,8 @@ function Modal({
   if (!open) return null;
 
   const colors = {
-    success: { accent: "#D9488C", bg: "#EFDCD2", border: "#D9488C" },
-    error: { accent: "#D9488C", bg: "#EFDCD2", border: "#D9488C" },
+    success: { accent: "#6F8F7A", bg: "#EFDCD2", border: "#6F8F7A" },
+    error: { accent: "#6F8F7A", bg: "#EFDCD2", border: "#6F8F7A" },
     premium: { accent: "#B85C42", bg: "#FFFFFF", border: "#B85C42" },
   };
   const c = colors[variant] || colors.success;

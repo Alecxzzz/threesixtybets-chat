@@ -20,7 +20,7 @@ const DARK = {
   textAlign: "center",
 };
 
-const LINK = { color: "#D9488C", fontWeight: 700, textDecoration: "underline" };
+const LINK = { color: "#6F8F7A", fontWeight: 700, textDecoration: "underline" };
 
 export default function NotFound() {
   useEffect(() => {
