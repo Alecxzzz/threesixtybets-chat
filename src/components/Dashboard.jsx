@@ -908,8 +908,10 @@ export default function Dashboard({ session, onIrACreditos }) {
   const resueltosMostrar = usarHoy ? stats.resueltos_hoy : stats?.historico_resueltos || 0;
   // Coherencia: en modo HOY, aciertos de HOY (los de ayer no entran en el
   // denominador de resueltos_hoy; mostrarlos aqui daba "14 de 6").
+  // Si el backend no trae aciertos_hoy, se deduce de efectividad_hoy y
+  // resueltos_hoy (nunca del total acumulado de acertados: daba "76 de 4").
   const aciertosMostrar = usarHoy
-    ? (stats.aciertos_hoy ?? stats.pronosticos_acertados_por_la_ia)
+    ? (stats.aciertos_hoy ?? Math.round(((efectividadHoy || 0) / 100) * (stats.resueltos_hoy || 0)))
     : stats?.historico_aciertos || 0;
 
   // GOLDEN PICK primero, luego el resto por orden de generacion. IMPORTANTE:

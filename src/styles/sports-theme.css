@@ -354,6 +354,8 @@ body {
 .dashboard {
   background: transparent !important;
   color: var(--tsb-text);
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 .dash-hero {
