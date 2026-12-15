@@ -1536,14 +1536,24 @@ th {
     white-space: nowrap;
   }
 
+  /* En telefono las cartas van una debajo de otra. En carrusel horizontal
+     la seccion tomaba la altura de la carta mas alta y debajo de las
+     cortas quedaba un hueco vacio enorme. Sin carrusel, las flechas sobran. */
   .dash-tabs-nav {
-    width: 100%;
-    justify-content: flex-end;
+    display: none;
   }
 
-  /* Cada carta con su propia altura: antes se estiraban todas hasta la
-     mas alta y las cortas dejaban un hueco vacio enorme abajo. */
   .dash-picks {
-    align-items: flex-start;
+    flex-direction: column;
+    overflow-x: visible;
+    gap: 12px;
+    padding-bottom: 0;
+  }
+
+  .dash-pick {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
   }
 }
