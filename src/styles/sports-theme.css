@@ -532,6 +532,28 @@ body {
   color: var(--tsb-text-3) !important;
 }
 
+.dp-parlay-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(var(--tsb-accent-rgb), 0.12);
+  border: 1px solid rgba(var(--tsb-accent-rgb), 0.28);
+  color: var(--tsb-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dp-parlay-total strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--tsb-accent);
+  letter-spacing: -0.02em;
+}
+
 .dp-foot {
   border-top: 1px solid var(--tsb-border-2) !important;
   color: var(--tsb-text-3) !important;

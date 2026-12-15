@@ -667,7 +667,6 @@ export default function Dashboard({ session, onIrACreditos }) {
   const [favCargando, setFavCargando] = useState({}); // { pickId: true }
   const [filtroDeporte, setFiltroDeporte] = useState("todos");
   const [filtroEstado, setFiltroEstado] = useState("todos");
-  const [parlaysLiga, setParlaysLiga] = useState("nba");
 
   useEffect(() => {
     let alive = true;
@@ -884,6 +883,44 @@ export default function Dashboard({ session, onIrACreditos }) {
     document.getElementById("dash-picks-track")?.scrollBy({ left: dir * 320, behavior: "smooth" });
   };
 
+  const fmtCuotaLeg = (leg) => {
+    const dec = Number(leg?.cuota_decimal);
+    if (Number.isFinite(dec) && dec > 1) return dec.toFixed(2);
+    return leg?.cuota != null ? String(leg.cuota) : "—";
+  };
+  const cuotaDecimalLeg = (leg) => {
+    const dec = Number(leg?.cuota_decimal);
+    if (Number.isFinite(dec) && dec > 1) return dec;
+    const am = Number(leg?.cuota);
+    if (!Number.isFinite(am) || am === 0) return null;
+    if (Math.abs(am) >= 100) return am < 0 ? 1 + 100 / Math.abs(am) : 1 + am / 100;
+    return am > 1 ? am : null;
+  };
+  const cuotaTotalParlay = (pl) => {
+    const dada = Number(pl?.cuota_total);
+    if (Number.isFinite(dada) && dada > 1) return dada;
+    const legs = pl?.piernas || [];
+    if (!legs.length) return null;
+    let total = 1;
+    for (const leg of legs) {
+      const c = cuotaDecimalLeg(leg);
+      if (c == null) return null;
+      total *= c;
+    }
+    return total > 1 ? total : null;
+  };
+  const fmtHoraParlay = (iso) => {
+    try {
+      return new Date(iso).toLocaleString("es-ES", {
+        weekday: "short", day: "2-digit", month: "short",
+        hour: "2-digit", minute: "2-digit",
+      });
+    } catch { return ""; }
+  };
+  const parlaysTodos = (data?.parlays_linemate || []).flatMap((g) =>
+    (g.parlays || []).map((pl) => ({ ...pl, liga: g.liga }))
+  );
+
   return (
     <div className="dashboard">
       {/* ===== HERO ===== */}
@@ -1078,128 +1115,86 @@ export default function Dashboard({ session, onIrACreditos }) {
           </article>
           )
         )}
-      </section>
 
-      {/* ===== PARLAYS DE LINEMATE (vienen dentro de /dashboard) ===== */}
-      {(() => {
-        const grupos = data?.parlays_linemate || [];
-        if (!grupos.length) return null;
-        const grupo = grupos.find((g) => g.liga === parlaysLiga) || grupos[0];
-        const parlays = grupo?.parlays || [];
-        const fmtCuota = (leg) => {
-          const dec = Number(leg?.cuota_decimal);
-          if (Number.isFinite(dec) && dec > 1) return dec.toFixed(2);
-          return leg?.cuota != null ? String(leg.cuota) : "—";
-        };
-        const fmtHora = (iso) => {
-          try {
-            return new Date(iso).toLocaleString("es-ES", {
-              weekday: "short", day: "2-digit", month: "short",
-              hour: "2-digit", minute: "2-digit",
-            });
-          } catch { return ""; }
-        };
-        const scrollParlays = (dir) => {
-          document.getElementById("dash-parlays-track")?.scrollBy({ left: dir * 320, behavior: "smooth" });
-        };
-        return (
-          <section style={{ marginTop: 22 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
-              <h2 className="dash-seccion-titulo" style={{ margin: 0, fontSize: 15 }}>
-                💰 Parlays del día · Linemate
-              </h2>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div className="dash-tabs" style={{ marginBottom: 0 }}>
-                  {grupos.map((g) => (
-                    <button
-                      key={g.liga}
-                      type="button"
-                      className={`dash-tab ${grupo.liga === g.liga ? "activa" : ""}`}
-                      onClick={() => setParlaysLiga(g.liga)}
-                    >
-                      {g.liga.toUpperCase()}
-                    </button>
-                  ))}
+      {/* Parlays: se muestran dentro del carrusel normal del dashboard */}
+      {vista === "dia" && parlaysTodos.map((pl) => (
+        <article key={`parlay-${pl.liga}-${pl.id}`} className="dash-pick">
+          <div className="dp-badges">
+            <Badge variant="valor">Parlay</Badge>
+            <Badge variant="suave">{String(pl.liga || "").toUpperCase()}</Badge>
+            <Badge variant="locked">
+              {pl.piernas.length} {pl.piernas.length === 1 ? "pick" : "picks"}
+            </Badge>
+          </div>
+          <div className="dp-evento">
+            <div className="dp-fila-equipo">
+              <span className="dp-logo dp-logo-fallback">{(pl.visitante?.codigo || "?").slice(0, 3)}</span>
+              <span className="dp-equipo">{pl.visitante?.nombre || pl.visitante?.codigo || "Visitante"}</span>
+            </div>
+            <div className="dp-fila-equipo">
+              <span className="dp-logo dp-logo-fallback">{(pl.local?.codigo || "?").slice(0, 3)}</span>
+              <span className="dp-equipo">{pl.local?.nombre || pl.local?.codigo || "Local"}</span>
+            </div>
+          </div>
+          <div className="dp-hero">
+            {pl.piernas.map((leg, i) => (
+              <div key={i} style={{ ...(i ? { paddingTop: 8, borderTop: "1px solid rgba(111, 143, 122, 0.14)" } : {}), display: "flex", flexDirection: "column", gap: 4 }}>
+                <div className="dp-hero-row">
+                  <span className="dp-hero-k">Pick</span>
+                  <span className="dp-hero-v dp-hero-pick">
+                    {leg.lado_es || leg.lado} {leg.linea != null ? `${leg.linea} ` : ""}
+                    {String(leg.mercado || "").toLowerCase()}
+                  </span>
                 </div>
-                <div className="dash-tabs-nav">
-                  <button className="dash-arrow" onClick={() => scrollParlays(-1)}>‹</button>
-                  <button className="dash-arrow" onClick={() => scrollParlays(1)}>›</button>
+                <div className="dp-hero-row">
+                  <span className="dp-hero-k">Jugador</span>
+                  <span className="dp-hero-v">
+                    {leg.jugador || leg.equipo || "—"}
+                    {leg.jugador && leg.equipo ? (
+                      <span style={{ color: "#7E7176" }}> · {leg.equipo}</span>
+                    ) : null}
+                  </span>
+                </div>
+                <div className="dp-hero-row">
+                  <span className="dp-hero-k">Cuota</span>
+                  <span className="dp-hero-v dp-metric-cuota" style={{ fontWeight: 800 }}>
+                    {fmtCuotaLeg(leg)}
+                    {leg.casa ? (
+                      <span style={{ color: "#7E7176", fontWeight: 500, fontSize: 11 }}> · {leg.casa}</span>
+                    ) : null}
+                  </span>
                 </div>
               </div>
-            </div>
-            <p style={{ margin: "0 0 12px", fontSize: 12, color: "#7E7176" }}>
-              Combinadas armadas por Linemate con sus cuotas y señales. Solo mayores de 18 años.
-            </p>
-            <div id="dash-parlays-track" className="dash-picks">
-              {parlays.map((pl) => (
-                <article key={pl.id} className="dash-pick">
-                  <div className="dp-badges">
-                    <Badge variant="valor">Parlay</Badge>
-                    <Badge variant="suave">{grupo.liga.toUpperCase()}</Badge>
-                    <Badge variant="locked">{pl.piernas.length} patas</Badge>
-                  </div>
-                  <div className="dp-evento">
-                    <div className="dp-fila-equipo">
-                      <span className="dp-logo dp-logo-fallback">{(pl.visitante?.codigo || "?").slice(0, 3)}</span>
-                      <span className="dp-equipo">{pl.visitante?.nombre || pl.visitante?.codigo || "Visitante"}</span>
-                    </div>
-                    <div className="dp-fila-equipo">
-                      <span className="dp-logo dp-logo-fallback">{(pl.local?.codigo || "?").slice(0, 3)}</span>
-                      <span className="dp-equipo">{pl.local?.nombre || pl.local?.codigo || "Local"}</span>
-                    </div>
-                  </div>
-                  <div className="dp-hero">
-                    {pl.piernas.map((leg, i) => (
-                      <div key={i} style={{ ...(i ? { paddingTop: 8, borderTop: "1px solid rgba(111, 143, 122, 0.14)" } : {}), display: "flex", flexDirection: "column", gap: 4 }}>
-                        <div className="dp-hero-row">
-                          <span className="dp-hero-k">Pick</span>
-                          <span className="dp-hero-v dp-hero-pick">
-                            {leg.lado_es || leg.lado} {leg.linea != null ? `${leg.linea} ` : ""}
-                            {String(leg.mercado || "").toLowerCase()}
-                          </span>
-                        </div>
-                        <div className="dp-hero-row">
-                          <span className="dp-hero-k">Jugador</span>
-                          <span className="dp-hero-v">
-                            {leg.jugador || leg.equipo || "—"}
-                            {leg.jugador && leg.equipo ? (
-                              <span style={{ color: "#7E7176" }}> · {leg.equipo}</span>
-                            ) : null}
-                          </span>
-                        </div>
-                        <div className="dp-hero-row">
-                          <span className="dp-hero-k">Cuota</span>
-                          <span className="dp-hero-v dp-metric-cuota" style={{ fontWeight: 800 }}>
-                            {fmtCuota(leg)}
-                            {leg.casa ? (
-                              <span style={{ color: "#7E7176", fontWeight: 500, fontSize: 11 }}> · {leg.casa}</span>
-                            ) : null}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {(pl.senales || []).length ? (
-                    <div className="dp-porque">
-                      <span className="dp-seccion-titulo">Señales</span>
-                      {(pl.senales || []).map((s, i) => (
-                        <p key={i}>
-                          {s.pct ? <strong style={{ color: "#241D20" }}>{s.pct} · </strong> : null}
-                          {s.texto}
-                        </p>
-                      ))}
-                    </div>
-                  ) : null}
-                  <div className="dp-foot">
-                    <span className="dp-liga">{grupo.liga}</span>
-                    <span className="dp-fecha">{fmtHora(pl.inicio)}</span>
-                  </div>
-                </article>
+            ))}
+          </div>
+          {(pl.senales || []).length ? (
+            <div className="dp-porque">
+              <span className="dp-seccion-titulo">Señales</span>
+              {(pl.senales || []).map((s, i) => (
+                <p key={i}>
+                  {s.pct ? <strong style={{ color: "#241D20" }}>{s.pct} · </strong> : null}
+                  {s.texto}
+                </p>
               ))}
             </div>
-          </section>
-        );
-      })()}
+          ) : null}
+          <div className="dp-foot">
+            <span className="dp-liga">{pl.liga}</span>
+            <span className="dp-fecha">{fmtHoraParlay(pl.inicio)}</span>
+          </div>
+          <div className="dp-parlay-total">
+            <span>Cuota final</span>
+            <strong>
+              {(() => {
+                const total = cuotaTotalParlay(pl);
+                return total != null ? total.toFixed(2) : "—";
+              })()}
+            </strong>
+          </div>
+        </article>
+      ))}
+      </section>
+
 
       {/* ===== PANEL ADMIN ===== */}
       {esAdmin && (
