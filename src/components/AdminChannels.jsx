@@ -17,10 +17,10 @@ import {
 } from "../utils/stream";
 
 const sectionH3 = {
-  color: "#e6edf3",
+  color: "#241D20",
   margin: "0 0 12px",
   paddingBottom: 8,
-  borderBottom: "1px solid #232a33",
+  borderBottom: "1px solid #EFDCD2",
   fontSize: 18,
 };
 
@@ -218,13 +218,13 @@ function AdminChannels({ session }) {
   }
 
   const styles = {
-    label: { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#8b95a1" },
-    input: { background: "#0d1117", border: "1px solid #232a33", borderRadius: 8, color: "#e6edf3", padding: "8px 10px", fontSize: 13 },
+    label: { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#7E7176" },
+    input: { background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 8, color: "#241D20", padding: "8px 10px", fontSize: 13 },
     row: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 },
-    check: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#8b95a1" },
-    btn: { background: "#202633", color: "#e6edf3", border: "1px solid #303847", borderRadius: 8, padding: "8px 14px", fontSize: 13, cursor: "pointer", fontWeight: 700 },
-    card: { background: "#11161d", border: "1px solid #232a33", borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 8 },
-    previewBox: { background: "#0d1117", border: "1px solid #232a33", borderRadius: 10, padding: 12, marginBottom: 14 },
+    check: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#7E7176" },
+    btn: { background: "#EFDCD2", color: "#241D20", border: "1px solid #B85C42", borderRadius: 8, padding: "8px 14px", fontSize: 13, cursor: "pointer", fontWeight: 700 },
+    card: { background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 8 },
+    previewBox: { background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 10, padding: 12, marginBottom: 14 },
   };
 
   const p = preview;
@@ -297,7 +297,7 @@ function AdminChannels({ session }) {
           </button>
           <button
             type="button"
-            style={{ ...styles.btn, background: "#1f4738", color: "#4ade80", borderColor: "#34745c" }}
+            style={{ ...styles.btn, background: "#EFDCD2", color: "#D9488C", borderColor: "#D9488C" }}
             onClick={handleAdd}
             disabled={saving || !form.name.trim() || !form.stream.trim()}
           >
@@ -307,20 +307,20 @@ function AdminChannels({ session }) {
       </form>
 
       {error && <p className="auth-error">{error}</p>}
-      {saved && <p style={{ color: "#4ade80", fontSize: 13 }}>{saved}</p>}
+      {saved && <p style={{ color: "#D9488C", fontSize: 13 }}>{saved}</p>}
 
       {p && (
         <div style={styles.previewBox}>
           <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
-            <strong style={{ color: "#e6edf3", fontSize: 13 }}>Vista previa: {p.channel?.name}</strong>
-            {p.loading && <span style={{ fontSize: 12, color: "#8b95a1" }}>⏳ Probando el stream...</span>}
+            <strong style={{ color: "#241D20", fontSize: 13 }}>Vista previa: {p.channel?.name}</strong>
+            {p.loading && <span style={{ fontSize: 12, color: "#7E7176" }}>⏳ Probando el stream...</span>}
             {p.result && p.result.ok && (
-              <span style={{ fontSize: 12, color: "#4ade80", fontWeight: 700 }}>
+              <span style={{ fontSize: 12, color: "#D9488C", fontWeight: 700 }}>
                 🟢 El servidor responde OK ({p.result.status}, HLS: {p.result.is_hls ? "sí" : "no"})
               </span>
             )}
             {p.result && !p.result.ok && (
-              <span style={{ fontSize: 12, color: "#fca5a5", fontWeight: 700 }}>
+              <span style={{ fontSize: 12, color: "#D9488C", fontWeight: 700 }}>
                 🔴 El stream NO responde bien{p.result.status ? ` (${p.result.status})` : ""}
               </span>
             )}
@@ -343,7 +343,7 @@ function AdminChannels({ session }) {
               autoPlay
               muted
               playsInline
-              style={{ width: "100%", maxHeight: 280, background: "#000", borderRadius: 8 }}
+              style={{ width: "100%", maxHeight: 280, background: "#241D20", borderRadius: 8 }}
             />
           ) : null}
 
@@ -356,8 +356,8 @@ function AdminChannels({ session }) {
                     fontWeight: 700,
                     padding: "2px 8px",
                     borderRadius: 999,
-                    background: "#1f4738",
-                    color: "#4ade80",
+                    background: "#EFDCD2",
+                    color: "#D9488C",
                   }}
                   title="FFmpeg convierte el canal a H.264/AAC en el backend"
                 >
@@ -370,8 +370,8 @@ function AdminChannels({ session }) {
                     fontWeight: 700,
                     padding: "2px 8px",
                     borderRadius: 999,
-                    background: "#232a33",
-                    color: "#8b95a1",
+                    background: "#EFDCD2",
+                    color: "#7E7176",
                   }}
                 >
                   Original (sin transcodificar)
@@ -391,7 +391,7 @@ function AdminChannels({ session }) {
                 {p.viaTranscoder ? "▶ Ver el original" : "🔁 Probar transcodificador"}
               </button>
               {p.codecs && (
-                <span style={{ fontSize: 11, color: "#8b95a1" }} title="Códecs que anuncia el master playlist">
+                <span style={{ fontSize: 11, color: "#7E7176" }} title="Códecs que anuncia el master playlist">
                   códecs: {p.codecs}
                 </span>
               )}
@@ -399,16 +399,16 @@ function AdminChannels({ session }) {
           )}
 
           {p.playing && (
-            <div style={{ fontSize: 12, color: "#4ade80", marginTop: 6 }}>
+            <div style={{ fontSize: 12, color: "#D9488C", marginTop: 6 }}>
               ✅ El video carga correctamente en el reproductor.
               {p.viaTranscoder && (
-                <span style={{ color: "#fbbf24" }}>
+                <span style={{ color: "#B85C42" }}>
                   {" "}
                   (se reprodujo gracias al transcodificador: el original usa un códec que el navegador no soporta)
                 </span>
               )}
               {!p.viaTranscoder && p.forceProxy && (
-                <span style={{ color: "#fbbf24" }}>
+                <span style={{ color: "#B85C42" }}>
                   {" "}
                   (funciona vía proxy: marca "Usar proxy" antes de agregar el canal)
                 </span>
@@ -416,14 +416,14 @@ function AdminChannels({ session }) {
             </div>
           )}
           {p.playerError && (
-            <div style={{ fontSize: 12, color: "#fca5a5", marginTop: 6 }}>
+            <div style={{ fontSize: 12, color: "#D9488C", marginTop: 6 }}>
               ⚠️ {p.playerError}
               {p.viaTranscoder ? (
-                <div style={{ color: "#8b95a1" }}>
+                <div style={{ color: "#7E7176" }}>
                   El transcodificador tampoco pudo con esta fuente: el servidor del canal está caído, geobloqueado o exige un token que ya venció.
                 </div>
               ) : p.forceProxy ? (
-                <div style={{ color: "#8b95a1" }}>
+                <div style={{ color: "#7E7176" }}>
                   Falló también vía proxy. Prueba con "Probar transcodificador" o revisa que el servidor del stream esté activo.
                 </div>
               ) : null}
@@ -433,7 +433,7 @@ function AdminChannels({ session }) {
       )}
 
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}>
-        <strong style={{ color: "#e6edf3", fontSize: 14 }}>
+        <strong style={{ color: "#241D20", fontSize: 14 }}>
           Canales guardados ({channels.length})
         </strong>
         <button type="button" style={styles.btn} onClick={loadChannels}>
@@ -454,21 +454,21 @@ function AdminChannels({ session }) {
           return (
             <div key={ch.id} style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ color: "#e6edf3", fontSize: 13 }}>{ch.name}</strong>
+                <strong style={{ color: "#241D20", fontSize: 13 }}>{ch.name}</strong>
                 <span
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
                     padding: "2px 8px",
                     borderRadius: 999,
-                    background: activo ? "#1f4738" : "#3b1d1d",
-                    color: activo ? "#4ade80" : "#fca5a5",
+                    background: activo ? "#EFDCD2" : "#EFDCD2",
+                    color: activo ? "#D9488C" : "#F2D2E1",
                   }}
                 >
                   {activo ? "🟢 ACTIVO" : "🔴 APAGADO"}
                 </span>
               </div>
-              <div style={{ fontSize: 10, color: "#555f6b", wordBreak: "break-all", maxHeight: 30, overflow: "hidden" }}>
+              <div style={{ fontSize: 10, color: "#7E7176", wordBreak: "break-all", maxHeight: 30, overflow: "hidden" }}>
                 {ch.stream}
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -479,9 +479,9 @@ function AdminChannels({ session }) {
                     ...styles.btn,
                     padding: "4px 10px",
                     fontSize: 12,
-                    background: activo ? "#3b1d1d" : "#1f4738",
-                    color: activo ? "#fca5a5" : "#4ade80",
-                    borderColor: activo ? "#7f1d1d" : "#34745c",
+                    background: activo ? "#EFDCD2" : "#EFDCD2",
+                    color: activo ? "#F2D2E1" : "#D9488C",
+                    borderColor: activo ? "#D9488C" : "#D9488C",
                   }}
                 >
                   {activo ? "⏹ Apagar" : "▶ Encender"}
@@ -496,17 +496,17 @@ function AdminChannels({ session }) {
                 <button
                   type="button"
                   onClick={() => deleteChannel(ch)}
-                  style={{ ...styles.btn, padding: "4px 10px", fontSize: 12, background: "#3b1d1d", color: "#fca5a5", borderColor: "#7f1d1d" }}
+                  style={{ ...styles.btn, padding: "4px 10px", fontSize: 12, background: "#EFDCD2", color: "#D9488C", borderColor: "#D9488C" }}
                 >
                   🗑 Borrar
                 </button>
               </div>
-              {t?.loading && <span style={{ fontSize: 11, color: "#8b95a1" }}>⏳ Probando…</span>}
+              {t?.loading && <span style={{ fontSize: 11, color: "#7E7176" }}>⏳ Probando…</span>}
               {t && !t.loading && t.ok && (
-                <span style={{ fontSize: 11, color: "#4ade80", fontWeight: 700 }}>🟢 OK ({t.status})</span>
+                <span style={{ fontSize: 11, color: "#D9488C", fontWeight: 700 }}>🟢 OK ({t.status})</span>
               )}
               {t && !t.loading && !t.ok && (
-                <span style={{ fontSize: 11, color: "#fca5a5", fontWeight: 700 }}>
+                <span style={{ fontSize: 11, color: "#D9488C", fontWeight: 700 }}>
                   🔴 CAÍDO{t.status ? ` (${t.status})` : ""}
                 </span>
               )}
@@ -514,7 +514,7 @@ function AdminChannels({ session }) {
           );
         })}
         {channels.length === 0 && (
-          <div style={{ ...styles.card, color: "#8b95a1", fontSize: 13 }}>
+          <div style={{ ...styles.card, color: "#7E7176", fontSize: 13 }}>
             Aun no hay canales guardados. Agrega el primero con el formulario de arriba.
           </div>
         )}

@@ -16,8 +16,8 @@ import TrackerPartido from "./TrackerPartido";
  * desactivado con `prefers-reduced-motion`.
  */
 
-const LOCAL = "#34d399";
-const VISITA = "#fb7185";
+const LOCAL = "#D9488C";
+const VISITA = "#D9488C";
 
 /** FotMob manda los títulos en inglés; aquí van en español. */
 const TITULOS = {
@@ -67,9 +67,9 @@ const t = (texto) => TITULOS[texto] || texto;
  *  hasta que se lea (AA). Se usa en los nombres de la timeline. */
 function colorTexto(hex) {
   const limpio = String(hex || "").replace("#", "");
-  if (limpio.length < 6) return "#e2e8f0";
+  if (limpio.length < 6) return "#241D20";
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(limpio.slice(i, i + 2), 16));
-  if ([r, g, b].some((v) => Number.isNaN(v))) return "#e2e8f0";
+  if ([r, g, b].some((v) => Number.isNaN(v))) return "#241D20";
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   if (lum >= 0.45) return `#${limpio}`;
   const k = Math.min(0.7, (0.45 - lum) / 0.45 + 0.18);
@@ -80,12 +80,12 @@ function colorTexto(hex) {
 /** Texto legible encima de un color de fondo (blanco/negro según luminancia). */
 function textoSobre(hex) {
   const limpio = String(hex || "").replace("#", "");
-  if (limpio.length < 6) return "#0b1220";
+  if (limpio.length < 6) return "#F2DACD";
   const r = parseInt(limpio.slice(0, 2), 16);
   const g = parseInt(limpio.slice(2, 4), 16);
   const b = parseInt(limpio.slice(4, 6), 16);
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.62 ? "#0b1220" : "#ffffff";
+  return lum > 0.62 ? "#F2DACD" : "#FFFFFF";
 }
 
 /** "169 (74%)" -> 169 · "65%" -> 65 · 65 -> 65. null si no es numérico. */
@@ -188,7 +188,7 @@ function Momentum({ puntos, equipos, minuto }) {
               y1={vista.MEDIO}
               x2={vista.ANCHO}
               y2={vista.MEDIO}
-              stroke="rgba(255,255,255,.22)"
+              stroke="rgba(184, 92, 66, .22)"
               strokeWidth="0.8"
             />
           </g>
@@ -199,7 +199,7 @@ function Momentum({ puntos, equipos, minuto }) {
               y1="3"
               x2={vista.mitad}
               y2={vista.ALTO - 3}
-              stroke="rgba(255,255,255,.12)"
+              stroke="rgba(184, 92, 66, .12)"
               strokeWidth="0.8"
             />
           ) : null}
@@ -212,7 +212,7 @@ function Momentum({ puntos, equipos, minuto }) {
               y1="2"
               x2={vista.xAhora}
               y2={vista.ALTO - 2}
-              stroke="rgba(248,113,113,.85)"
+              stroke="rgba(184, 92, 66, .85)"
               strokeWidth="1"
             />
             <circle className="est-momento-halo" cx={vista.xAhora} cy={vista.MEDIO} r="6" fill={colorLocal} />
@@ -223,7 +223,7 @@ function Momentum({ puntos, equipos, minuto }) {
             cx={vista.xAhora}
             cy={vista.MEDIO}
             r="2.6"
-            fill="#0b1220"
+            fill="#F2DACD"
             stroke={colorLocal}
             strokeWidth="1.4"
           />

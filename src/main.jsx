@@ -11,6 +11,7 @@ import { registrarVista } from "./utils/telemetria";
 // correccion del dashboard, que debe ganar siempre.
 import "./styles/tailwind.css";
 import "./styles/design-system.css";
+import "./styles/sports-theme.css";
 
 // Conteo de visitas propio (sin cookies ni terceros). Se hace antes de montar
 // para que cuente también las páginas que fallan al renderizar.

@@ -33,12 +33,12 @@ const SPORTS = [
 ];
 
 const SPORT_THEMES = {
-  soccer: { grad: "linear-gradient(135deg,#064e3b 0%,#0f766e 50%,#052e16 100%)", accent: "#34d399" },
-  nba: { grad: "linear-gradient(135deg,#7c2d12 0%,#ea580c 50%,#431407 100%)", accent: "#fb923c" },
-  mlb: { grad: "linear-gradient(135deg,#1e3a8a 0%,#2563eb 50%,#172554 100%)", accent: "#60a5fa" },
-  nfl: { grad: "linear-gradient(135deg,#312e81 0%,#6d28d9 50%,#1e1b4b 100%)", accent: "#a78bfa" },
-  tennis: { grad: "linear-gradient(135deg,#14532d 0%,#65a30d 50%,#052e16 100%)", accent: "#bef264" },
-  mma: { grad: "linear-gradient(135deg,#450a0a 0%,#dc2626 50%,#1c0101 100%)", accent: "#fca5a5" },
+  soccer: { grad: "linear-gradient(135deg,#F2D2E1 0%,#B85C42 50%,#F2D2E1 100%)", accent: "#D9488C" },
+  nba: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
+  mlb: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
+  nfl: { grad: "linear-gradient(135deg,#B85C42 0%,#D9488C 50%,#F2DACD 100%)", accent: "#F2D2E1" },
+  tennis: { grad: "linear-gradient(135deg,#F2D2E1 0%,#D9488C 50%,#F2D2E1 100%)", accent: "#D9488C" },
+  mma: { grad: "linear-gradient(135deg,#F2D2E1 0%,#D9488C 50%,#F2D2E1 100%)", accent: "#F2D2E1" },
 };
 
 const REFRESH_MS = 60_000;
@@ -85,7 +85,7 @@ function LoadingScreen({ sport }) {
       <h2 style={{ color: theme.accent, fontSize: 22, fontWeight: 700 }}>
         Cargando partidos...
       </h2>
-      <p style={{ color: "#8b95a1", fontSize: 14 }}>
+      <p style={{ color: "#7E7176", fontSize: 14 }}>
         Obteniendo datos en vivo...
       </p>
     </div>
@@ -96,7 +96,7 @@ function LoadingScreen({ sport }) {
 function BasesDiamond({ situation }) {
   const base = (on) => ({
     width: 18, height: 18, transform: "rotate(45deg)",
-    background: on ? "#facc15" : "#2a323d", border: "1px solid #3a4450", borderRadius: 3,
+    background: on ? "#B85C42" : "#EFDCD2", border: "1px solid #E0CCC2", borderRadius: 3,
   });
   return (
     <div style={{ position: "relative", width: 56, height: 48 }}>
@@ -164,7 +164,7 @@ function Scoreboard({ detail }) {
         background: [
           `radial-gradient(130% 150% at 0% 0%, ${tinte(home?.color, 0.55)} 0%, transparent 60%)`,
           `radial-gradient(130% 150% at 100% 0%, ${tinte(away?.color, 0.55)} 0%, transparent 60%)`,
-          "linear-gradient(180deg, #171c26 0%, #12161e 100%)",
+          "linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 100%)",
         ].join(", "),
         borderColor: tinte(home?.color || away?.color, 0.32),
       }}
@@ -195,7 +195,7 @@ function Scoreboard({ detail }) {
                       width: 7,
                       height: 7,
                       borderRadius: "50%",
-                      background: i < (sit.outs || 0) ? "#ef4444" : "#ffffff33",
+                      background: i < (sit.outs || 0) ? "#D9488C" : "#ffffff33",
                     }}
                   />
                 ))}
@@ -217,14 +217,14 @@ function StatBar({ stat, awayColor, homeColor }) {
   const comparable = !isNaN(a) && !isNaN(h) && (a + h) > 0;
 
   return (
-    <div style={{ padding: "8px 0", borderBottom: "1px solid #1c232c" }}>
+    <div style={{ padding: "8px 0", borderBottom: "1px solid #EFDCD2" }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
         <span style={{ color: awayColor, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{stat.away}</span>
-        <span style={{ color: "#aab4bf", flex: 1, textAlign: "center" }}>{stat.name}</span>
+        <span style={{ color: "#241D20", flex: 1, textAlign: "center" }}>{stat.name}</span>
         <span style={{ color: homeColor, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{stat.home}</span>
       </div>
       {comparable && (
-        <div style={{ display: "flex", height: 5, borderRadius: 3, overflow: "hidden", background: "#1c232c" }}>
+        <div style={{ display: "flex", height: 5, borderRadius: 3, overflow: "hidden", background: "#EFDCD2" }}>
           <div style={{ width: `${(a / (a + h)) * 100}%`, background: awayColor }} />
           <div style={{ width: `${(h / (a + h)) * 100}%`, background: homeColor }} />
         </div>
@@ -299,18 +299,18 @@ function TablaPosiciones({ league }) {
   // Color de la barra lateral segun la zona de clasificacion
   function colorZona(nombre) {
     const n = (nombre || "").toLowerCase();
-    if (n.includes("champions")) return "#22c55e";
-    if (n.includes("europa")) return "#3b82f6";
-    if (n.includes("conference")) return "#8b5cf6";
-    if (n.includes("descenso") || n.includes("relegation")) return "#ef4444";
-    return "#3a4450";
+    if (n.includes("champions")) return "#D9488C";
+    if (n.includes("europa")) return "#B85C42";
+    if (n.includes("conference")) return "#D9488C";
+    if (n.includes("descenso") || n.includes("relegation")) return "#D9488C";
+    return "#E0CCC2";
   }
 
   function chipForma(res) {
-    const color = res === "W" ? "#16a34a" : res === "L" ? "#dc2626" : "#525252";
+    const color = res === "W" ? "#D9488C" : res === "L" ? "#D9488C" : "#7E7176";
     return (
       <span key={res + Math.random()} style={{
-        background: color, color: "#fff", borderRadius: 4,
+        background: color, color: "#FFFFFF", borderRadius: 4,
         fontSize: 9, fontWeight: 800, padding: "2px 4px", minWidth: 14,
         display: "inline-flex", justifyContent: "center",
       }}>
@@ -322,23 +322,23 @@ function TablaPosiciones({ league }) {
   return (
     <div style={{ marginTop: 20 }}>
       <h3 style={{
-        margin: "0 0 10px", fontSize: 14, fontWeight: 800, color: "#e6edf3",
+        margin: "0 0 10px", fontSize: 14, fontWeight: 800, color: "#241D20",
       }}>
         <span>🏆 Tabla de posiciones</span>
       </h3>
 
       {err ? (
-        <p style={{ color: "#8b95a1", fontSize: 12 }}>No se pudo cargar la tabla.</p>
+        <p style={{ color: "#7E7176", fontSize: 12 }}>No se pudo cargar la tabla.</p>
       ) : !data ? (
-        <p style={{ color: "#8b95a1", fontSize: 12 }}>Cargando tabla...</p>
+        <p style={{ color: "#7E7176", fontSize: 12 }}>Cargando tabla...</p>
       ) : !grupos.length ? (
-        <p style={{ color: "#8b95a1", fontSize: 12 }}>No hay tabla disponible para esta liga.</p>
+        <p style={{ color: "#7E7176", fontSize: 12 }}>No hay tabla disponible para esta liga.</p>
       ) : (
         <div style={{ display: "grid", gap: 14 }}>
           {grupos.map((g, gi) => (
             <div key={gi}>
               {g.nombre && g.nombre !== "General" && (
-                <div style={{ color: "#8b95a1", fontSize: 11, fontWeight: 700, marginBottom: 6 }}>
+                <div style={{ color: "#7E7176", fontSize: 11, fontWeight: 700, marginBottom: 6 }}>
                   {g.nombre}
                 </div>
               )}
@@ -348,26 +348,26 @@ function TablaPosiciones({ league }) {
                   return (
                     <div key={eq.team + idx} style={{
                       display: "flex", alignItems: "center", gap: 8,
-                      background: "rgba(17,22,29,0.85)", borderRadius: 6, padding: "5px 8px",
+                      background: "rgba(217, 72, 140, 0.85)", borderRadius: 6, padding: "5px 8px",
                       borderLeft: `3px solid ${color}`,
                     }}>
-                      <span style={{ width: 16, textAlign: "center", color: "#8b95a1", fontSize: 11, fontWeight: 700 }}>{idx + 1}</span>
+                      <span style={{ width: 16, textAlign: "center", color: "#7E7176", fontSize: 11, fontWeight: 700 }}>{idx + 1}</span>
                       {eq.logo ? (
                         <img src={eq.logo} alt="" width={18} height={18} style={{ borderRadius: 3 }} />
                       ) : <span style={{ width: 18 }} />}
-                      <span style={{ flex: 1, fontSize: 12, color: "#e6edf3", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{eq.team}</span>
-                      <span style={{ width: 20, textAlign: "center", fontSize: 11, color: "#c9d1d9" }}>{eq.pj}</span>
-                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#22c55e" }}>{eq.g}</span>
-                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#c9d1d9" }}>{eq.e}</span>
-                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#f87171" }}>{eq.p}</span>
-                      <span style={{ width: 34, textAlign: "center", fontSize: 11, color: "#c9d1d9" }}>
+                      <span style={{ flex: 1, fontSize: 12, color: "#241D20", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{eq.team}</span>
+                      <span style={{ width: 20, textAlign: "center", fontSize: 11, color: "#241D20" }}>{eq.pj}</span>
+                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#D9488C" }}>{eq.g}</span>
+                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#241D20" }}>{eq.e}</span>
+                      <span style={{ width: 18, textAlign: "center", fontSize: 11, color: "#D9488C" }}>{eq.p}</span>
+                      <span style={{ width: 34, textAlign: "center", fontSize: 11, color: "#241D20" }}>
                         {eq.dif > 0 ? `+${eq.dif}` : eq.dif}
                       </span>
-                      <span style={{ width: 40, textAlign: "center", fontSize: 11, color: "#8b95a1" }}>{eq.gf}:{eq.gc}</span>
+                      <span style={{ width: 40, textAlign: "center", fontSize: 11, color: "#7E7176" }}>{eq.gf}:{eq.gc}</span>
                       <span style={{ display: "flex", gap: 2, alignItems: "center" }}>
                         {(eq.forma || []).map((f, fi) => chipForma(f))}
                       </span>
-                      <span style={{ width: 24, textAlign: "center", fontSize: 12, fontWeight: 800, color: "#4ade80" }}>{eq.pts}</span>
+                      <span style={{ width: 24, textAlign: "center", fontSize: 12, fontWeight: 800, color: "#D9488C" }}>{eq.pts}</span>
                     </div>
                   );
                 })}
@@ -494,10 +494,10 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
   const theme = SPORT_THEMES[sport] || SPORT_THEMES.soccer;
 
   const backBtnStyle = {
-    background: "linear-gradient(135deg, #1c232c, #11161d)",
-    border: "1px solid #3a4450",
+    background: "linear-gradient(135deg, #EFDCD2, #FFFFFF)",
+    border: "1px solid #E0CCC2",
     borderRadius: 10,
-    color: "#c9d1d9",
+    color: "#241D20",
     padding: "8px 16px",
     cursor: "pointer",
     fontWeight: 600,
@@ -516,11 +516,11 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         onClick={onBack}
         style={backBtnStyle}
         onMouseEnter={(e) => { e.currentTarget.style.transform = "translateX(-3px)"; e.currentTarget.style.borderColor = theme.accent; e.currentTarget.style.color = theme.accent; }}
-        onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = "#3a4450"; e.currentTarget.style.color = "#c9d1d9"; }}
+        onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = "#E0CCC2"; e.currentTarget.style.color = "#241D20"; }}
       >
         ← Volver a partidos
       </button>
-        <p style={{ color: "#f87171" }}>Error: {error}</p>
+        <p style={{ color: "#D9488C" }}>Error: {error}</p>
       </div>
       </section>
     );
@@ -534,7 +534,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         onClick={onBack}
         style={backBtnStyle}
         onMouseEnter={(e) => { e.currentTarget.style.transform = "translateX(-3px)"; e.currentTarget.style.borderColor = theme.accent; e.currentTarget.style.color = theme.accent; }}
-        onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = "#3a4450"; e.currentTarget.style.color = "#c9d1d9"; }}
+        onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = "#E0CCC2"; e.currentTarget.style.color = "#241D20"; }}
       >
         ← Volver a partidos
       </button>
@@ -582,7 +582,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
     sport === "nba" && (detail.players_box || []).some((b) => (b.jugadores || []).length > 0);
 
   const sectionTitle = () => ({
-    color: "#eef2f7",
+    color: "#241D20",
     margin: "0 0 10px",
     fontSize: 14,
     fontWeight: 800,
@@ -607,7 +607,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
           aria-label="Volver a partidos"
           title="Volver a partidos"
           onMouseEnter={(e) => { e.currentTarget.style.borderColor = theme.accent; e.currentTarget.style.color = theme.accent; }}
-          onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#3a4450"; e.currentTarget.style.color = "#c9d1d9"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#E0CCC2"; e.currentTarget.style.color = "#241D20"; }}
         >
           ←
         </button>
@@ -662,24 +662,24 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         <div className="sd-card" data-tab="resumen">
             <h3 style={sectionTitle()}>🤖 Analisis de la IA</h3>
             {aiLoading && (
-              <div style={{ background: "#11161d", border: `1px solid ${theme.accent}44`, borderRadius: 10, padding: 14, display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ background: "#F3E6DE", border: `1px solid ${theme.accent}44`, borderRadius: 10, padding: 14, display: "flex", alignItems: "center", gap: 10 }}>
                 <div style={{ width: 20, height: 20, borderRadius: "50%", border: `3px solid ${theme.accent}33`, borderTopColor: theme.accent, animation: "spin 1s linear infinite" }} />
-                <span style={{ color: "#8b95a1", fontSize: 13 }}>La IA esta analizando el partido...</span>
+                <span style={{ color: "#7E7176", fontSize: 13 }}>La IA esta analizando el partido...</span>
               </div>
             )}
             {!aiLoading && aiAnalysis && (
-              <div style={{ background: "#11161d", border: `1px solid ${theme.accent}44`, borderRadius: 10, padding: 14, whiteSpace: "pre-wrap", fontSize: 13, color: "#c9d1d9", lineHeight: 1.6, minHeight: 60 }}>
+              <div style={{ background: "#F3E6DE", border: `1px solid ${theme.accent}44`, borderRadius: 10, padding: 14, whiteSpace: "pre-wrap", fontSize: 13, color: "#241D20", lineHeight: 1.6, minHeight: 60 }}>
                 <TypewriterText text={aiAnalysis.analysis} />
                 <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
                   <button
                     onClick={copiarAnalisis}
-                    style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #232a33", background: "#0d1117", color: shareCopied ? "#34d399" : "#c9d1d9", cursor: "pointer", fontSize: 12 }}
+                    style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #EFDCD2", background: "#F3E6DE", color: shareCopied ? "#D9488C" : "#241D20", cursor: "pointer", fontSize: 12 }}
                   >
                     {shareCopied ? "✓ Copiado" : "📋 Copiar"}
                   </button>
                   <button
                     onClick={compartirWhatsapp}
-                    style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #232a33", background: "#0d1117", color: "#c9d1d9", cursor: "pointer", fontSize: 12 }}
+                    style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #EFDCD2", background: "#F3E6DE", color: "#241D20", cursor: "pointer", fontSize: 12 }}
                   >
                     💬 WhatsApp
                   </button>
@@ -774,7 +774,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
             <div style={{ overflowX: "auto" }}>
             <table style={{ margin: "0 auto", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead>
-                  <tr style={{ color: "#8b95a1" }}>
+                  <tr style={{ color: "#7E7176" }}>
                     <th style={{ padding: "4px 10px" }}></th>
                     {Array.from({ length: linesLen }, (_, i) => (
                       <th key={i} style={{ padding: "4px 10px" }}>{sport === "soccer" ? `${i + 1}ª` : i + 1}</th>
@@ -785,12 +785,12 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
                 <tbody>
                   {[away, home].map((t, i) => (
                     <tr key={i}>
-                      <td style={{ padding: "4px 10px", color: "#c9d1d9", whiteSpace: "nowrap", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                      <td style={{ padding: "4px 10px", color: "#241D20", whiteSpace: "nowrap", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
                         {t?.logo && <img src={t.logo} alt="" width={18} height={18} style={{ objectFit: "contain" }} />}
                         {t?.abbr || t?.name}
                       </td>
                       {(t?.linescores || []).map((v, j) => (
-                        <td key={j} style={{ padding: "4px 10px", textAlign: "center", color: "#c9d1d9" }}>{v}</td>
+                        <td key={j} style={{ padding: "4px 10px", textAlign: "center", color: "#241D20" }}>{v}</td>
                       ))}
                       <td style={{ padding: "4px 10px", textAlign: "center", fontWeight: 800, color: theme.accent }}>{t?.score ?? "-"}</td>
                     </tr>
@@ -806,8 +806,8 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
             <div className="sd-card" data-tab="resumen">
               <h3 style={sectionTitle()}>⭐ Jugadores destacados</h3>
               {detail.status === "in" && (
-                <div style={{ fontSize: 11, color: "#22c55e", fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e", display: "inline-block", animation: "blink 1.5s infinite" }} />
+                <div style={{ fontSize: 11, color: "#D9488C", fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#D9488C", display: "inline-block", animation: "blink 1.5s infinite" }} />
                   EN VIVO — Tiros y tiros a puerta actualizados en tiempo real
                 </div>
               )}
@@ -818,7 +818,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
                   const shotsOnTarget = p.stats.find(s => s.name.toLowerCase().includes("puerta"));
                   const isLive = detail.status === "in";
                   return (
-                    <div key={i} style={{ background: "#11161d", border: `1px solid ${isLive ? "#22c55e44" : "#232a33"}`, borderRadius: 10, padding: 10, display: "flex", gap: 10, alignItems: "center" }}>
+                    <div key={i} style={{ background: "#F3E6DE", border: `1px solid ${isLive ? "#22c55e44" : "#EFDCD2"}`, borderRadius: 10, padding: 10, display: "flex", gap: 10, alignItems: "center" }}>
                       {p.headshot && <img src={p.headshot} alt="" width={36} height={36} style={{ borderRadius: "50%", objectFit: "cover" }} />}
                       <div style={{ flex: 1 }}>
                         <div
@@ -833,32 +833,32 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
                           })}
                           style={{
                             fontWeight: 700,
-                            color: "#60a5fa",
+                            color: "#B85C42",
                             fontSize: 13,
                             cursor: "pointer",
                             transition: "color .2s"
                           }}
-                          onMouseEnter={(e) => e.currentTarget.style.color = "#93c5fd"}
-                          onMouseLeave={(e) => e.currentTarget.style.color = "#60a5fa"}
+                          onMouseEnter={(e) => e.currentTarget.style.color = "#F2DACD"}
+                          onMouseLeave={(e) => e.currentTarget.style.color = "#B85C42"}
                           title="Ver últimas 5 actuaciones"
                         >
                           {p.name}
                         </div>
-                        <div style={{ fontSize: 11, color: "#8b95a1" }}>
+                        <div style={{ fontSize: 11, color: "#7E7176" }}>
                           {p.stats.map((s, j) => `${s.name}: ${s.value}`).join(" · ")}
                         </div>
                         {isLive && (shots || shotsOnTarget) && (
-                          <div style={{ marginTop: 6, padding: "6px 8px", background: "#0d1117", borderRadius: 6, border: "1px solid #22c55e33", display: "flex", gap: 8 }}>
+                          <div style={{ marginTop: 6, padding: "6px 8px", background: "#F3E6DE", borderRadius: 6, border: "1px solid #22c55e33", display: "flex", gap: 8 }}>
                             {shots && (
                               <div style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 3 }}>
-                                <span style={{ color: "#8b95a1" }}>🎯 Tiros:</span>
-                                <span style={{ color: "#22c55e", fontWeight: 700 }}>{shots.value}</span>
+                                <span style={{ color: "#7E7176" }}>🎯 Tiros:</span>
+                                <span style={{ color: "#D9488C", fontWeight: 700 }}>{shots.value}</span>
                               </div>
                             )}
                             {shotsOnTarget && (
                               <div style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 3 }}>
-                                <span style={{ color: "#8b95a1" }}>🥅 A puerta:</span>
-                                <span style={{ color: "#f59e0b", fontWeight: 700 }}>{shotsOnTarget.value}</span>
+                                <span style={{ color: "#7E7176" }}>🥅 A puerta:</span>
+                                <span style={{ color: "#B85C42", fontWeight: 700 }}>{shotsOnTarget.value}</span>
                               </div>
                             )}
                           </div>
@@ -890,7 +890,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
               <div key={cat} className="sd-card" data-tab="stats">
                 <h3 style={sectionTitle()}>📊 {cat}</h3>
                 {list.map((s, i) => (
-                  <StatBar key={i} stat={s} awayColor="#38bdf8" homeColor="#f472b6" />
+                  <StatBar key={i} stat={s} awayColor="#B85C42" homeColor="#D9488C" />
                 ))}
               </div>
             ))}
@@ -904,7 +904,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
       </div>
 
       {Object.keys(groups).length === 0 && linesLen === 0 && h2h.length === 0 && keyPlayers.length === 0 && !aiAnalysis && (
-        <p style={{ color: "#8b95a1", textAlign: "center" }}>
+        <p style={{ color: "#7E7176", textAlign: "center" }}>
           Las estadisticas detalladas estan disponibles cuando el partido comience.
         </p>
       )}
@@ -1070,7 +1070,7 @@ function Stats() {
       <div className="tool-panel" style={{ width: "100%", maxWidth: 1180, margin: "0 auto", boxSizing: "border-box" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
           <h2 style={{ margin: 0 }}>Estadisticas en vivo</h2>
-          <span style={{ fontSize: 12, color: "#8b95a1" }}>
+          <span style={{ fontSize: 12, color: "#7E7176" }}>
             {lastUpdate && `Actualizado ${lastUpdate.toLocaleTimeString("es-NI")}`} · auto cada 60s
           </span>
         </div>
@@ -1087,9 +1087,9 @@ function Stats() {
                 style={{
                   padding: "8px 14px",
                   borderRadius: 10,
-                  border: `1px solid ${active ? th.accent : "#232a33"}`,
-                  background: active ? th.grad : "#11161d",
-                  color: active ? "#fff" : "#c9d1d9",
+                  border: `1px solid ${active ? th.accent : "#EFDCD2"}`,
+                  background: active ? th.grad : "#FFFFFF",
+                  color: active ? "#FFFFFF" : "#241D20",
                   cursor: "pointer",
                   fontWeight: active ? 700 : 400,
                   boxShadow: active ? `0 0 12px ${th.accent}44` : "none",
@@ -1112,9 +1112,9 @@ function Stats() {
                 maxWidth: 420,
                 padding: "8px 12px",
                 borderRadius: 10,
-                border: "1px solid #232a33",
-                background: "#11161d",
-                color: "#c9d1d9",
+                border: "1px solid #EFDCD2",
+                background: "#F3E6DE",
+                color: "#241D20",
                 fontSize: 13,
                 cursor: "pointer",
               }}
@@ -1141,9 +1141,9 @@ function Stats() {
               style={{
                 padding: "6px 12px",
                 borderRadius: 8,
-                border: `1px solid ${filter === f.key ? "#3a4450" : "#232a33"}`,
-                background: filter === f.key ? "#1c232c" : "transparent",
-                color: filter === f.key ? "#e6edf3" : "#8b95a1",
+                border: `1px solid ${filter === f.key ? "#E0CCC2" : "#EFDCD2"}`,
+                background: filter === f.key ? "#EFDCD2" : "transparent",
+                color: filter === f.key ? "#241D20" : "#7E7176",
                 cursor: "pointer",
                 fontSize: 12,
                 fontWeight: filter === f.key ? 700 : 400,
@@ -1169,9 +1169,9 @@ function Stats() {
               style={{
                 padding: "6px 12px",
                 borderRadius: 8,
-                border: `1px solid ${dayFilter === d.key ? (SPORT_THEMES[sport] || SPORT_THEMES.soccer).accent : "#232a33"}`,
-                background: dayFilter === d.key ? "#1c232c" : "transparent",
-                color: dayFilter === d.key ? "#e6edf3" : "#8b95a1",
+                border: `1px solid ${dayFilter === d.key ? (SPORT_THEMES[sport] || SPORT_THEMES.soccer).accent : "#EFDCD2"}`,
+                background: dayFilter === d.key ? "#EFDCD2" : "transparent",
+                color: dayFilter === d.key ? "#241D20" : "#7E7176",
                 cursor: "pointer",
                 fontSize: 12,
                 fontWeight: dayFilter === d.key ? 700 : 400,
@@ -1186,9 +1186,9 @@ function Stats() {
         {loading ? (
           <LoadingScreen sport={sport} />
         ) : error ? (
-          <p style={{ color: "#f87171" }}>Error: {error}</p>
+          <p style={{ color: "#D9488C" }}>Error: {error}</p>
         ) : displayGames.length === 0 ? (
-          <p style={{ color: "#8b95a1", marginTop: 20, textAlign: "center" }}>
+          <p style={{ color: "#7E7176", marginTop: 20, textAlign: "center" }}>
             No hay partidos en esta categoria.
           </p>
         ) : (

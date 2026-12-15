@@ -23,9 +23,9 @@ function Modal({
   if (!open) return null;
 
   const colors = {
-    success: { accent: "#4ade80", bg: "#1f4738", border: "#34745c" },
-    error: { accent: "#f87171", bg: "#3b1d1d", border: "#7f1d1d" },
-    premium: { accent: "#fbbf24", bg: "#2a2410", border: "#78550f" },
+    success: { accent: "#D9488C", bg: "#EFDCD2", border: "#D9488C" },
+    error: { accent: "#D9488C", bg: "#EFDCD2", border: "#D9488C" },
+    premium: { accent: "#B85C42", bg: "#FFFFFF", border: "#B85C42" },
   };
   const c = colors[variant] || colors.success;
 
@@ -36,7 +36,7 @@ function Modal({
         position: "fixed",
         inset: 0,
         zIndex: 2000,
-        background: "rgba(0,0,0,0.7)",
+        background: "rgba(184, 92, 66, 0.7)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -49,11 +49,11 @@ function Modal({
         style={{
           width: "100%",
           maxWidth: "440px",
-          background: "#151922",
+          background: "#F3E6DE",
           border: `1px solid ${c.border}`,
           borderRadius: "18px",
           padding: "28px 24px",
-          boxShadow: `0 24px 70px rgba(0,0,0,0.5), 0 0 30px ${c.accent}22`,
+          boxShadow: `0 24px 70px rgba(184, 92, 66, 0.5), 0 0 30px ${c.accent}22`,
           display: "flex",
           flexDirection: "column",
           gap: "16px",
@@ -67,7 +67,7 @@ function Modal({
         </h2>
 
         {message && (
-          <p style={{ margin: 0, color: "#cbd5e1", fontSize: 15, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
+          <p style={{ margin: 0, color: "#241D20", fontSize: 15, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
             {message}
           </p>
         )}
@@ -82,7 +82,7 @@ function Modal({
             border: "none",
             borderRadius: "12px",
             background: c.accent,
-            color: "#07110b",
+            color: "#FFFFFF",
             fontWeight: 800,
             fontSize: 16,
             cursor: "pointer",

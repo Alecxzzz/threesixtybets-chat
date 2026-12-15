@@ -14,7 +14,7 @@ function partesFecha(dateStr) {
   return { dia: d.getDate(), mes: MESES[d.getMonth()], anio: d.getFullYear() };
 }
 
-const COLOR_RESULTADO = { G: "#16a34a", P: "#dc2626", E: "#6b7280" };
+const COLOR_RESULTADO = { G: "#D9488C", P: "#D9488C", E: "#7E7176" };
 
 /* ¿El equipo jugó de local en este partido? */
 function deLocal(game, team) {
@@ -71,7 +71,7 @@ function EtiquetaResultado({ resultado }) {
       style={{
         width: 22, height: 22, borderRadius: 4, flexShrink: 0,
         display: "grid", placeItems: "center",
-        background: COLOR_RESULTADO[resultado], color: "#fff",
+        background: COLOR_RESULTADO[resultado], color: "#FFFFFF",
         fontSize: 11, fontWeight: 800,
       }}
     >
@@ -90,26 +90,26 @@ function FilaPartido({ game, team, onOpen }) {
       className={className}
       style={{
         display: "flex", alignItems: "center", gap: 10,
-        padding: "11px 16px", borderTop: "1px solid #1e2227", fontSize: 13,
+        padding: "11px 16px", borderTop: "1px solid #EFDCD2", fontSize: 13,
       }}
     >
       <span style={{
         width: 54, flexShrink: 0, textAlign: "center",
-        color: "#8b95a1", fontSize: 11.5, lineHeight: 1.3,
+        color: "#7E7176", fontSize: 11.5, lineHeight: 1.3,
       }}>
         {dia} de {mes}
       </span>
-      <span style={{ color: "#6b7280", fontSize: 11.5, flexShrink: 0, width: 16 }}>
+      <span style={{ color: "#7E7176", fontSize: 11.5, flexShrink: 0, width: 16 }}>
         {local ? "vs" : "en"}
       </span>
       <span style={{
-        flex: 1, minWidth: 0, color: "#e6edf3", fontWeight: 600,
+        flex: 1, minWidth: 0, color: "#241D20", fontWeight: 600,
         whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
       }}>
         {rival?.name || "?"}
       </span>
       <span style={{
-        color: "#eef2f7", fontWeight: 800, letterSpacing: 0.3,
+        color: "#241D20", fontWeight: 800, letterSpacing: 0.3,
         flexShrink: 0, fontVariantNumeric: "tabular-nums",
       }}>
         {gf ?? "-"}-{gc ?? "-"}
@@ -129,12 +129,12 @@ function TarjetaEquipo({ team, juegos, label, onOpen }) {
 
   return (
     <div style={{
-      background: "#141618", border: "1px solid #262a2e", borderRadius: 12,
+      background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 12,
       overflow: "hidden", display: "flex", flexDirection: "column", minWidth: 0,
     }}>
       <h4 style={{
         margin: 0, padding: "15px 16px 12px",
-        color: "#eef2f7", fontSize: 15, fontWeight: 800,
+        color: "#241D20", fontSize: 15, fontWeight: 800,
         whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
       }}>
         {label} {team?.name || ""}
@@ -142,7 +142,7 @@ function TarjetaEquipo({ team, juegos, label, onOpen }) {
 
       <div style={{
         display: "flex", gap: 4, margin: "0 16px 10px",
-        background: "#0f1113", borderRadius: 999, padding: 3,
+        background: "#F3E6DE", borderRadius: 999, padding: 3,
       }}>
         {[
           { key: "local", label: "Local" },
@@ -156,8 +156,8 @@ function TarjetaEquipo({ team, juegos, label, onOpen }) {
             style={{
               flex: 1, padding: "7px 8px", borderRadius: 999, border: "none",
               cursor: "pointer", fontSize: 12.5, fontWeight: 700,
-              background: vista === t.key ? "#3b82f6" : "transparent",
-              color: vista === t.key ? "#fff" : "#9aa3ad",
+              background: vista === t.key ? "#B85C42" : "transparent",
+              color: vista === t.key ? "#FFFFFF" : "#7E7176",
               transition: "background .15s, color .15s",
             }}
           >
@@ -172,7 +172,7 @@ function TarjetaEquipo({ team, juegos, label, onOpen }) {
             <FilaPartido key={g.id || i} game={g} team={team} onOpen={onOpen} />
           ))
         ) : (
-          <div style={{ padding: "18px 16px", color: "#8b95a1", fontSize: 12, textAlign: "center" }}>
+          <div style={{ padding: "18px 16px", color: "#7E7176", fontSize: 12, textAlign: "center" }}>
             Sin partidos en esta vista
           </div>
         )}
@@ -190,27 +190,27 @@ function FilaH2H({ game, onOpen }) {
       className={className}
       style={{
         display: "flex", alignItems: "center", gap: 12,
-        padding: "12px 16px", borderTop: "1px solid #1e2227",
+        padding: "12px 16px", borderTop: "1px solid #EFDCD2",
       }}
     >
       <span style={{
         width: 52, flexShrink: 0, textAlign: "center",
-        color: "#8b95a1", fontSize: 11.5, lineHeight: 1.3,
+        color: "#7E7176", fontSize: 11.5, lineHeight: 1.3,
       }}>
         {dia} de {mes}
         <br />
         {anio}
       </span>
       <span style={{
-        flex: 1, minWidth: 0, fontSize: 13.5, color: "#e6edf3", fontWeight: 700,
+        flex: 1, minWidth: 0, fontSize: 13.5, color: "#241D20", fontWeight: 700,
         display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
       }}>
         {game?.home?.name || "?"}
-        <span style={{ color: "#8b95a1", fontWeight: 500 }}>vs</span>
+        <span style={{ color: "#7E7176", fontWeight: 500 }}>vs</span>
         {game?.away?.name || "?"}
       </span>
       <span style={{
-        color: "#eef2f7", fontWeight: 800, fontSize: 14, flexShrink: 0,
+        color: "#241D20", fontWeight: 800, fontSize: 14, flexShrink: 0,
         fontVariantNumeric: "tabular-nums",
       }}>
         {game?.home?.score ?? "-"}-{game?.away?.score ?? "-"}
@@ -227,7 +227,7 @@ export default function H2HSection({ home, away, h2h, theme, favs, onToggleFav, 
         marginBottom: 10, flexWrap: "wrap",
       }}>
         <h3 style={{
-          color: "#eef2f7", margin: 0, fontSize: 14, fontWeight: 800,
+          color: "#241D20", margin: 0, fontSize: 14, fontWeight: 800,
           letterSpacing: 0.2, display: "flex", alignItems: "center", gap: 8,
         }}>
           ⚔️ Historial y últimos partidos
@@ -239,9 +239,9 @@ export default function H2HSection({ home, away, h2h, theme, favs, onToggleFav, 
             style={{
               display: "flex", alignItems: "center", gap: 6,
               padding: "5px 10px", borderRadius: 999,
-              border: `1px solid ${favs?.[`equipo:${t.id}`] ? theme.accent : "#232a33"}`,
-              background: favs?.[`equipo:${t.id}`] ? `${theme.accent}18` : "#0d1117",
-              color: favs?.[`equipo:${t.id}`] ? theme.accent : "#8b95a1",
+              border: `1px solid ${favs?.[`equipo:${t.id}`] ? theme.accent : "#EFDCD2"}`,
+              background: favs?.[`equipo:${t.id}`] ? `${theme.accent}18` : "#FFFFFF",
+              color: favs?.[`equipo:${t.id}`] ? theme.accent : "#7E7176",
               cursor: "pointer", fontSize: 12,
             }}
             title={favs?.[`equipo:${t.id}`] ? "Quitar de favoritos" : "Seguir equipo"}
@@ -272,12 +272,12 @@ export default function H2HSection({ home, away, h2h, theme, favs, onToggleFav, 
       </div>
 
       <div style={{
-        background: "#141618", border: "1px solid #262a2e", borderRadius: 12,
+        background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 12,
         overflow: "hidden", marginTop: 12,
       }}>
         <h4 style={{
           margin: 0, padding: "15px 16px 12px",
-          color: "#eef2f7", fontSize: 15, fontWeight: 800,
+          color: "#241D20", fontSize: 15, fontWeight: 800,
         }}>
           Enfrentamientos directos
         </h4>
@@ -285,7 +285,7 @@ export default function H2HSection({ home, away, h2h, theme, favs, onToggleFav, 
           {(h2h || []).length > 0 ? (
             h2h.map((g, i) => <FilaH2H key={g.id || i} game={g} onOpen={onOpenGame} />)
           ) : (
-            <div style={{ padding: "18px 16px", color: "#8b95a1", fontSize: 12, textAlign: "center" }}>
+            <div style={{ padding: "18px 16px", color: "#7E7176", fontSize: 12, textAlign: "center" }}>
               No hay datos H2H disponibles
             </div>
           )}
@@ -293,7 +293,7 @@ export default function H2HSection({ home, away, h2h, theme, favs, onToggleFav, 
       </div>
 
       <p style={{
-        margin: "10px 2px 0", color: "#6b7280", fontSize: 11.5,
+        margin: "10px 2px 0", color: "#7E7176", fontSize: 11.5,
         display: "flex", alignItems: "center", gap: 5,
       }}>
         👆 Toca un partido para ver sus estadísticas completas y alineaciones

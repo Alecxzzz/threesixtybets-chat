@@ -322,7 +322,7 @@ function dibujarLogo(ctx, img, x, y, tam) {
   ctx.arc(x + tam / 2, y + tam / 2, tam / 2, 0, Math.PI * 2);
   ctx.closePath();
   ctx.clip();
-  ctx.fillStyle = "rgba(255,255,255,0.07)";
+  ctx.fillStyle = "rgba(184, 92, 66, 0.07)";
   ctx.fillRect(x, y, tam, tam);
   if (img) {
     const escala = Math.max(tam / img.width, tam / img.height);
@@ -330,7 +330,7 @@ function dibujarLogo(ctx, img, x, y, tam) {
     const h = img.height * escala;
     ctx.drawImage(img, x + (tam - w) / 2, y + (tam - h) / 2, w, h);
   } else {
-    ctx.fillStyle = "rgba(255,255,255,0.4)";
+    ctx.fillStyle = "rgba(184, 92, 66, 0.4)";
     ctx.font = "700 40px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("?", x + tam / 2, y + tam / 2 + 14);
@@ -369,7 +369,7 @@ async function dibujarCartaPick(p) {
   const golden = esGolden(p);
   const W = 1080;
   const H = 1400;
-  const acento = golden ? "#f5c542" : "#4ade80";
+  const acento = golden ? "#B85C42" : "#D9488C";
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -377,18 +377,18 @@ async function dibujarCartaPick(p) {
 
   // Fondo: mismo degradado que .dash-pick / .pick-golden
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, golden ? "#1a1c26" : "#141826");
-  bg.addColorStop(1, "#10131f");
+  bg.addColorStop(0, golden ? "#EFDCD2" : "#FFFFFF");
+  bg.addColorStop(1, "#FFFFFF");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
   if (golden) {
     const glow = ctx.createLinearGradient(0, 0, 0, 560);
-    glow.addColorStop(0, "rgba(245,197,66,0.16)");
-    glow.addColorStop(1, "rgba(245,197,66,0)");
+    glow.addColorStop(0, "rgba(184, 92, 66, 0.16)");
+    glow.addColorStop(1, "rgba(184, 92, 66, 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, 560);
   }
-  ctx.strokeStyle = golden ? "rgba(245,197,66,0.75)" : "rgba(74,222,128,0.45)";
+  ctx.strokeStyle = golden ? "rgba(184, 92, 66, 0.75)" : "rgba(217, 72, 140, 0.45)";
   ctx.lineWidth = 8;
   ctx.strokeRect(16, 16, W - 32, H - 32);
 
@@ -397,26 +397,26 @@ async function dibujarCartaPick(p) {
   ctx.fillStyle = acento;
   ctx.font = "900 46px system-ui, sans-serif";
   ctx.fillText("3SIXTYBETS", W / 2, 120);
-  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.fillStyle = "rgba(184, 92, 66, 0.7)";
   ctx.font = "600 28px system-ui, sans-serif";
   ctx.fillText("SPORTS BETTING INTELLIGENCE", W / 2, 162);
 
   // Badges (los mismos de la tarjeta: confianza, GOLDEN, verificado)
   const pillOro = ctx.createLinearGradient(0, 0, 300, 0);
-  pillOro.addColorStop(0, "#ffe08a");
-  pillOro.addColorStop(1, "#f5c542");
+  pillOro.addColorStop(0, "#F2DACD");
+  pillOro.addColorStop(1, "#B85C42");
   const pills = [];
   if (p.confidence === "ALTA")
-    pills.push(["🔥 BOMBA", "rgba(244,63,94,0.16)", "#ffb1c0", "rgba(244,63,94,0.45)"]);
+    pills.push(["🔥 BOMBA", "rgba(184, 92, 66, 0.16)", "#F2D2E1", "rgba(184, 92, 66, 0.45)"]);
   else if (p.confidence === "MEDIA")
-    pills.push(["⭐ VALOR", "rgba(124,108,255,0.16)", "#a89bff", "rgba(124,108,255,0.45)"]);
+    pills.push(["⭐ VALOR", "rgba(217, 72, 140, 0.16)", "#F2D2E1", "rgba(217, 72, 140, 0.45)"]);
   else if (p.confidence === "BAJA")
-    pills.push(["RIESGO", "rgba(245,158,11,0.14)", "#fcd34d", "rgba(245,158,11,0.45)"]);
-  if (golden) pills.push(["GOLDEN PICK", pillOro, "#111", "#f5c542"]);
+    pills.push(["RIESGO", "rgba(184, 92, 66, 0.14)", "#B85C42", "rgba(184, 92, 66, 0.45)"]);
+  if (golden) pills.push(["GOLDEN PICK", pillOro, "#241D20", "#B85C42"]);
   if (p.verificado >= 2)
-    pills.push(["x2 VERIFICADO", "rgba(34,197,94,0.16)", "#4ade80", "rgba(34,197,94,0.45)"]);
+    pills.push(["x2 VERIFICADO", "rgba(217, 72, 140, 0.16)", "#D9488C", "rgba(217, 72, 140, 0.45)"]);
   if (p.result === "ACIERTO")
-    pills.push(["✓ ACERTADO", "rgba(34,197,94,0.16)", "#4ade80", "rgba(34,197,94,0.45)"]);
+    pills.push(["✓ ACERTADO", "rgba(217, 72, 140, 0.16)", "#D9488C", "rgba(217, 72, 140, 0.45)"]);
   let anchoPills = 0;
   for (const pl of pills) {
     ctx.font = "800 30px system-ui, sans-serif";
@@ -436,7 +436,7 @@ async function dibujarCartaPick(p) {
   ];
   for (const fila of filas) {
     dibujarLogo(ctx, fila.logo, 92, y, 96);
-    ctx.fillStyle = "#eef1f6";
+    ctx.fillStyle = "#241D20";
     ctx.font = "800 46px system-ui, sans-serif";
     const lineas = wrapCarta(ctx, fila.nombre, W - 320);
     lineas.forEach((l, i) => ctx.fillText(l, 216, y + 62 + i * 52));
@@ -445,14 +445,14 @@ async function dibujarCartaPick(p) {
 
   // Mercado (titulo del pick)
   ctx.textAlign = "center";
-  ctx.fillStyle = "#97a0b5";
+  ctx.fillStyle = "#7E7176";
   ctx.font = "700 36px system-ui, sans-serif";
   const mercLines = wrapCarta(ctx, p.titulo || p.market || "", W - 200);
   mercLines.forEach((l, i) => ctx.fillText(l, W / 2, y + 24 + i * 48));
   y += 24 + mercLines.length * 48 + 44;
 
   // Seleccion destacada
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#FFFFFF";
   ctx.font = "900 54px system-ui, sans-serif";
   const selLines = wrapCarta(ctx, p.porque || p.selection || "", W - 200);
   selLines.forEach((l, i) => ctx.fillText(l, W / 2, y + i * 66));
@@ -460,14 +460,14 @@ async function dibujarCartaPick(p) {
 
   // Cuota grande (como el chip .dp-cuota de la tarjeta)
   y += 34;
-  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  ctx.fillStyle = "rgba(184, 92, 66, 0.65)";
   ctx.font = "800 32px system-ui, sans-serif";
   ctx.fillText("CUOTA", W / 2, y);
-  ctx.fillStyle = "#4ade80";
+  ctx.fillStyle = "#D9488C";
   ctx.font = "900 132px system-ui, sans-serif";
   const cuotaCarta = cuotaRealPick(p);
   ctx.fillText(cuotaCarta != null ? cuotaCarta.toFixed(2) : "-", W / 2, y + 128);
-  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.fillStyle = "rgba(184, 92, 66, 0.75)";
   ctx.font = "600 30px system-ui, sans-serif";
   ctx.fillText(
     golden ? "GOLDEN PICK · rango 1.35-1.40" : "Seleccionada por 3SIXTYBETS AI",
@@ -483,11 +483,11 @@ async function dibujarCartaPick(p) {
     ctx.font = "600 30px system-ui, sans-serif";
     for (const stat of statsCarta.slice(0, 4)) {
       if (y > H - 240) break; // no invadir el pie de la carta
-      ctx.fillStyle = "#6d5df6";
+      ctx.fillStyle = "#D9488C";
       ctx.beginPath();
       ctx.arc(108, y - 10, 8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#b6bfd0";
+      ctx.fillStyle = "#241D20";
       const lineas = wrapCarta(ctx, stat, W - 260);
       lineas.forEach((l, i) => ctx.fillText(l, 140, y + i * 42));
       y += Math.max(48, lineas.length * 42 + 8);
@@ -496,14 +496,14 @@ async function dibujarCartaPick(p) {
   }
 
   // Pie: deporte + fecha y aviso legal
-  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillStyle = "rgba(184, 92, 66, 0.6)";
   ctx.font = "700 30px system-ui, sans-serif";
   ctx.fillText(
     `${p.sportLabel || ""}${p.league ? ` · ${p.league}` : ""}${p.fechaLabel ? ` · ${p.fechaLabel}` : ""}`,
     W / 2,
     H - 150
   );
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.fillStyle = "rgba(184, 92, 66, 0.45)";
   ctx.font = "600 26px system-ui, sans-serif";
   ctx.fillText("3SIXTYBETS · Juega responsablemente · +18", W / 2, H - 90);
   return canvas;
@@ -1127,7 +1127,7 @@ export default function Dashboard({ session, onIrACreditos }) {
                 </div>
               </div>
             </div>
-            <p style={{ margin: "0 0 12px", fontSize: 12, color: "#7c8496" }}>
+            <p style={{ margin: "0 0 12px", fontSize: 12, color: "#7E7176" }}>
               Combinadas armadas por Linemate con sus cuotas y señales. Solo mayores de 18 años.
             </p>
             <div id="dash-parlays-track" className="dash-picks">
@@ -1150,7 +1150,7 @@ export default function Dashboard({ session, onIrACreditos }) {
                   </div>
                   <div className="dp-hero">
                     {pl.piernas.map((leg, i) => (
-                      <div key={i} style={{ ...(i ? { paddingTop: 8, borderTop: "1px solid rgba(124,108,255,0.14)" } : {}), display: "flex", flexDirection: "column", gap: 4 }}>
+                      <div key={i} style={{ ...(i ? { paddingTop: 8, borderTop: "1px solid rgba(217, 72, 140, 0.14)" } : {}), display: "flex", flexDirection: "column", gap: 4 }}>
                         <div className="dp-hero-row">
                           <span className="dp-hero-k">Pick</span>
                           <span className="dp-hero-v dp-hero-pick">
@@ -1163,7 +1163,7 @@ export default function Dashboard({ session, onIrACreditos }) {
                           <span className="dp-hero-v">
                             {leg.jugador || leg.equipo || "—"}
                             {leg.jugador && leg.equipo ? (
-                              <span style={{ color: "#8b93a7" }}> · {leg.equipo}</span>
+                              <span style={{ color: "#7E7176" }}> · {leg.equipo}</span>
                             ) : null}
                           </span>
                         </div>
@@ -1172,7 +1172,7 @@ export default function Dashboard({ session, onIrACreditos }) {
                           <span className="dp-hero-v dp-metric-cuota" style={{ fontWeight: 800 }}>
                             {fmtCuota(leg)}
                             {leg.casa ? (
-                              <span style={{ color: "#5d6577", fontWeight: 500, fontSize: 11 }}> · {leg.casa}</span>
+                              <span style={{ color: "#7E7176", fontWeight: 500, fontSize: 11 }}> · {leg.casa}</span>
                             ) : null}
                           </span>
                         </div>
@@ -1184,7 +1184,7 @@ export default function Dashboard({ session, onIrACreditos }) {
                       <span className="dp-seccion-titulo">Señales</span>
                       {(pl.senales || []).map((s, i) => (
                         <p key={i}>
-                          {s.pct ? <strong style={{ color: "#eef1f6" }}>{s.pct} · </strong> : null}
+                          {s.pct ? <strong style={{ color: "#241D20" }}>{s.pct} · </strong> : null}
                           {s.texto}
                         </p>
                       ))}
@@ -1230,13 +1230,13 @@ export default function Dashboard({ session, onIrACreditos }) {
         usuario. Plataforma exclusiva para mayores de 18 años.
         <PagosAceptados />
         <div style={{ marginTop: 10, display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
-          <a href="/terminos" style={{ color: "#4ade80", fontWeight: 700, fontSize: 12 }}>
+          <a href="/terminos" style={{ color: "#D9488C", fontWeight: 700, fontSize: 12 }}>
             Términos y Condiciones
           </a>
-          <a href="/privacidad" style={{ color: "#4ade80", fontWeight: 700, fontSize: 12 }}>
+          <a href="/privacidad" style={{ color: "#D9488C", fontWeight: 700, fontSize: 12 }}>
             Política de Privacidad
           </a>
-          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#4ade80", fontWeight: 700, fontSize: 12 }}>
+          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#D9488C", fontWeight: 700, fontSize: 12 }}>
             Soporte
           </a>
         </div>

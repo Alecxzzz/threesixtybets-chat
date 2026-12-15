@@ -93,7 +93,7 @@ export default function DatosPartido({ sport = "soccer", eventId, league = null,
           <h4 className="dp-titulo">💡 Datos del partido</h4>
           <ul className="dp-insights">
             {insights.map((i, idx) => (
-              <li key={idx} style={{ borderLeftColor: i.color || "#4ade80" }}>
+              <li key={idx} style={{ borderLeftColor: i.color || "#D9488C" }}>
                 {i.texto}
               </li>
             ))}
@@ -147,8 +147,8 @@ export default function DatosPartido({ sport = "soccer", eventId, league = null,
 
           <div className="dp-arbitro-stats">
             {[
-              { clave: "yellowCards", label: "Tarjetas", color: "#facc15" },
-              { clave: "fouls", label: "Faltas", color: "#38bdf8" },
+              { clave: "yellowCards", label: "Tarjetas", color: "#B85C42" },
+              { clave: "fouls", label: "Faltas", color: "#B85C42" },
             ].map(({ clave, label, color }) => {
               const s = arbitro.stats?.[clave];
               if (!s) return null;

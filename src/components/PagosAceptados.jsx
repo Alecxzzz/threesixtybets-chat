@@ -37,8 +37,8 @@ export default function PagosAceptados() {
           <span className="pg-visa">VISA</span>
           <span className="pg-mc" aria-label="Mastercard">
             <svg viewBox="0 0 48 30" width="34" height="22">
-              <circle cx="18" cy="15" r="12" fill="#EB001B" />
-              <circle cx="30" cy="15" r="12" fill="#F79E1B" fillOpacity="0.92" />
+              <circle cx="18" cy="15" r="12" fill="#D9488C" />
+              <circle cx="30" cy="15" r="12" fill="#B85C42" fillOpacity="0.92" />
             </svg>
             <span className="pg-mc-txt">Mastercard</span>
           </span>

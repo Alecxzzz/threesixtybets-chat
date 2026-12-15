@@ -47,11 +47,11 @@ function Curva({ serie, colorLocal, abbrLocal, abbrVisita }) {
             <stop offset="100%" stopColor={colorLocal} stopOpacity="0.02" />
           </linearGradient>
         </defs>
-        <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#38414f" strokeWidth="0.6" strokeDasharray="3 3" />
+        <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#E0CCC2" strokeWidth="0.6" strokeDasharray="3 3" />
         <path d={area} fill="url(#nba-curva-grad)" />
         <path d={linea} fill="none" stroke={colorLocal} strokeWidth="1.6" strokeLinejoin="round" />
-        <circle cx={puntos[pico].x} cy={puntos[pico].y} r="2" fill="#4ade80" />
-        <circle cx={puntos[valle].x} cy={puntos[valle].y} r="2" fill="#f87171" />
+        <circle cx={puntos[pico].x} cy={puntos[pico].y} r="2" fill="#D9488C" />
+        <circle cx={puntos[valle].x} cy={puntos[valle].y} r="2" fill="#D9488C" />
       </svg>
       <div className="nba-curva-pie">
         <span>
@@ -130,7 +130,7 @@ export default function NbaAnalytics({ equipos = [], playersBox = [], runs = [],
           <h4 className="dp-titulo">📈 Probabilidad de victoria</h4>
           <Curva
             serie={winProbability}
-            colorLocal={casa.color || "#22c55e"}
+            colorLocal={casa.color || "#D9488C"}
             abbrLocal={casa.abbr || "Local"}
             abbrVisita={fuera.abbr || "Visitante"}
           />
@@ -142,8 +142,8 @@ export default function NbaAnalytics({ equipos = [], playersBox = [], runs = [],
         <section className="sd-card dp-card" data-tab="stats">
           <h4 className="dp-titulo">⭐ MVP del partido (Game Score)</h4>
           <div className="nba-mvps">
-            <MejorJugador jugador={playersBox[0]?.jugadores?.[0]} color={casa.color || "#22c55e"} />
-            <MejorJugador jugador={playersBox[1]?.jugadores?.[0]} color={fuera.color || "#f97316"} />
+            <MejorJugador jugador={playersBox[0]?.jugadores?.[0]} color={casa.color || "#D9488C"} />
+            <MejorJugador jugador={playersBox[1]?.jugadores?.[0]} color={fuera.color || "#B85C42"} />
           </div>
         </section>
       ) : null}

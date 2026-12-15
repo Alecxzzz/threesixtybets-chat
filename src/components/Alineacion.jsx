@@ -16,15 +16,15 @@ import FichaJugador from "./FichaJugador";
  * que el local se pinta en la mitad izquierda y el visitante en la derecha.
  */
 
-const COLOR_LOCAL = "#22c55e";
-const COLOR_VISITA = "#f97316";
+const COLOR_LOCAL = "#D9488C";
+const COLOR_VISITA = "#B85C42";
 
 /** Color de la nota (estilo SofaScore). */
 function colorNota(nota) {
-  if (nota == null) return "#334155";
-  if (nota >= 7) return "#16a34a";
-  if (nota >= 6) return "#ca8a04";
-  return "#dc2626";
+  if (nota == null) return "#B85C42";
+  if (nota >= 7) return "#D9488C";
+  if (nota >= 6) return "#B85C42";
+  return "#D9488C";
 }
 
 /**
@@ -85,7 +85,7 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
   const esProbable = tipo === "probable" || tipo === "probable_parcial";
   // Sin % de titularidad conocido (p. ej. probable de ESPN) no se pinta etiqueta.
   const etiqueta = esProbable ? (jugador?.posibilidad != null ? `${jugador.posibilidad}%` : null) : jugador?.nota;
-  const fondo = esProbable ? "#1d4ed8" : colorNota(jugador?.nota);
+  const fondo = esProbable ? "#B85C42" : colorNota(jugador?.nota);
   // El visitante lleva el nombre encima de la foto: así los dos equipos no se
   // pisan en el medio campo. El local lo lleva debajo, como en la referencia.
   const arriba = tono === "visita";
@@ -173,7 +173,7 @@ function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, onAbrir
       {etiqueta != null && etiqueta !== "" ? (
         <span
           className="alz-fila-nota"
-          style={{ background: esProbable ? "#1d4ed8" : colorNota(jugador?.nota) }}
+          style={{ background: esProbable ? "#B85C42" : colorNota(jugador?.nota) }}
         >
           {etiqueta}
         </span>

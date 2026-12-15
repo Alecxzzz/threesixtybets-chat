@@ -128,13 +128,13 @@ function claseTiroCss(t) {
 
 function COLOR_TIRO_CSS(k) {
   switch (k) {
-    case "gol": return "#22c55e";
-    case "puerta": return "#e2e8f0";
-    case "fuera": return "#ef4444";
-    case "bloqueado": return "#94a3b8";
-    case "atajado": return "#3b82f6";
-    case "palo": return "#f59e0b";
-    default: return "#ef4444";
+    case "gol": return "#D9488C";
+    case "puerta": return "#241D20";
+    case "fuera": return "#D9488C";
+    case "bloqueado": return "#B85C42";
+    case "atajado": return "#B85C42";
+    case "palo": return "#B85C42";
+    default: return "#D9488C";
   }
 }
 
@@ -189,24 +189,24 @@ function MapaRemates({ disparos, modo, seleccionado, onSeleccionar }) {
 
       <svg viewBox="0 0 68 62" className="fj-mapa" role="img" aria-label="Mapa de remates del jugador">
         <defs>
-          <radialGradient id="fj-calor-grad"><stop offset="0%" stopColor="#fde047" stopOpacity="0.95" /><stop offset="40%" stopColor="#f59e0b" stopOpacity="0.55" /><stop offset="100%" stopColor="#ef4444" stopOpacity="0" /></radialGradient>
+          <radialGradient id="fj-calor-grad"><stop offset="0%" stopColor="#B85C42" stopOpacity="0.95" /><stop offset="40%" stopColor="#B85C42" stopOpacity="0.55" /><stop offset="100%" stopColor="#D9488C" stopOpacity="0" /></radialGradient>
           <filter id="fj-calor-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" /></filter>
-          <radialGradient id="fj-cal"><stop offset="0%" stopColor="#fde047" stopOpacity="0.85" /><stop offset="55%" stopColor="#facc15" stopOpacity="0.35" /><stop offset="100%" stopColor="#facc15" stopOpacity="0" /></radialGradient>
+          <radialGradient id="fj-cal"><stop offset="0%" stopColor="#B85C42" stopOpacity="0.85" /><stop offset="55%" stopColor="#B85C42" stopOpacity="0.35" /><stop offset="100%" stopColor="#B85C42" stopOpacity="0" /></radialGradient>
           <filter id="fj-suave" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" /></filter>
         </defs>
 
-        <rect x="0" y="0" width="68" height="62" rx="3" fill="#1c6b3a" />
-        <rect x="3" y="3" width="62" height="56" rx="1.5" fill="none" stroke="#79c795" strokeWidth="0.6" opacity="0.55" />
+        <rect x="0" y="0" width="68" height="62" rx="3" fill="#D9488C" />
+        <rect x="3" y="3" width="62" height="56" rx="1.5" fill="none" stroke="#D9488C" strokeWidth="0.6" opacity="0.55" />
 
-        <g fill="none" stroke="#79c795" strokeWidth="0.6" opacity="0.6">
+        <g fill="none" stroke="#D9488C" strokeWidth="0.6" opacity="0.6">
           <rect x="13" y="3" width="42" height="16" /><rect x="23" y="3" width="22" height="7" />
           <line x1="3" y1="59" x2="65" y2="59" />
           <circle cx="34" cy="62" r="8.2" />
-          <circle cx="34" cy="59" r="0.9" fill="#79c795" stroke="none" />
-          <circle cx="34" cy="14.5" r="0.8" fill="#79c795" stroke="none" />
+          <circle cx="34" cy="59" r="0.9" fill="#D9488C" stroke="none" />
+          <circle cx="34" cy="14.5" r="0.8" fill="#D9488C" stroke="none" />
         </g>
-        <rect x="26" y="0.6" width="16" height="2.6" rx="0.4" fill="rgba(226,232,240,0.14)" stroke="#e2e8f0" strokeWidth="0.45" />
-        <line x1="26" y1="1.9" x2="42" y2="1.9" stroke="#e2e8f0" strokeWidth="0.2" opacity="0.35" />
+        <rect x="26" y="0.6" width="16" height="2.6" rx="0.4" fill="rgba(217, 72, 140, 0.14)" stroke="#241D20" strokeWidth="0.45" />
+        <line x1="26" y1="1.9" x2="42" y2="1.9" stroke="#241D20" strokeWidth="0.2" opacity="0.35" />
 
         {modo === "calor" ? (
           <g className="fj-calor-nube">
@@ -226,9 +226,9 @@ function MapaRemates({ disparos, modo, seleccionado, onSeleccionar }) {
               return (
                 <g key={i} className={`fj-punto-tiro ${activo ? "activo" : ""}`} style={{ "--radio": radio }} onClick={() => onSeleccionar(i)}>
                   <line className={`fj-trayectoria ${activo ? "activa" : ""}`} x1={p.x} y1={p.y} x2={destinoX(t)} y2="2.4" stroke={COLOR_TIRO_CSS(k)} strokeWidth={k === "gol" ? 0.8 : 0.45} strokeOpacity={activo ? 0.95 : 0.45} strokeDasharray={k === "fuera" ? "1.4 1.2" : k === "bloqueado" ? "0.7 1" : "none"} strokeLinecap="round" />
-                  {activo ? <circle cx={p.x} cy={p.y} r={radio + 2.2} fill="none" stroke="#ffffff" strokeWidth="0.7" /> : null}
-                  <circle cx={p.x} cy={p.y} r={radio} fill={COLOR_TIRO_CSS(k)} fillOpacity={0.95} stroke="#04120a" strokeWidth="0.4" />
-                  <text x={p.x} y={p.y + 0.9} textAnchor="middle" fontSize="2.4" fontWeight="800" fill="#04120a">{t.min}</text>
+                  {activo ? <circle cx={p.x} cy={p.y} r={radio + 2.2} fill="none" stroke="#FFFFFF" strokeWidth="0.7" /> : null}
+                  <circle cx={p.x} cy={p.y} r={radio} fill={COLOR_TIRO_CSS(k)} fillOpacity={0.95} stroke="#F2D2E1" strokeWidth="0.4" />
+                  <text x={p.x} y={p.y + 0.9} textAnchor="middle" fontSize="2.4" fontWeight="800" fill="#F2D2E1">{t.min}</text>
                 </g>
               );
             })}

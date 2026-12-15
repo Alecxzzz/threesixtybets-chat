@@ -14,19 +14,19 @@
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: #c9d1d9;
+  color: #241D20;
 }
 .live-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ef4444;
-  box-shadow: 0 0 0 6px rgba(239,68,68,0.12);
+  background: #D9488C;
+  box-shadow: 0 0 0 6px rgba(184, 92, 66, 0.12);
   animation: live-pulse 1.6s ease-in-out infinite;
 }
 @keyframes live-pulse {
-  0%, 100% { box-shadow: 0 0 0 4px rgba(239,68,68,0.14); }
-  50% { box-shadow: 0 0 0 8px rgba(239,68,68,0.08); }
+  0%, 100% { box-shadow: 0 0 0 4px rgba(184, 92, 66, 0.14); }
+  50% { box-shadow: 0 0 0 8px rgba(184, 92, 66, 0.08); }
 }
 .live-scores-list {
   display: grid;
@@ -37,8 +37,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
-  border: 1px solid rgba(74,222,128,0.25);
+  background: linear-gradient(180deg, rgba(184, 92, 66, 0.02), transparent);
+  border: 1px solid rgba(217, 72, 140, 0.25);
   border-radius: 12px;
   padding: 10px 14px;
 }
@@ -55,11 +55,11 @@
   min-width: 180px;
 }
 .live-score-team span {
-  color: #c9d1d9;
+  color: #241D20;
   font-size: 13px;
 }
 .live-score-team strong {
-  color: #fff;
+  color: #FFFFFF;
   font-size: 15px;
 }
 .live-score-meta {
@@ -67,10 +67,10 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
-  color: #8b95a1;
+  color: #7E7176;
   font-size: 11px;
 }
 .live-score-sport {
-  color: #4ade80;
+  color: #D9488C;
   letter-spacing: 0.12em;
 }

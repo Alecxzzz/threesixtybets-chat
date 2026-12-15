@@ -257,7 +257,7 @@ function Chat({ session }) {
 
         {retrying && (
           <div className="thinking-card">
-            <div className="thinking-title" style={{ color: "#fbbf24" }}>
+            <div className="thinking-title" style={{ color: "#B85C42" }}>
               Reintentando...
             </div>
             <div className="thinking-text">
@@ -298,12 +298,12 @@ function Chat({ session }) {
         {/* Aviso legal del chat: la IA puede equivocarse y sus respuestas no
             son una garantia ni una invitacion a apostar. */}
         <p style={{
-          margin: "8px 2px 0", fontSize: 11, lineHeight: 1.5, color: "#5c6670",
+          margin: "8px 2px 0", fontSize: 11, lineHeight: 1.5, color: "#7E7176",
         }}>
           La IA puede equivocarse: verifica cuotas, alineaciones y resultados en la
           fuente oficial. Solo mayores de 18 años.{" "}
-          <a href="/terminos" style={{ color: "#4ade80" }}>Términos</a> ·{" "}
-          <a href="/privacidad" style={{ color: "#4ade80" }}>Privacidad</a>
+          <a href="/terminos" style={{ color: "#D9488C" }}>Términos</a> ·{" "}
+          <a href="/privacidad" style={{ color: "#D9488C" }}>Privacidad</a>
         </p>
       </div>
     </section>

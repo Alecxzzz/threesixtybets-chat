@@ -14,17 +14,17 @@ const CONTACTO = "3sixtybets@gmail.com";
 
 const DARK = {
   minHeight: "100vh",
-  background: "#0b0f14",
-  color: "#e6edf3",
+  background: "#F3E6DE",
+  color: "#241D20",
   fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
   padding: "16px 12px 48px",
   boxSizing: "border-box",
 };
 
-const H2 = { fontSize: 15, margin: "22px 0 8px", color: "#4ade80", fontWeight: 800 };
-const P = { fontSize: 13.5, lineHeight: 1.65, color: "#c9d1d9", margin: "0 0 10px" };
-const LI = { fontSize: 13.5, lineHeight: 1.65, color: "#c9d1d9", marginBottom: 6 };
-const LINK = { color: "#4ade80", textDecoration: "underline" };
+const H2 = { fontSize: 15, margin: "22px 0 8px", color: "#D9488C", fontWeight: 800 };
+const P = { fontSize: 13.5, lineHeight: 1.65, color: "#241D20", margin: "0 0 10px" };
+const LI = { fontSize: 13.5, lineHeight: 1.65, color: "#241D20", marginBottom: 6 };
+const LINK = { color: "#D9488C", textDecoration: "underline" };
 
 function Nav() {
   return (
@@ -40,7 +40,7 @@ function Privacidad() {
   return (
     <>
       <h1 style={{ fontSize: 22, margin: "0 0 4px" }}>Política de Privacidad</h1>
-      <p style={{ ...P, color: "#8b95a1", marginBottom: 18 }}>
+      <p style={{ ...P, color: "#7E7176", marginBottom: 18 }}>
         Última actualización: {ACTUALIZADO}
       </p>
 
@@ -167,7 +167,7 @@ function Terminos() {
   return (
     <>
       <h1 style={{ fontSize: 22, margin: "0 0 4px" }}>Términos y Condiciones</h1>
-      <p style={{ ...P, color: "#8b95a1", marginBottom: 18 }}>
+      <p style={{ ...P, color: "#7E7176", marginBottom: 18 }}>
         Última actualización: {ACTUALIZADO}
       </p>
 
@@ -343,7 +343,7 @@ export default function Legal({ tipo = "privacidad" }) {
       <div style={{ maxWidth: 860, margin: "0 auto" }}>
         <Nav />
         {esTerminos ? <Terminos /> : <Privacidad />}
-        <p style={{ ...P, color: "#5c6670", marginTop: 28, fontSize: 12 }}>
+        <p style={{ ...P, color: "#7E7176", marginTop: 28, fontSize: 12 }}>
           {MARCA} · {DOMINIO} · Solo mayores de 18 años. Los pronósticos son
           información estadística y no garantizan resultados.
         </p>

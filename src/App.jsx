@@ -39,8 +39,8 @@ function SoloPremium({ onIrACreditos }) {
       justifyContent: "center", minHeight: "60vh", gap: 14, textAlign: "center", padding: 20,
     }}>
       <div style={{ fontSize: 52 }}>🔒</div>
-      <h2 style={{ margin: 0, color: "#ececec" }}>Función exclusiva de Premium</h2>
-      <p style={{ margin: 0, color: "#8b95a1", maxWidth: 420 }}>
+      <h2 style={{ margin: 0, color: "#241D20" }}>Función exclusiva de Premium</h2>
+      <p style={{ margin: 0, color: "#7E7176", maxWidth: 420 }}>
         Esta sección (chat ilimitado, TV en vivo y estadisticas) es solo para
         miembros Premium. Desbloqueala pagando con tarjeta o canjeando un codigo.
       </p>
@@ -48,8 +48,8 @@ function SoloPremium({ onIrACreditos }) {
         type="button"
         onClick={onIrACreditos}
         style={{
-          marginTop: 6, padding: "12px 22px", border: "1px solid #4ade80",
-          borderRadius: 10, background: "rgba(74, 222, 128, 0.12)", color: "#4ade80",
+          marginTop: 6, padding: "12px 22px", border: "1px solid #D9488C",
+          borderRadius: 10, background: "rgba(217, 72, 140, 0.12)", color: "#D9488C",
           fontWeight: 800, fontSize: 14, cursor: "pointer",
         }}
       >
@@ -67,8 +67,8 @@ function NecesitaCuenta({ onIrAAuth, seccion }) {
       justifyContent: "center", minHeight: "60vh", gap: 14, textAlign: "center", padding: 20,
     }}>
       <div style={{ fontSize: 52 }}>👤</div>
-      <h2 style={{ margin: 0, color: "#ececec" }}>Crea tu cuenta gratis</h2>
-      <p style={{ margin: 0, color: "#8b95a1", maxWidth: 420 }}>
+      <h2 style={{ margin: 0, color: "#241D20" }}>Crea tu cuenta gratis</h2>
+      <p style={{ margin: 0, color: "#7E7176", maxWidth: 420 }}>
         {seccion
           ? `Para usar ${seccion} necesitas una cuenta.`
           : "Esta sección requiere una cuenta."}{" "}
@@ -80,8 +80,8 @@ function NecesitaCuenta({ onIrAAuth, seccion }) {
         type="button"
         onClick={onIrAAuth}
         style={{
-          marginTop: 6, padding: "12px 22px", border: "1px solid #4ade80",
-          borderRadius: 10, background: "rgba(74, 222, 128, 0.12)", color: "#4ade80",
+          marginTop: 6, padding: "12px 22px", border: "1px solid #D9488C",
+          borderRadius: 10, background: "rgba(217, 72, 140, 0.12)", color: "#D9488C",
           fontWeight: 800, fontSize: 14, cursor: "pointer",
         }}
       >
@@ -111,8 +111,8 @@ function PanelPrecios({ onIrAAuth, plans, metodos }) {
       gap: 14, padding: 24, maxWidth: 560, margin: "0 auto", textAlign: "center",
     }}>
       <div style={{ fontSize: 44 }}>🔒</div>
-      <h2 style={{ margin: 0, color: "#ececec" }}>Agotaste tus 2 chats gratis</h2>
-      <p style={{ margin: 0, color: "#8b95a1" }}>
+      <h2 style={{ margin: 0, color: "#241D20" }}>Agotaste tus 2 chats gratis</h2>
+      <p style={{ margin: 0, color: "#7E7176" }}>
         Crea tu cuenta (solo nombre de usuario) para seguir chateando, o
         desbloquea Premium con uno de estos planes:
       </p>
@@ -120,8 +120,8 @@ function PanelPrecios({ onIrAAuth, plans, metodos }) {
         type="button"
         onClick={onIrAAuth}
         style={{
-          padding: "12px 22px", border: "1px solid #4ade80",
-          borderRadius: 10, background: "rgba(74, 222, 128, 0.12)", color: "#4ade80",
+          padding: "12px 22px", border: "1px solid #D9488C",
+          borderRadius: 10, background: "rgba(217, 72, 140, 0.12)", color: "#D9488C",
           fontWeight: 800, fontSize: 14, cursor: "pointer",
         }}
       >
@@ -129,19 +129,19 @@ function PanelPrecios({ onIrAAuth, plans, metodos }) {
       </button>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", width: "100%" }}>
         {plans.map((plan) => (
-          <div key={plan.price} style={{ flex: "1 1 100px", background: "#1c1510", border: "1px solid #78550f", borderRadius: 10, padding: "12px", textAlign: "center" }}>
-            <div style={{ color: "#fbbf24", fontWeight: 800, fontSize: 20 }}>{plan.price}</div>
-            <div style={{ color: "#cbd5e1", fontSize: 13 }}>{plan.days}</div>
+          <div key={plan.price} style={{ flex: "1 1 100px", background: "#F3E6DE", border: "1px solid #B85C42", borderRadius: 10, padding: "12px", textAlign: "center" }}>
+            <div style={{ color: "#B85C42", fontWeight: 800, fontSize: 20 }}>{plan.price}</div>
+            <div style={{ color: "#241D20", fontSize: 13 }}>{plan.days}</div>
           </div>
         ))}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
         {metodos.map((m) => (
-          <div key={m.name} style={{ display: "flex", gap: 10, background: "#1c1510", border: "1px solid #3a2f10", borderRadius: 8, padding: "8px 10px" }}>
+          <div key={m.name} style={{ display: "flex", gap: 10, background: "#F3E6DE", border: "1px solid #F2DACD", borderRadius: 8, padding: "8px 10px" }}>
             <img src={m.icon} alt="" width={28} height={28} style={{ objectFit: "contain" }} />
             <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-              <div style={{ color: "#e6edf3", fontSize: 12, fontWeight: 700 }}>{m.name}</div>
-              <div style={{ color: "#8b95a1", fontSize: 11, overflowWrap: "anywhere" }}>{m.value}</div>
+              <div style={{ color: "#241D20", fontSize: 12, fontWeight: 700 }}>{m.name}</div>
+              <div style={{ color: "#7E7176", fontSize: 11, overflowWrap: "anywhere" }}>{m.value}</div>
             </div>
           </div>
         ))}
@@ -260,13 +260,13 @@ function TVGratis({ onIrACreditos }) {
       <div
         style={{
           position: "absolute", top: 12, right: 16, zIndex: 30, pointerEvents: "none",
-          background: "rgba(0,0,0,0.78)", border: "1px solid #facc15",
-          borderRadius: 10, padding: "8px 14px", color: "#facc15",
+          background: "rgba(184, 92, 66, 0.78)", border: "1px solid #B85C42",
+          borderRadius: 10, padding: "8px 14px", color: "#B85C42",
           fontWeight: 800, fontSize: 14, textAlign: "center",
         }}
       >
         ⏳ Vista gratuita: {formatSegundos(restante)}
-        <div style={{ fontWeight: 400, fontSize: 11, color: "#cbd5e1", marginTop: 2 }}>
+        <div style={{ fontWeight: 400, fontSize: 11, color: "#241D20", marginTop: 2 }}>
           Al terminar necesitas Premium
         </div>
       </div>
@@ -543,24 +543,24 @@ function App() {
       >
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {PLANS.map((plan) => (
-            <div key={plan.price} style={{ flex: "1 1 100px", background: "#1c1510", border: "1px solid #78550f", borderRadius: 10, padding: "12px", textAlign: "center" }}>
-              <div style={{ color: "#fbbf24", fontWeight: 800, fontSize: 20 }}>{plan.price}</div>
-              <div style={{ color: "#cbd5e1", fontSize: 13 }}>{plan.days}</div>
+            <div key={plan.price} style={{ flex: "1 1 100px", background: "#F3E6DE", border: "1px solid #B85C42", borderRadius: 10, padding: "12px", textAlign: "center" }}>
+              <div style={{ color: "#B85C42", fontWeight: 800, fontSize: 20 }}>{plan.price}</div>
+              <div style={{ color: "#241D20", fontSize: 13 }}>{plan.days}</div>
             </div>
           ))}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {PAYMENT_METHODS.map((m) => (
-            <div key={m.name} style={{ display: "flex", alignItems: "center", gap: 10, background: "#1c1510", border: "1px solid #3a2f10", borderRadius: 8, padding: "8px 10px" }}>
+            <div key={m.name} style={{ display: "flex", alignItems: "center", gap: 10, background: "#F3E6DE", border: "1px solid #F2DACD", borderRadius: 8, padding: "8px 10px" }}>
               <img src={m.icon} alt="" width={28} height={28} style={{ objectFit: "contain" }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ color: "#e6edf3", fontSize: 12, fontWeight: 700 }}>{m.name}</div>
-                <div style={{ color: "#8b95a1", fontSize: 11, overflowWrap: "anywhere" }}>{m.value}</div>
+                <div style={{ color: "#241D20", fontSize: 12, fontWeight: 700 }}>{m.name}</div>
+                <div style={{ color: "#7E7176", fontSize: 11, overflowWrap: "anywhere" }}>{m.value}</div>
               </div>
             </div>
           ))}
         </div>
-        <p style={{ margin: 0, color: "#8b95a1", fontSize: 12, textAlign: "center" }}>
+        <p style={{ margin: 0, color: "#7E7176", fontSize: 12, textAlign: "center" }}>
           Ya tienes un codigo? Ve a "Compra y canjeo" y ponlo para acreditar tus dias al instante.
         </p>
       </Modal>

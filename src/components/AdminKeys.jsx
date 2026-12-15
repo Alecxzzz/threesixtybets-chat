@@ -168,8 +168,8 @@ function AdminKeys({ session }) {
             <div
               key={key.code}
               style={{
-                background: "#11161d",
-                border: "1px solid #232a33",
+                background: "#F3E6DE",
+                border: "1px solid #EFDCD2",
                 borderRadius: 10,
                 padding: 12,
                 display: "flex",
@@ -178,7 +178,7 @@ function AdminKeys({ session }) {
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ color: "#e6edf3", fontFamily: "monospace" }}>
+                <strong style={{ color: "#241D20", fontFamily: "monospace" }}>
                   {key.code}
                 </strong>
                 <span
@@ -189,16 +189,16 @@ function AdminKeys({ session }) {
                     borderRadius: 999,
                     background:
                       key.status === "available"
-                        ? "#1f4738"
+                        ? "#EFDCD2"
                         : key.status === "claimed"
-                        ? "#312e81"
-                        : "#3b1d1d",
+                        ? "#B85C42"
+                        : "#EFDCD2",
                     color:
                       key.status === "available"
-                        ? "#4ade80"
+                        ? "#D9488C"
                         : key.status === "claimed"
-                        ? "#a78bfa"
-                        : "#fca5a5",
+                        ? "#F2D2E1"
+                        : "#F2D2E1",
                   }}
                 >
                   {key.status === "available"
@@ -208,14 +208,14 @@ function AdminKeys({ session }) {
                     : "EXPIRADA"}
                 </span>
               </div>
-              <div style={{ fontSize: 12, color: "#8b95a1" }}>
+              <div style={{ fontSize: 12, color: "#7E7176" }}>
                 {key.duration_days} dias · creada{" "}
                 {key.created_at
                   ? new Date(key.created_at).toLocaleDateString("es")
                   : "-"}
               </div>
               {key.status === "claimed" && (
-                <div style={{ fontSize: 12, color: "#a78bfa" }}>
+                <div style={{ fontSize: 12, color: "#D9488C" }}>
                   👤 Reclamada por{" "}
                   <strong>
                     {key.claimed_by_username || key.claimed_by || "?"}
@@ -227,9 +227,9 @@ function AdminKeys({ session }) {
                   onClick={() => handleDelete(key.code)}
                   style={{
                     alignSelf: "flex-start",
-                    background: "#3b1d1d",
-                    color: "#fca5a5",
-                    border: "1px solid #7f1d1d",
+                    background: "#EFDCD2",
+                    color: "#D9488C",
+                    border: "1px solid #D9488C",
                     borderRadius: 8,
                     padding: "4px 10px",
                     fontSize: 12,
@@ -253,9 +253,9 @@ function AdminKeys({ session }) {
             onClick={testAll}
             disabled={testingAll}
             style={{
-              background: "#1f4738",
-              color: "#4ade80",
-              border: "1px solid #34745c",
+              background: "#EFDCD2",
+              color: "#D9488C",
+              border: "1px solid #D9488C",
               borderRadius: 8,
               padding: "8px 16px",
               fontWeight: 700,
@@ -264,7 +264,7 @@ function AdminKeys({ session }) {
           >
             {testingAll ? "Probando todos..." : `▶ Probar los ${channels.length} canales`}
           </button>
-          <span style={{ color: "#8b95a1", fontSize: 13, alignSelf: "center" }}>
+          <span style={{ color: "#7E7176", fontSize: 13, alignSelf: "center" }}>
             Verifica desde el servidor si cada m3u8 responde.
           </span>
         </div>
@@ -282,8 +282,8 @@ function AdminKeys({ session }) {
               <div
                 key={ch.id}
                 style={{
-                  background: "#11161d",
-                  border: "1px solid #232a33",
+                  background: "#F3E6DE",
+                  border: "1px solid #EFDCD2",
                   borderRadius: 10,
                   padding: 12,
                   display: "flex",
@@ -292,20 +292,20 @@ function AdminKeys({ session }) {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <strong style={{ color: "#e6edf3", fontSize: 13 }}>{ch.name}</strong>
+                  <strong style={{ color: "#241D20", fontSize: 13 }}>{ch.name}</strong>
                   {t?.loading && (
-                    <span style={{ fontSize: 11, color: "#8b95a1" }}>⏳ Probando…</span>
+                    <span style={{ fontSize: 11, color: "#7E7176" }}>⏳ Probando…</span>
                   )}
                   {!t && (
-                    <span style={{ fontSize: 11, color: "#555f6b" }}>sin probar</span>
+                    <span style={{ fontSize: 11, color: "#7E7176" }}>sin probar</span>
                   )}
                   {t && !t.loading && t.ok && (
-                    <span style={{ fontSize: 11, color: "#4ade80", fontWeight: 700 }}>
+                    <span style={{ fontSize: 11, color: "#D9488C", fontWeight: 700 }}>
                       🟢 OK ({t.status})
                     </span>
                   )}
                   {t && !t.loading && !t.ok && (
-                    <span style={{ fontSize: 11, color: "#fca5a5", fontWeight: 700 }}>
+                    <span style={{ fontSize: 11, color: "#D9488C", fontWeight: 700 }}>
                       🔴 CAÍDO{t.status ? ` (${t.status})` : ""}
                     </span>
                   )}
@@ -313,7 +313,7 @@ function AdminKeys({ session }) {
                 <div
                   style={{
                     fontSize: 10,
-                    color: "#555f6b",
+                    color: "#7E7176",
                     wordBreak: "break-all",
                     maxHeight: 30,
                     overflow: "hidden",
@@ -325,9 +325,9 @@ function AdminKeys({ session }) {
                   onClick={() => testChannel(ch)}
                   style={{
                     alignSelf: "flex-start",
-                    background: "#202633",
-                    color: "#60a5fa",
-                    border: "1px solid #303847",
+                    background: "#EFDCD2",
+                    color: "#B85C42",
+                    border: "1px solid #B85C42",
                     borderRadius: 8,
                     padding: "4px 10px",
                     fontSize: 12,
@@ -346,10 +346,10 @@ function AdminKeys({ session }) {
 }
 
 const sectionH3 = {
-  color: "#e6edf3",
+  color: "#241D20",
   margin: "0 0 12px",
   paddingBottom: 8,
-  borderBottom: "1px solid #232a33",
+  borderBottom: "1px solid #EFDCD2",
   fontSize: 18,
 };
 

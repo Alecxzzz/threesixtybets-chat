@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { fetchTransactions, transactionInvoiceUrl } from "../services/api";
 
 const STATUS_STYLES = {
-  APROBADO: { background: "#1d3a26", color: "#4ade80" },
-  PENDIENTE: { background: "#3a311d", color: "#facc15" },
-  CANCELADO: { background: "#3a1d1d", color: "#f87171" },
-  RECHAZADO: { background: "#3a1d1d", color: "#f87171" },
-  FALLIDO: { background: "#3a1d1d", color: "#f87171" },
-  EXPIRADO: { background: "#262636", color: "#a5b4fc" },
+  APROBADO: { background: "#EFDCD2", color: "#D9488C" },
+  PENDIENTE: { background: "#EFDCD2", color: "#B85C42" },
+  CANCELADO: { background: "#EFDCD2", color: "#D9488C" },
+  RECHAZADO: { background: "#EFDCD2", color: "#D9488C" },
+  FALLIDO: { background: "#EFDCD2", color: "#D9488C" },
+  EXPIRADO: { background: "#EFDCD2", color: "#241D20" },
 };
 
 function fmtDate(iso) {
@@ -61,16 +61,16 @@ function Transactions({ session }) {
   }
 
   const styles = {
-    wrap: { padding: "24px", maxWidth: "900px", margin: "0 auto", color: "#e8e8e8" },
-    title: { color: "#f5b942", margin: "0 0 6px", fontSize: "24px" },
-    subtitle: { color: "#8b93a5", margin: "0 0 20px", fontSize: "14px" },
-    table: { width: "100%", borderCollapse: "collapse", fontSize: "13px", background: "#141821", borderRadius: "12px", overflow: "hidden" },
-    th: { textAlign: "left", color: "#8b93a5", fontWeight: 600, padding: "10px 12px", borderBottom: "1px solid #2a3040", whiteSpace: "nowrap" },
-    td: { padding: "12px", borderBottom: "1px solid #1e2430", verticalAlign: "middle" },
-    pdfBtn: { background: "#f5b942", border: "none", color: "#111", fontWeight: 700, padding: "6px 12px", borderRadius: "8px", cursor: "pointer", fontSize: "12px", whiteSpace: "nowrap" },
-    empty: { textAlign: "center", color: "#8b93a5", padding: "40px 10px", fontSize: "14px", background: "#141821", borderRadius: "12px" },
-    err: { textAlign: "center", color: "#f87171", padding: "40px 10px", fontSize: "14px", background: "#141821", borderRadius: "12px" },
-    refresh: { background: "none", border: "1px solid #2a3040", color: "#8b93a5", borderRadius: "8px", padding: "6px 14px", fontSize: "12px", cursor: "pointer", marginBottom: "12px" },
+    wrap: { padding: "24px", maxWidth: "900px", margin: "0 auto", color: "#241D20" },
+    title: { color: "#B85C42", margin: "0 0 6px", fontSize: "24px" },
+    subtitle: { color: "#7E7176", margin: "0 0 20px", fontSize: "14px" },
+    table: { width: "100%", borderCollapse: "collapse", fontSize: "13px", background: "#F3E6DE", borderRadius: "12px", overflow: "hidden" },
+    th: { textAlign: "left", color: "#7E7176", fontWeight: 600, padding: "10px 12px", borderBottom: "1px solid #EFDCD2", whiteSpace: "nowrap" },
+    td: { padding: "12px", borderBottom: "1px solid #EFDCD2", verticalAlign: "middle" },
+    pdfBtn: { background: "#B85C42", border: "none", color: "#241D20", fontWeight: 700, padding: "6px 12px", borderRadius: "8px", cursor: "pointer", fontSize: "12px", whiteSpace: "nowrap" },
+    empty: { textAlign: "center", color: "#7E7176", padding: "40px 10px", fontSize: "14px", background: "#F3E6DE", borderRadius: "12px" },
+    err: { textAlign: "center", color: "#D9488C", padding: "40px 10px", fontSize: "14px", background: "#F3E6DE", borderRadius: "12px" },
+    refresh: { background: "none", border: "1px solid #EFDCD2", color: "#7E7176", borderRadius: "8px", padding: "6px 14px", fontSize: "12px", cursor: "pointer", marginBottom: "12px" },
   };
 
   function badgeStyle(label) {
@@ -81,7 +81,7 @@ function Transactions({ session }) {
       fontSize: "11px",
       fontWeight: 700,
       whiteSpace: "nowrap",
-      ...(STATUS_STYLES[label] || { background: "#262636", color: "#a5b4fc" }),
+      ...(STATUS_STYLES[label] || { background: "#EFDCD2", color: "#241D20" }),
     };
   }
 

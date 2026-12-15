@@ -94,7 +94,7 @@ function InstalarApp() {
         position: "fixed",
         inset: 0,
         zIndex: 2100,
-        background: "rgba(0,0,0,0.7)",
+        background: "rgba(184, 92, 66, 0.7)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -110,11 +110,11 @@ function InstalarApp() {
         style={{
           width: "100%",
           maxWidth: "420px",
-          background: "#151922",
-          border: "1px solid #34745c",
+          background: "#F3E6DE",
+          border: "1px solid #D9488C",
           borderRadius: "18px",
           padding: "26px 22px",
-          boxShadow: "0 24px 70px rgba(0,0,0,0.5), 0 0 30px #4ade8022",
+          boxShadow: "0 24px 70px rgba(184, 92, 66, 0.5), 0 0 30px #4ade8022",
           display: "flex",
           flexDirection: "column",
           gap: "14px",
@@ -133,13 +133,13 @@ function InstalarApp() {
           />
           <h2
             id="instalar-app-titulo"
-            style={{ margin: 0, color: "#4ade80", fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}
+            style={{ margin: 0, color: "#D9488C", fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}
           >
             Usa 3SIXTYBETS como app
           </h2>
         </div>
 
-        <p style={{ margin: 0, color: "#cbd5e1", fontSize: 15, lineHeight: 1.5 }}>
+        <p style={{ margin: 0, color: "#241D20", fontSize: 15, lineHeight: 1.5 }}>
           Instalala en tu telefono o PC para abrirla con su icono, a pantalla
           completa y sin la barra del navegador. Es la misma web, sin descargar
           nada de las tiendas.
@@ -150,10 +150,10 @@ function InstalarApp() {
             style={{
               margin: 0,
               padding: "10px 12px",
-              background: "#1f4738",
-              border: "1px solid #34745c",
+              background: "#EFDCD2",
+              border: "1px solid #D9488C",
               borderRadius: 10,
-              color: "#d7f5e4",
+              color: "#D9488C",
               fontSize: 14,
               lineHeight: 1.5,
             }}
@@ -170,8 +170,8 @@ function InstalarApp() {
             padding: "13px",
             border: "none",
             borderRadius: "12px",
-            background: "#4ade80",
-            color: "#07110b",
+            background: "#D9488C",
+            color: "#FFFFFF",
             fontWeight: 800,
             fontSize: 16,
             cursor: "pointer",
@@ -189,7 +189,7 @@ function InstalarApp() {
             border: "none",
             borderRadius: "12px",
             background: "transparent",
-            color: "#8b95a1",
+            color: "#7E7176",
             fontWeight: 700,
             fontSize: 14,
             cursor: "pointer",

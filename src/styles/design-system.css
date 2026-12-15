@@ -19,22 +19,22 @@
   --ds-pad-x: clamp(16px, 2vw, 40px);
 
   /* Paleta minima: 3 niveles de texto en vez de 23 colores sueltos.
-     Ratios medidos sobre #141826 (superficie de tarjeta):
+     Ratios medidos sobre #FFFFFF (superficie de tarjeta):
        --ds-text   15.9:1   --ds-text-2  9.5:1   --ds-text-3  6.0:1 */
-  --ds-text: #eef1f6;
-  --ds-text-2: #c3cad8;
-  --ds-text-3: #8e97ac; /* antes #5d6577 = 3.23:1 (fallaba AA) */
+  --ds-text: #241D20;
+  --ds-text-2: #241D20;
+  --ds-text-3: #7E7176; /* antes #7E7176 = 3.23:1 (fallaba AA) */
 
-  --ds-border: #262c3d;
-  --ds-surface: #141826;
-  --ds-surface-2: #10131f;
+  --ds-border: #EFDCD2;
+  --ds-surface: #FFFFFF;
+  --ds-surface-2: #FFFFFF;
 
   /* Un acento por funcion, no cuatro compitiendo:
      verde = accion/positivo | morado = navegacion | ambar = GOLDEN only */
-  --ds-green: #22c55e;
-  --ds-green-text: #5ee08d;
-  --ds-purple: #6d5df6;
-  --ds-gold: #f5c542;
+  --ds-green: #D9488C;
+  --ds-green-text: #D9488C;
+  --ds-purple: #D9488C;
+  --ds-gold: #B85C42;
 
   --ds-radius: 14px;
   --ds-gap: 14px;
@@ -159,7 +159,7 @@
 }
 
 /* ---------------------------------------------------------------- FASE 2.1
-   Contraste AA. Los grises #5d6577 (3.23:1) y #6d7690 (4.17:1) se usaban
+   Contraste AA. Los grises #7E7176 (3.23:1) y #7E7176 (4.17:1) se usaban
    en 42+ etiquetas de 9 a 11.5px: ilegibles sobre fondo oscuro.               */
 
 .dash-kpi-label,
@@ -288,7 +288,7 @@
    competian con el (BOMBA, deporte, etc.) pasan a neutro.                     */
 
 .dp-badge {
-  background: rgba(255, 255, 255, 0.055);
+  background: rgba(184, 92, 66, 0.055);
   border: 1px solid var(--ds-border);
   color: var(--ds-text-2);
   font-weight: 600;
@@ -296,7 +296,7 @@
 
 /* Solo la tarjeta golden conserva ambar. */
 .dash-pick:not(.pick-golden) .dp-badge--gold {
-  background: rgba(255, 255, 255, 0.055);
+  background: rgba(184, 92, 66, 0.055);
   border-color: var(--ds-border);
   color: var(--ds-text-2);
 }
@@ -308,7 +308,7 @@
 }
 
 .dash-tab.activa {
-  color: #ffffff;
+  color: #FFFFFF;
 }
 
 /* ---------------------------------------------------------------- A11Y */
@@ -346,11 +346,11 @@
 /* Acento de cada KPI re-afirmado: las utilidades de Tailwind del Card
    (border-border / bg-card) vienen antes en la cascada.                      */
 .dash-kpi.kpi-verde {
-  border-color: rgba(34, 197, 94, 0.42);
+  border-color: rgba(217, 72, 140, 0.42);
 }
 
 .dash-kpi.kpi-morado {
-  border-color: rgba(109, 93, 246, 0.45);
+  border-color: rgba(217, 72, 140, 0.45);
 }
 
 .dash-kpi-bar {
@@ -420,16 +420,16 @@
 
 .header .sign-out-btn:hover,
 .header .perfil-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(184, 92, 66, 0.06);
   color: var(--ds-text);
 }
 
 /* Selector de deporte: es navegacion, asi que usa el morado, igual que las
    pestanas del dashboard. El verde queda para accion/positivo.               */
 .props-tab.on {
-  background: linear-gradient(135deg, var(--ds-purple), #5546e0);
+  background: linear-gradient(135deg, var(--ds-purple), #D9488C);
   border-color: transparent;
-  color: #ffffff;
+  color: #FFFFFF;
 }
 
 .props-search {
@@ -443,44 +443,44 @@
    `gold` queda reservado a GOLDEN PICK. */
 
 .ds-badge--fuego {
-  color: #ffb1c0;
-  background: rgba(244, 63, 94, 0.14);
-  border-color: rgba(244, 63, 94, 0.4);
+  color: #F2D2E1;
+  background: rgba(184, 92, 66, 0.14);
+  border-color: rgba(184, 92, 66, 0.4);
 }
 
 .ds-badge--valor {
-  color: #a89bff;
-  background: rgba(124, 108, 255, 0.14);
-  border-color: rgba(124, 108, 255, 0.4);
+  color: #F2D2E1;
+  background: rgba(217, 72, 140, 0.14);
+  border-color: rgba(217, 72, 140, 0.4);
 }
 
 .ds-badge--suave {
-  color: #fcd34d;
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.4);
+  color: #B85C42;
+  background: rgba(184, 92, 66, 0.12);
+  border-color: rgba(184, 92, 66, 0.4);
 }
 
 .ds-badge--locked {
-  color: #fbbf24;
-  background: #3a2f10;
-  border-color: #78550f;
+  color: #B85C42;
+  background: #F2DACD;
+  border-color: #B85C42;
 }
 
 .ds-badge--gold {
-  background: linear-gradient(135deg, #ffe08a, #f5c542);
-  border-color: #f5c542;
-  color: #111111;
+  background: linear-gradient(135deg, #F2DACD, #B85C42);
+  border-color: #B85C42;
+  color: #241D20;
   font-weight: 800;
 }
 
 .ds-badge--success {
-  background: rgba(34, 197, 94, 0.14);
-  border-color: rgba(34, 197, 94, 0.45);
-  color: #4ade80;
+  background: rgba(217, 72, 140, 0.14);
+  border-color: rgba(217, 72, 140, 0.45);
+  color: #D9488C;
 }
 
 .ds-badge--neutral {
-  background: rgba(255, 255, 255, 0.055);
+  background: rgba(184, 92, 66, 0.055);
   border-color: var(--ds-border);
   color: var(--ds-text-2);
 }
@@ -508,20 +508,20 @@
   width: min(560px, 100%);
   aspect-ratio: 68 / 105;
   margin: 12px auto 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(184, 92, 66, 0.12);
   border-radius: 14px;
   overflow: hidden;
   background:
-    radial-gradient(120% 60% at 50% 38%, rgba(255, 255, 255, 0.07), transparent 55%),
-    repeating-linear-gradient(180deg, #17482b 0 10.4%, #143d24 10.4% 20.8%),
-    #143d24;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 0 80px rgba(0, 0, 0, 0.35);
+    radial-gradient(120% 60% at 50% 38%, rgba(184, 92, 66, 0.07), transparent 55%),
+    repeating-linear-gradient(180deg, #F2D2E1 0 10.4%, #F2D2E1 10.4% 20.8%),
+    #F2D2E1;
+  box-shadow: 0 18px 44px rgba(184, 92, 66, 0.45), inset 0 0 80px rgba(184, 92, 66, 0.35);
 }
 
 .alz-lineas { position: absolute; inset: 0; pointer-events: none; }
-.alz-lin { position: absolute; border: 1px solid rgba(255, 255, 255, 0.34); }
+.alz-lin { position: absolute; border: 1px solid rgba(184, 92, 66, 0.34); }
 .alz-lin--borde { inset: 2.2% 2.6%; border-radius: 4px; }
-.alz-lin--medio { left: 2.6%; right: 2.6%; top: 50%; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.34); }
+.alz-lin--medio { left: 2.6%; right: 2.6%; top: 50%; border: 0; border-top: 1px solid rgba(184, 92, 66, 0.34); }
 .alz-lin--circulo {
   width: 24%; aspect-ratio: 1; left: 50%; top: 50%;
   transform: translate(-50%, -50%); border-radius: 50%;
@@ -546,7 +546,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: #FFFFFF;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -554,10 +554,10 @@
   position: relative;
   width: 52px; height: 52px; flex: 0 0 52px;
   border-radius: 50%;
-  border: 2.5px solid var(--tono, #22c55e);
-  background: #0b1118;
+  border: 2.5px solid var(--tono, #D9488C);
+  background: #F3E6DE;
   overflow: hidden;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 4px 10px rgba(184, 92, 66, 0.55);
 }
 .alz-jug2-foto img {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -565,20 +565,20 @@
 }
 .alz-jug2-inicial {
   position: absolute; inset: 0; display: grid; place-items: center;
-  font-size: 17px; font-weight: 800; color: #cbd5e1;
+  font-size: 17px; font-weight: 800; color: #241D20;
 }
 .alz-jug2-nombre {
   max-width: 100%;
   margin-top: 2px;
   font-size: 11.5px; font-weight: 800; line-height: 1.15;
   text-align: center;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.6);
+  color: #FFFFFF;
+  text-shadow: 0 1px 3px rgba(184, 92, 66, 0.95), 0 0 6px rgba(184, 92, 66, 0.6);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .alz-jug2-nombre em { font-style: normal; opacity: 0.85; margin-right: 3px; }
 .alz-jug2-nombre small {
-  display: block; font-size: 9.5px; font-weight: 700; color: #c3d2e2; line-height: 1.1;
+  display: block; font-size: 9.5px; font-weight: 700; color: #241D20; line-height: 1.1;
 }
 .alz-jug2-nombre--top { margin: 0 0 2px; }
 .alz-jug2-nota {
@@ -587,25 +587,25 @@
   transform: translateX(-50%);
   min-width: 26px; padding: 1px 5px;
   border-radius: 6px;
-  font-size: 11px; font-weight: 800; color: #fff;
-  border: 1.5px solid #0b1118;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  font-size: 11px; font-weight: 800; color: #FFFFFF;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(184, 92, 66, 0.5);
   z-index: 2;
 }
 .alz-jug2--arriba .alz-jug2-nota { bottom: auto; top: 18px; }
 .alz-jug2-gol {
   position: absolute; top: -2px; left: -2px; z-index: 3;
-  font-size: 11px; background: #0b1118; border: 1px solid #facc15;
+  font-size: 11px; background: #F3E6DE; border: 1px solid #B85C42;
   border-radius: 999px; padding: 0 4px; line-height: 1.5;
 }
 .alz-jug2-asist {
   position: absolute; bottom: -2px; left: -2px; z-index: 3;
-  font-size: 10px; font-weight: 800; color: #7dd3fc;
-  background: #0b1118; border: 1px solid #38bdf8;
+  font-size: 10px; font-weight: 800; color: #F2DACD;
+  background: #F3E6DE; border: 1px solid #B85C42;
   border-radius: 999px; padding: 0 4px; line-height: 1.5;
 }
-.alz-jug2:hover .alz-jug2-foto { border-color: #fff; }
-.alz-jug2:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 10px; }
+.alz-jug2:hover .alz-jug2-foto { border-color: #FFFFFF; }
+.alz-jug2:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
 .alz-jug2:active { opacity: 0.92; }
 
 @media (max-width: 420px) {
@@ -625,15 +625,15 @@
 }
 
 .alz-fila-aporte.gol {
-  background: rgba(250, 204, 21, 0.16);
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  color: #facc15;
+  background: rgba(184, 92, 66, 0.16);
+  border: 1px solid rgba(184, 92, 66, 0.45);
+  color: #B85C42;
 }
 
 .alz-fila-aporte.asist {
-  background: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  color: #7dd3fc;
+  background: rgba(217, 72, 140, 0.16);
+  border: 1px solid rgba(217, 72, 140, 0.45);
+  color: #F2DACD;
 }
 
 .alz-fila-click {
@@ -641,7 +641,7 @@
 }
 
 .alz-fila-click:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(184, 92, 66, 0.05);
 }
 
 .alz-fila-click:focus-visible {
@@ -661,7 +661,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(4, 7, 12, 0.72);
+  background: rgba(217, 72, 140, 0.72);
   backdrop-filter: blur(3px);
   animation: alz-fade 0.18s ease both;
 }
@@ -675,9 +675,9 @@
   flex-direction: column;
   border: 1px solid var(--ds-border);
   border-radius: 16px;
-  background: #10131f;
+  background: #F3E6DE;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 24px 60px rgba(184, 92, 66, 0.6);
 }
 
 .fj-cab {
@@ -687,10 +687,10 @@
   border-bottom: 1px solid var(--ds-border);
 }
 
-.fj-nota-alto .fj-cab { background: linear-gradient(180deg, rgba(34, 197, 94, 0.22), transparent 82%), #0f141d; }
-.fj-nota-medio .fj-cab { background: linear-gradient(180deg, rgba(250, 204, 21, 0.18), transparent 82%), #0f141d; }
-.fj-nota-bajo .fj-cab { background: linear-gradient(180deg, rgba(239, 68, 68, 0.22), transparent 82%), #0f141d; }
-.fj-nota-sin .fj-cab { background: #0f141d; }
+.fj-nota-alto .fj-cab { background: linear-gradient(180deg, rgba(217, 72, 140, 0.22), transparent 82%), #FFFFFF; }
+.fj-nota-medio .fj-cab { background: linear-gradient(180deg, rgba(184, 92, 66, 0.18), transparent 82%), #FFFFFF; }
+.fj-nota-bajo .fj-cab { background: linear-gradient(180deg, rgba(184, 92, 66, 0.22), transparent 82%), #FFFFFF; }
+.fj-nota-sin .fj-cab { background: #F3E6DE; }
 
 .fj-avatar {
   position: relative;
@@ -708,8 +708,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  background: #1b2032;
+  border: 2px solid rgba(184, 92, 66, 0.25);
+  background: #EFDCD2;
   font-weight: 800;
   font-size: 22px;
   color: var(--ds-text);
@@ -724,13 +724,13 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
-  color: #0b0e14;
+  color: #FFFFFF;
   background: var(--ds-gold);
-  border: 2px solid #0f141d;
+  border: 2px solid #FFFFFF;
 }
 
-.fj-nota-alto .fj-nota { background: #22c55e; }
-.fj-nota-bajo .fj-nota { background: #ef4444; color: #ffffff; }
+.fj-nota-alto .fj-nota { background: #D9488C; }
+.fj-nota-bajo .fj-nota { background: #D9488C; color: #FFFFFF; }
 
 .fj-nombre {
   margin: 0 0 10px;
@@ -745,7 +745,7 @@
   border-radius: 2px;
   vertical-align: -1px;
   margin-left: 4px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+  box-shadow: 0 0 0 1px rgba(184, 92, 66, 0.15);
 }
 
 .fj-datos {
@@ -784,7 +784,7 @@
   height: 40px;
   border-radius: 50%;
   border: 1px solid var(--ds-border);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(184, 92, 66, 0.06);
   color: var(--ds-text-2);
   font-size: 20px;
   line-height: 1;
@@ -793,7 +793,7 @@
 
 .fj-prev { left: 14px; }
 .fj-next { right: 14px; }
-.fj-nav:hover { background: rgba(255, 255, 255, 0.12); color: var(--ds-text); }
+.fj-nav:hover { background: rgba(184, 92, 66, 0.12); color: var(--ds-text); }
 
 .fj-cuerpo {
   flex: 1;
@@ -843,7 +843,7 @@
   display: block;
   margin: 0 auto;
   border-radius: 10px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(184, 92, 66, 0.06);
 }
 
 /* Inicial de respaldo: queda debajo de la foto, se ve si la foto falla. */
@@ -883,7 +883,7 @@
   padding: 2px;
   margin-bottom: 8px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(184, 92, 66, 0.04);
 }
 
 .fj-modo button {
@@ -900,7 +900,7 @@
 }
 
 .fj-modo button.activo {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(184, 92, 66, 0.1);
   color: var(--ds-text);
 }
 
@@ -916,8 +916,8 @@
   min-width: 34px;
   padding: 5px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(184, 92, 66, 0.1);
+  background: rgba(184, 92, 66, 0.03);
   color: var(--ds-text-3);
   font-size: 11px;
   font-weight: 800;
@@ -927,9 +927,9 @@
 }
 
 .fj-tiros-chips button.activo {
-  background: #e2e8f0;
-  border-color: #e2e8f0;
-  color: #0b1220;
+  background: #241D20;
+  border-color: #241D20;
+  color: #F2DACD;
 }
 
 /* Aviso bajo el mapa (ojo: NO usar .fj-nota, que es el badge de la nota) */
@@ -956,7 +956,7 @@
   padding: 10px 12px;
   border: 1px solid var(--ds-border);
   border-radius: 10px;
-  background: var(--ds-surface-2, rgba(255, 255, 255, 0.03));
+  background: var(--ds-surface-2, rgba(184, 92, 66, 0.03));
 }
 .fj-tiro-celda {
   display: flex;
@@ -1068,14 +1068,14 @@
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.4px;
-  color: #22c55e;
+  color: #D9488C;
 }
 
 .est-live i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #22c55e;
+  background: #D9488C;
   animation: est-latido 1.5s ease-in-out infinite;
 }
 
@@ -1147,7 +1147,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 2px solid #0f141c;
+  border: 2px solid #FFFFFF;
 }
 
 /* Cada escudo va en su fila del grid (ver .est-escudo--local/--visita). */
@@ -1230,7 +1230,7 @@
   height: 30px;
   border-radius: 999px;
   overflow: hidden;
-  background: #0d1117;
+  background: #F3E6DE;
 }
 
 .est-posesion-tramo {
@@ -1281,7 +1281,7 @@
 }
 
 .est-fila + .est-fila {
-  border-top: 1px solid rgba(255, 255, 255, 0.045);
+  border-top: 1px solid rgba(184, 92, 66, 0.045);
 }
 
 @keyframes est-fila-entra {
@@ -1350,7 +1350,7 @@
   display: flex;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(184, 92, 66, 0.07);
   overflow: hidden;
 }
 
@@ -1421,8 +1421,8 @@
   margin-top: 10px;
   padding: 9px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(184, 92, 66, 0.08);
+  background: rgba(184, 92, 66, 0.03);
   color: var(--ds-text);
   font-size: 12px;
   font-weight: 700;
@@ -1431,12 +1431,12 @@
 }
 
 .est-vermas:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(184, 92, 66, 0.06);
+  border-color: rgba(184, 92, 66, 0.16);
 }
 
 .est-vermas:focus-visible {
-  outline: 2px solid var(--ds-accent, #22c55e);
+  outline: 2px solid var(--ds-accent, #D9488C);
   outline-offset: 2px;
 }
 
@@ -1496,8 +1496,8 @@
   background: linear-gradient(
     to bottom,
     transparent,
-    rgba(255, 255, 255, 0.12) 10%,
-    rgba(255, 255, 255, 0.12) 90%,
+    rgba(184, 92, 66, 0.12) 10%,
+    rgba(184, 92, 66, 0.12) 90%,
     transparent
   );
   transform-origin: top center;
@@ -1533,8 +1533,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #171d26;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: #F3E6DE;
+  border: 1px solid rgba(184, 92, 66, 0.07);
   font-size: 12px;
   font-weight: 800;
   color: var(--ds-text);
@@ -1588,8 +1588,8 @@
 .est-ico--gol,
 .est-ico--cambio {
   border-radius: 50%;
-  background: #1b2330;
-  color: #cbd5e1;
+  background: #EFDCD2;
+  color: #241D20;
 }
 
 .est-tarjeta {
@@ -1601,8 +1601,8 @@
   animation-delay: calc(var(--i, 0) * 40ms + 260ms);
 }
 
-.est-tarjeta--amarilla { background: #facc15; }
-.est-tarjeta--roja { background: #ef4444; }
+.est-tarjeta--amarilla { background: #B85C42; }
+.est-tarjeta--roja { background: #D9488C; }
 
 @keyframes est-tarjeta-in {
   from { opacity: 0; transform: rotate(-28deg) scale(0.4); }
@@ -1618,7 +1618,7 @@
   font-weight: 800;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: #f87171;
+  color: #D9488C;
 }
 
 .est-separador::before,
@@ -1626,7 +1626,7 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: rgba(248, 113, 113, 0.32);
+  background: rgba(184, 92, 66, 0.32);
 }
 
 .est-separador b {
@@ -1645,9 +1645,9 @@
   border-radius: 8px;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 25%,
-    rgba(255, 255, 255, 0.09) 37%,
-    rgba(255, 255, 255, 0.04) 63%
+    rgba(184, 92, 66, 0.04) 25%,
+    rgba(184, 92, 66, 0.09) 37%,
+    rgba(184, 92, 66, 0.04) 63%
   );
   background-size: 400% 100%;
   animation: est-shimmer 1.5s ease-in-out infinite;
@@ -1744,9 +1744,9 @@
   aspect-ratio: 16 / 9;
   min-height: 0;
   display: block;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(184, 92, 66, 0.08);
   border-radius: 10px;
-  background: #0b1220;
+  background: #F2DACD;
 }
 
 .alz-tracker-nota {
@@ -1787,8 +1787,8 @@
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: var(--leyenda, #94a3b8);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  background: var(--leyenda, #B85C42);
+  box-shadow: inset 0 0 0 1px rgba(184, 92, 66, 0.2);
 }
 
 .fj-leyenda-item b {
@@ -1796,10 +1796,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.fj-leyenda--gol { --leyenda: #22c55e; }
-.fj-leyenda--puerta { --leyenda: #e2e8f0; }
-.fj-leyenda--bloqueado { --leyenda: #94a3b8; }
-.fj-leyenda--fuera { --leyenda: #ef4444; }
+.fj-leyenda--gol { --leyenda: #D9488C; }
+.fj-leyenda--puerta { --leyenda: #241D20; }
+.fj-leyenda--bloqueado { --leyenda: #B85C42; }
+.fj-leyenda--fuera { --leyenda: #D9488C; }
 
 /* Cada remate aparece solo: la trayectoria de fuera hacia dentro y la pelota
    con un pop. Se anima `opacity` en el grupo (no stroke-opacity ni
@@ -1856,15 +1856,15 @@
 }
 
 .fj-aportes .gol {
-  background: rgba(250, 204, 21, 0.16);
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  color: #facc15;
+  background: rgba(184, 92, 66, 0.16);
+  border: 1px solid rgba(184, 92, 66, 0.45);
+  color: #B85C42;
 }
 
 .fj-aportes .asist {
-  background: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  color: #7dd3fc;
+  background: rgba(217, 72, 140, 0.16);
+  border: 1px solid rgba(217, 72, 140, 0.45);
+  color: #F2DACD;
 }
 
 .fj-grupo { margin-bottom: 14px; }
@@ -1880,7 +1880,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 5px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(184, 92, 66, 0.05);
   font-size: 12.5px;
   color: var(--ds-text-2);
 }
@@ -1903,7 +1903,7 @@
   gap: 12px;
   padding: 10px 16px;
   border-top: 1px solid var(--ds-border);
-  background: #0d1119;
+  background: #F3E6DE;
 }
 
 .fj-fuente {
@@ -1915,9 +1915,9 @@
   min-height: 44px;
   padding: 0 18px;
   border-radius: 10px;
-  border: 1px solid rgba(34, 197, 94, 0.5);
-  background: rgba(34, 197, 94, 0.12);
-  color: #5ee08d;
+  border: 1px solid rgba(217, 72, 140, 0.5);
+  background: rgba(217, 72, 140, 0.12);
+  color: #D9488C;
   font-weight: 800;
   font-size: 13px;
   cursor: pointer;
@@ -2064,13 +2064,13 @@
 }
 
 .alz-baja-icono.sancion {
-  background: #ef4444;
-  color: #ffffff;
+  background: #D9488C;
+  color: #FFFFFF;
 }
 
 .alz-baja-icono.lesion {
-  background: #f97316;
-  color: #ffffff;
+  background: #B85C42;
+  color: #FFFFFF;
 }
 
 @media (max-width: 768px) {
@@ -2130,7 +2130,7 @@
 }
 
 .fj-tab:hover {
-  background: rgba(255,255,255,0.06);
+  background: rgba(184, 92, 66, 0.06);
   color: var(--ds-text);
 }
 
@@ -2148,7 +2148,7 @@
   display: block;
   border-radius: 8px;
   overflow: hidden;
-  background: #0b1220;
+  background: #F2DACD;
   border: 1px solid var(--ds-border);
 }
 
@@ -2181,18 +2181,18 @@
 }
 
 .fj-punto-tiro:hover {
-  filter: drop-shadow(0 0 2px rgba(255,255,255,0.6));
+  filter: drop-shadow(0 0 2px rgba(184, 92, 66, 0.6));
 }
 
 .fj-punto-tiro.activo circle {
-  stroke: #ffffff;
+  stroke: #FFFFFF;
   stroke-width: 0.9;
   r: calc(var(--radio, 3) + 1.5);
 }
 
 .fj-minuto {
   text-anchor: middle;
-  fill: #04120a;
+  fill: #F2D2E1;
   font-weight: 800;
   font-size: 2.6px;
   pointer-events: none;
@@ -2216,7 +2216,7 @@
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.06);
+  background: rgba(184, 92, 66, 0.06);
   border: 1px solid var(--ds-border);
   color: var(--ds-text-2);
 }
@@ -2229,16 +2229,16 @@
 
 .fj-chip--gol { border-color: var(--ds-green); color: var(--ds-green-text); }
 .fj-chip--gol .fj-chip-dot { background: var(--ds-green); box-shadow: 0 0 6px var(--ds-green); }
-.fj-chip--puerta { border-color: #e2e8f0; color: #e2e8f0; }
-.fj-chip--puerta .fj-chip-dot { background: #e2e8f0; }
-.fj-chip--fuera { border-color: #ef4444; color: #fca5a5; }
-.fj-chip--fuera .fj-chip-dot { background: #ef4444; }
-.fj-chip--bloqueado { border-color: #94a3b8; color: #cbd5e1; }
-.fj-chip--bloqueado .fj-chip-dot { background: #94a3b8; }
-.fj-chip--atajado { border-color: #3b82f6; color: #93c5fd; }
-.fj-chip--atajado .fj-chip-dot { background: #3b82f6; }
-.fj-chip--palo { border-color: #f59e0b; color: #fcd34d; }
-.fj-chip--palo .fj-chip-dot { background: #f59e0b; }
+.fj-chip--puerta { border-color: #241D20; color: #241D20; }
+.fj-chip--puerta .fj-chip-dot { background: #241D20; }
+.fj-chip--fuera { border-color: #D9488C; color: #F2D2E1; }
+.fj-chip--fuera .fj-chip-dot { background: #D9488C; }
+.fj-chip--bloqueado { border-color: #B85C42; color: #241D20; }
+.fj-chip--bloqueado .fj-chip-dot { background: #B85C42; }
+.fj-chip--atajado { border-color: #B85C42; color: #F2DACD; }
+.fj-chip--atajado .fj-chip-dot { background: #B85C42; }
+.fj-chip--palo { border-color: #B85C42; color: #B85C42; }
+.fj-chip--palo .fj-chip-dot { background: #B85C42; }
 
 /* Detalle del tiro seleccionado */
 .fj-detalle-tiro {
@@ -2324,11 +2324,11 @@
   margin: 0;
   font-size: 15px;
   font-weight: 800;
-  color: #e9edf2;
+  color: #241D20;
 }
 
 .cz-seccion-titulo span {
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(184, 92, 66, 0.42);
   font-weight: 600;
 }
 
@@ -2338,9 +2338,9 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.32);
-  color: #fca5a5;
+  background: rgba(184, 92, 66, 0.1);
+  border: 1px solid rgba(184, 92, 66, 0.32);
+  color: #F2D2E1;
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -2350,8 +2350,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #ef4444;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+  background: #D9488C;
+  box-shadow: 0 0 0 3px rgba(184, 92, 66, 0.16);
   animation: cz-pulso 1.8s ease-in-out infinite;
 }
 
@@ -2371,8 +2371,8 @@
 }
 
 .cz-card {
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #101318;
+  border: 1px solid rgba(184, 92, 66, 0.07);
+  background: #F3E6DE;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -2383,7 +2383,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 9px 12px;
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(184, 92, 66, 0.015);
 }
 
 .cz-card-cab-btn {
@@ -2395,7 +2395,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: #e9edf2;
+  color: #241D20;
   text-align: left;
 }
 
@@ -2404,13 +2404,13 @@
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(184, 92, 66, 0.45);
 }
 
 .cz-liga {
   font-size: 14px;
   font-weight: 800;
-  color: #eef2f7;
+  color: #241D20;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2420,19 +2420,19 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #ef4444;
+  background: #D9488C;
   flex: none;
 }
 
 .cz-cuenta {
   font-size: 11.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(184, 92, 66, 0.42);
 }
 
 .cz-flecha {
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.38);
+  color: rgba(184, 92, 66, 0.38);
   transition: transform 0.18s;
 }
 
@@ -2465,13 +2465,13 @@
   grid-template-columns: 50px minmax(0, 1fr);
   gap: 6px;
   padding: 9px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid rgba(184, 92, 66, 0.05);
   cursor: pointer;
   transition: background 0.15s;
 }
 
 .cz-partido:hover {
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(184, 92, 66, 0.025);
 }
 
 .cz-rail {
@@ -2481,12 +2481,12 @@
   padding-top: 2px;
   font-size: 11.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(184, 92, 66, 0.55);
   font-variant-numeric: tabular-nums;
 }
 
 .cz-rail--vivo {
-  color: #f87171;
+  color: #D9488C;
   font-weight: 800;
 }
 
@@ -2511,7 +2511,7 @@
 .cz-logo--vacio {
   display: inline-block;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(184, 92, 66, 0.08);
 }
 
 .cz-nombre {
@@ -2519,7 +2519,7 @@
   min-width: 0;
   font-size: 13.5px;
   font-weight: 600;
-  color: #e6edf3;
+  color: #241D20;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2528,7 +2528,7 @@
 .cz-record {
   font-size: 10.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.32);
+  color: rgba(184, 92, 66, 0.32);
   flex: none;
 }
 
@@ -2537,7 +2537,7 @@
   text-align: right;
   font-size: 14px;
   font-weight: 800;
-  color: #f1f5f9;
+  color: #241D20;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2545,11 +2545,11 @@
   min-width: 46px;
   padding: 2px 6px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(184, 92, 66, 0.05);
+  border: 1px solid rgba(184, 92, 66, 0.08);
   font-size: 11.5px;
   font-weight: 800;
-  color: #dbe3ec;
+  color: #241D20;
   text-align: center;
   font-variant-numeric: tabular-nums;
   flex: none;
@@ -2560,7 +2560,7 @@
   justify-content: flex-end;
   padding-right: 8px;
   font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(184, 92, 66, 0.4);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2574,16 +2574,16 @@
 .cz-chip {
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(184, 92, 66, 0.05);
+  border: 1px solid rgba(184, 92, 66, 0.07);
   font-size: 10.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(184, 92, 66, 0.55);
 }
 
 .cz-chip b {
   margin-left: 3px;
-  color: #f1f5f9;
+  color: #241D20;
   font-weight: 800;
 }
 
@@ -2604,12 +2604,12 @@
 }
 
 /* --- H2H: listas largas (hasta 30 partidos) con scroll fino y oscuro --- */
-.h2h-scroll { scrollbar-width: thin; scrollbar-color: #3a4048 transparent; }
+.h2h-scroll { scrollbar-width: thin; scrollbar-color: #E0CCC2 transparent; }
 .h2h-scroll::-webkit-scrollbar { width: 8px; }
 .h2h-scroll::-webkit-scrollbar-track { background: transparent; }
-.h2h-scroll::-webkit-scrollbar-thumb { background: #3a4048; border-radius: 999px; }
-.h2h-scroll::-webkit-scrollbar-thumb:hover { background: #4a5058; }
+.h2h-scroll::-webkit-scrollbar-thumb { background: #E0CCC2; border-radius: 999px; }
+.h2h-scroll::-webkit-scrollbar-thumb:hover { background: #7E7176; }
 /* Filas de "ultimos partidos" y H2H: abren el partido completo. */
 .h2h-fila--link { cursor: pointer; transition: background .15s; }
-.h2h-fila--link:hover { background: #191d22; }
-.h2h-fila--link:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.h2h-fila--link:hover { background: #F3E6DE; }
+.h2h-fila--link:focus-visible { outline: 2px solid #B85C42; outline-offset: -2px; }

@@ -51,8 +51,8 @@ export default class ErrorBoundary extends Component {
       return (
         <div style={shell}>
           <div style={{ fontSize: 44 }}>⚙️</div>
-          <h2 style={{ margin: 0, color: "#ececec" }}>Recuperando la app...</h2>
-          <p style={{ margin: 0, color: "#8b95a1" }}>Un momento, se está recargando la pantalla.</p>
+          <h2 style={{ margin: 0, color: "#241D20" }}>Recuperando la app...</h2>
+          <p style={{ margin: 0, color: "#7E7176" }}>Un momento, se está recargando la pantalla.</p>
         </div>
       );
     }
@@ -60,15 +60,15 @@ export default class ErrorBoundary extends Component {
     return (
       <div style={shell}>
         <div style={{ fontSize: 44 }}>🔧</div>
-        <h2 style={{ margin: 0, color: "#ececec" }}>Algo salió mal en la pantalla</h2>
-        <p style={{ margin: 0, color: "#8b95a1", maxWidth: 420 }}>
+        <h2 style={{ margin: 0, color: "#241D20" }}>Algo salió mal en la pantalla</h2>
+        <p style={{ margin: 0, color: "#7E7176", maxWidth: 420 }}>
           La app se detuvo por un error inesperado. Toca el botón para
           recuperarla: tu sesión y tus datos se conservan.
         </p>
         <button type="button" onClick={() => window.location.reload()} style={btn}>
           🔄 Recargar ahora
         </button>
-        <details style={{ color: "#5c6670", fontSize: 11, maxWidth: 460 }}>
+        <details style={{ color: "#7E7176", fontSize: 11, maxWidth: 460 }}>
           <summary style={{ cursor: "pointer" }}>Detalles técnicos</summary>
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
             {String(error?.message || error)}
@@ -88,16 +88,16 @@ const shell = {
   gap: 14,
   textAlign: "center",
   padding: 24,
-  background: "#0b0f14",
+  background: "#F3E6DE",
 };
 
 const btn = {
   marginTop: 6,
   padding: "12px 22px",
-  border: "1px solid #4ade80",
+  border: "1px solid #D9488C",
   borderRadius: 10,
-  background: "rgba(74, 222, 128, 0.12)",
-  color: "#4ade80",
+  background: "rgba(217, 72, 140, 0.12)",
+  color: "#D9488C",
   fontWeight: 800,
   fontSize: 14,
   cursor: "pointer",

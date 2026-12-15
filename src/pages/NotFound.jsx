@@ -9,8 +9,8 @@ import { useEffect } from "react";
 
 const DARK = {
   minHeight: "100vh",
-  background: "#0b0f14",
-  color: "#e6edf3",
+  background: "#F3E6DE",
+  color: "#241D20",
   fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
   display: "flex",
   alignItems: "center",
@@ -20,7 +20,7 @@ const DARK = {
   textAlign: "center",
 };
 
-const LINK = { color: "#4ade80", fontWeight: 700, textDecoration: "underline" };
+const LINK = { color: "#D9488C", fontWeight: 700, textDecoration: "underline" };
 
 export default function NotFound() {
   useEffect(() => {
@@ -39,8 +39,8 @@ export default function NotFound() {
       <div style={{ maxWidth: 520 }}>
         <div style={{ fontSize: 64, lineHeight: 1 }}>🔍</div>
         <h1 style={{ margin: "14px 0 6px", fontSize: 24 }}>Página no encontrada</h1>
-        <p style={{ margin: "0 0 18px", color: "#8b95a1", fontSize: 14, lineHeight: 1.6 }}>
-          La dirección <code style={{ color: "#c9d1d9" }}>{typeof window !== "undefined" ? window.location.pathname : ""}</code>{" "}
+        <p style={{ margin: "0 0 18px", color: "#7E7176", fontSize: 14, lineHeight: 1.6 }}>
+          La dirección <code style={{ color: "#241D20" }}>{typeof window !== "undefined" ? window.location.pathname : ""}</code>{" "}
           no existe o cambió de sitio.
         </p>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>

@@ -49,37 +49,36 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Superficies */
-  --background: #0b0e14;
-  --foreground: #eef1f6;
-  --card: #141826;
-  --card-foreground: #eef1f6;
-  --popover: #171b2b;
-  --popover-foreground: #eef1f6;
+  /* Superficies (tema claro crema) */
+  --background: #EADDD5;
+  --foreground: #241D20;
+  --card: #F3E6DE;
+  --card-foreground: #241D20;
+  --popover: #F3E6DE;
+  --popover-foreground: #241D20;
 
   /* Marca */
-  --primary: #22c55e;
-  --primary-foreground: #06130a;
-  --accent: #6d5df6;
+  --primary: #D9488C;
+  --primary-foreground: #ffffff;
+  --accent: #B85C42;
   --accent-foreground: #ffffff;
-  --gold: #f5c542;
-  --gold-foreground: #16130a;
+  --gold: #B85C42;
+  --gold-foreground: #ffffff;
 
   /* Neutros */
-  --secondary: #1b2032;
-  --secondary-foreground: #eef1f6;
-  --muted: #1a1f2e;
-  /* 6.0:1 sobre --card: reemplaza los #5d6577 / #6d7690 que fallaban AA */
-  --muted-foreground: #8e97ac;
+  --secondary: #EFDCD2;
+  --secondary-foreground: #241D20;
+  --muted: #EFDCD2;
+  --muted-foreground: #7E7176;
 
-  --destructive: #ef4444;
+  --destructive: #B85C42;
   --destructive-foreground: #ffffff;
 
-  --border: #262c3d;
-  --input: #303749;
-  --ring: #22c55e;
+  --border: #E0CCC2;
+  --input: #E0CCC2;
+  --ring: #D9488C;
 
   --radius: 0.75rem;
 
