@@ -883,15 +883,10 @@
   gap: 8px;
   padding: 6px 0 10px;
   margin: -6px 0 12px;
-  /* Antes terminaba en blanco fijo (#FFFFFF) y en modo oscuro salia un
-     bloque blanco enorme encima de las tarjetas. Ahora usa el fondo del
-     tema y se desvanece. */
-  background: linear-gradient(
-    180deg,
-    var(--tsb-bg) 78%,
-    rgba(var(--tsb-bg-rgb), 0)
-  );
-  backdrop-filter: blur(10px);
+  /* Fondo SOLIDO del tema (sin degradado ni blur): con el degradado
+     transparente y backdrop-filter se veian las tarjetas cortadas y
+     borrosas detras de la barra al hacer scroll. */
+  background: var(--tsb-bg);
 }
 
 .props-toolbar-fila {
