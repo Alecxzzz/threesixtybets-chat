@@ -698,8 +698,11 @@
   margin: 0 auto 8px;
 }
 
+/* Solo la foto y la inicial: antes era ".fj-avatar > span" y también
+   agrandaba el badge .fj-nota a 64px, tapando la foto con un círculo.
+*/
 .fj-avatar img,
-.fj-avatar > span {
+.fj-avatar > .fj-inicial {
   width: 64px;
   height: 64px;
   border-radius: 50%;
