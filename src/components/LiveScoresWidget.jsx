@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./LiveScoresWidget.css";
 
-const API = import.meta.env.VITE_API_URL || "https://threesixtybets-ai-hosting.up.railway.app";
+const API = import.meta.env.VITE_API_URL || "https://api.threesixtybets.xyz";
 
 export default function LiveScoresWidget() {
   const [scores, setScores] = useState([]);

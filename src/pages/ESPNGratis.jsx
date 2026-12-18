@@ -7,7 +7,7 @@ import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
 
 const API_URL = (
   import.meta.env.VITE_API_URL ||
-  "https://xn--sixtyserver--b61q52a.up.railway.app"
+  "https://api.threesixtybets.xyz"
 ).replace(/\/$/, "");
 
 const DARK = {
