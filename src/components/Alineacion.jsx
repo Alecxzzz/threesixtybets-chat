@@ -82,10 +82,10 @@ function nombreCorto(nombre) {
 function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, onAbrir }) {
   const nombre = String(jugador?.nombre || "").trim();
   const corto = nombreCorto(nombre);
-  const esProbable = tipo === "probable" || tipo === "probable_parcial";
-  // Sin % de titularidad conocido (p. ej. probable de ESPN) no se pinta etiqueta.
-  const etiqueta = esProbable ? (jugador?.posibilidad != null ? `${jugador.posibilidad}%` : null) : jugador?.nota;
-  const fondo = esProbable ? "#B85C42" : colorNota(jugador?.nota);
+  // La etiqueta es la NOTA real (en el once probable, el promedio de sus
+  // ultimos partidos). Ya no se muestra el % de titularidad.
+  const etiqueta = jugador?.nota != null ? Number(jugador.nota).toFixed(1) : null;
+  const fondo = colorNota(jugador?.nota);
   // El visitante lleva el nombre encima de la foto: así los dos equipos no se
   // pisan en el medio campo. El local lo lleva debajo, como en la referencia.
   const arriba = tono === "visita";
@@ -142,8 +142,7 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
 }
 
 function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, onAbrir }) {
-  const esProbable = tipo === "probable" || tipo === "probable_parcial";
-  const etiqueta = esProbable ? (jugador?.posibilidad != null ? `${jugador.posibilidad}%` : null) : jugador?.nota;
+  const etiqueta = jugador?.nota != null ? Number(jugador.nota).toFixed(1) : null;
   return (
     <li
       className={`alz-fila${onAbrir ? " alz-fila-click" : ""}`}
@@ -173,7 +172,7 @@ function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, onAbrir
       {etiqueta != null && etiqueta !== "" ? (
         <span
           className="alz-fila-nota"
-          style={{ background: esProbable ? "#B85C42" : colorNota(jugador?.nota) }}
+          style={{ background: colorNota(jugador?.nota) }}
         >
           {etiqueta}
         </span>
