@@ -581,18 +581,17 @@
   display: block; font-size: 9.5px; font-weight: 700; color: var(--tsb-text); line-height: 1.1;
 }
 .alz-jug2-nombre--top { margin: 0 0 2px; }
+/* Nota: debajo del nombre (local) o del bloque del jugador (visita), no
+   encima de la cara. Va en el flujo normal del boton. */
 .alz-jug2-nota {
-  position: absolute;
-  left: 50%; bottom: 18px;
-  transform: translateX(-50%);
+  margin-top: 3px;
   min-width: 26px; padding: 1px 5px;
   border-radius: 6px;
   font-size: 11px; font-weight: 800; color: #FFFFFF;
   border: 1.5px solid #FFFFFF;
   box-shadow: 0 2px 6px rgba(var(--tsb-accent2-rgb), 0.5);
-  z-index: 2;
+  line-height: 1.25;
 }
-.alz-jug2--arriba .alz-jug2-nota { bottom: auto; top: 18px; }
 .alz-jug2-gol {
   position: absolute; top: -2px; left: -2px; z-index: 3;
   font-size: 11px; background: var(--tsb-surface); border: 1px solid var(--tsb-accent-2);
@@ -612,7 +611,7 @@
   .alz-jug2 { width: 68px; }
   .alz-jug2-foto { width: 42px; height: 42px; flex-basis: 42px; }
   .alz-jug2-nombre { font-size: 10px; }
-  .alz-jug2-nota { bottom: 15px; font-size: 10px; min-width: 22px; }
+  .alz-jug2-nota { font-size: 10px; min-width: 22px; }
 }
 
 /* chips de gol / asistencia en la vista lista */

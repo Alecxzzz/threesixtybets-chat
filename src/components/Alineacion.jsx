@@ -133,10 +133,10 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
         {goles > 0 ? <span className="alz-jug2-gol" aria-hidden="true">⚽{goles > 1 ? goles : ""}</span> : null}
         {asistencias > 0 ? <span className="alz-jug2-asist" aria-hidden="true">A{asistencias > 1 ? asistencias : ""}</span> : null}
       </span>
+      {!arriba ? <span className="alz-jug2-nombre alz-jug2-nombre--bot">{nombreLinea}</span> : null}
       {etiqueta !== undefined && etiqueta !== null && etiqueta !== "" ? (
         <span className="alz-jug2-nota" style={{ background: fondo }}>{etiqueta}</span>
       ) : null}
-      {!arriba ? <span className="alz-jug2-nombre alz-jug2-nombre--bot">{nombreLinea}</span> : null}
     </button>
   );
 }
