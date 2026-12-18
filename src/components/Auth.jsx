@@ -96,8 +96,18 @@ function Auth({ onAuth }) {
       return;
     }
 
-    if (password.length < 6) {
-      setError("La contrasena debe tener al menos 6 caracteres.");
+    if (isSignUp) {
+      // Misma politica que el backend (security.validar_password).
+      if (password.length < 12) {
+        setError("La contrasena debe tener al menos 12 caracteres.");
+        return;
+      }
+      if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+        setError("La contrasena debe mezclar letras y numeros.");
+        return;
+      }
+    } else if (!password) {
+      setError("Escribe tu contrasena.");
       return;
     }
 
@@ -173,7 +183,7 @@ function Auth({ onAuth }) {
               value={form.password}
               onChange={(e) => updateField("password", e.target.value)}
               autoComplete={isSignUp ? "new-password" : "current-password"}
-              placeholder="Minimo 6 caracteres"
+              placeholder={isSignUp ? "Minimo 12 caracteres, letras y numeros" : "Tu contrasena"}
             />
           </label>
 
@@ -187,8 +197,9 @@ function Auth({ onAuth }) {
                 placeholder="SIXTYBETS-XXXX-XXXX"
               />
               <span className="auth-hint">
-                Sin codigo entras GRATIS con picks limitados. Con codigo, tu
-                membresia se activa de una.
+                Usa al menos 12 caracteres, con letras y numeros. Sin codigo
+                entras GRATIS con picks limitados. Con codigo, tu membresia se
+                activa de una.
               </span>
             </label>
           )}

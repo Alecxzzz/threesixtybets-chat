@@ -17,6 +17,40 @@ function handleExpiredSession() {
   window.dispatchEvent(new Event("threesixtybets:session-expired"));
 }
 
+// El backend puede responder `detail` como texto o como lista de errores de
+// validacion (FastAPI). Antes se pasaba tal cual a Error y la web mostraba
+// "[object Object]". Aqui se convierte siempre en texto legible.
+function mensajeDeError(data, text, status) {
+  const detalle = data?.detail ?? data?.message;
+  if (typeof detalle === "string" && detalle.trim()) return detalle;
+  if (Array.isArray(detalle)) {
+    const partes = detalle
+      .map((item) => {
+        if (typeof item === "string") return item;
+        const msg = item?.msg || item?.message;
+        if (typeof msg !== "string") return "";
+        const campo = Array.isArray(item?.loc) ? item.loc[item.loc.length - 1] : "";
+        const minimo = msg.match(/at least (\d+) character/i);
+        const maximo = msg.match(/at most (\d+) character/i);
+        if (minimo) {
+          return `${campo === "password" ? "La contrasena" : `El campo ${campo}`} debe tener al menos ${minimo[1]} caracteres.`;
+        }
+        if (maximo) {
+          return `${campo === "password" ? "La contrasena" : `El campo ${campo}`} es demasiado larga.`;
+        }
+        if (/field required/i.test(msg)) return "Falta un campo obligatorio.";
+        return msg;
+      })
+      .filter(Boolean);
+    if (partes.length) return partes.join(" ");
+  }
+  if (detalle && typeof detalle === "object") {
+    if (typeof detalle.msg === "string") return detalle.msg;
+    if (typeof detalle.message === "string") return detalle.message;
+  }
+  return text.trim().slice(0, 200) || `Error ${status}`;
+}
+
 async function readJson(res, { authRequired = true } = {}) {
   const text = await res.text();
   // Cuando el servidor falla de verdad responde texto plano ("Internal Server
@@ -35,9 +69,7 @@ async function readJson(res, { authRequired = true } = {}) {
       throw new AuthExpiredError();
     }
 
-    throw new Error(
-      data?.detail || data?.message || text.trim().slice(0, 200) || `Error ${res.status}`
-    );
+    throw new Error(mensajeDeError(data, text, res.status));
   }
 
   return data;
