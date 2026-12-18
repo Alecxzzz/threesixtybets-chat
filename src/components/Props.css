@@ -187,7 +187,7 @@
   flex: 0 0 42px;
   border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--tsb-surface-2), #FFFFFF);
+  background: linear-gradient(135deg, var(--tsb-surface-2), var(--tsb-surface));
   border: 1px solid rgba(var(--tsb-accent2-rgb), 0.1);
   display: grid;
   place-items: center;
@@ -803,7 +803,8 @@
   padding: 7px 12px;
   border-radius: 11px;
   border: 1px solid rgba(var(--tsb-accent2-rgb), 0.07);
-  background: rgba(var(--tsb-accent-rgb), 0.94);
+  background: rgba(var(--tsb-surface-rgb), 0.94);
+  border-color: rgba(var(--tsb-accent-rgb), 0.35);
   backdrop-filter: blur(8px);
 }
 
@@ -882,10 +883,13 @@
   gap: 8px;
   padding: 6px 0 10px;
   margin: -6px 0 12px;
+  /* Antes terminaba en blanco fijo (#FFFFFF) y en modo oscuro salia un
+     bloque blanco enorme encima de las tarjetas. Ahora usa el fondo del
+     tema y se desvanece. */
   background: linear-gradient(
     180deg,
-    #FFFFFF 72%,
-    rgba(var(--tsb-accent-rgb), 0.9)
+    var(--tsb-bg) 78%,
+    rgba(var(--tsb-bg-rgb), 0)
   );
   backdrop-filter: blur(10px);
 }
