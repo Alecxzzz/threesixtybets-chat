@@ -39,7 +39,7 @@ function textoLadoTendencia(it) {
   const lado = String(it?.lado || "").toLowerCase();
   const mercado = String(it?.mercado || "").toUpperCase();
   const linea = it?.linea;
-  if (mercado.startsWith("MONEY_LINE")) return "Gana";
+  if (mercado.startsWith("MONEY_LINE") || mercado.startsWith("GANADOR")) return "Gana";
   if (lado === "over") return `Más de ${linea != null ? linea : ""}`.trim();
   if (lado === "under") return `Menos de ${linea != null ? linea : ""}`.trim();
   if (lado === "cover") {
