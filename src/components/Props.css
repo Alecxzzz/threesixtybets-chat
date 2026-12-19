@@ -225,7 +225,7 @@
 }
 
 .props-id small {
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -248,7 +248,7 @@
 .props-cuota em {
   font-style: normal;
   font-size: 0.66rem;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
 }
 
 /* Prop + lado */
@@ -278,16 +278,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* El lado va sobre fondo solido del acento: --tsb-pink-soft es el color de
+   texto pensado para ir ENCIMA del acento (cambia con el tema). Antes el texto
+   era pink-soft sobre un fondo translucido y en modo oscuro no se leia. */
 .props-lado.over {
   color: var(--tsb-pink-soft);
-  background: rgba(var(--tsb-accent-rgb), 0.14);
-  border: 1px solid rgba(var(--tsb-accent-rgb), 0.3);
+  background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent));
+  border: 1px solid transparent;
 }
 
 .props-lado.under {
-  color: var(--tsb-peach);
-  background: rgba(var(--tsb-accent-rgb), 0.14);
-  border: 1px solid rgba(var(--tsb-accent-rgb), 0.3);
+  color: var(--tsb-pink-soft);
+  background: linear-gradient(135deg, var(--tsb-accent-2), var(--tsb-accent-2));
+  border: 1px solid transparent;
 }
 
 /* Barras: una por partido (con su cantidad debajo), crecen al entrar */
@@ -331,8 +334,9 @@
 .props-barra-val {
   text-align: center;
   font-size: 0.64rem;
+  font-weight: 600;
   line-height: 1;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -356,7 +360,7 @@
   gap: 8px;
   margin-top: 8px;
   font-size: 0.72rem;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
 }
 
 .props-media b {
@@ -367,7 +371,7 @@
 
 .props-media em {
   font-style: normal;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
 }
 
 
@@ -383,7 +387,7 @@
   font-size: 0.75rem;
 }
 
-.props-racha { color: var(--tsb-text-3); }
+.props-racha { color: var(--tsb-text-2); }
 .props-racha b { color: var(--tsb-text); font-size: 0.86rem; }
 
 .props-edge {
@@ -400,8 +404,7 @@
 
 .props-edge.neg {
   color: var(--tsb-pink-soft);
-  background: rgba(var(--tsb-accent2-rgb), 0.16);
-  border: 1px solid rgba(var(--tsb-accent2-rgb), 0.3);
+  background: linear-gradient(135deg, var(--tsb-accent-2), var(--tsb-accent-2));
 }
 
 .props-edge.neutro {
@@ -651,7 +654,8 @@
   align-items: center;
   gap: 8px;
   font-size: 0.66rem;
-  color: var(--tsb-text-3);
+  font-weight: 700;
+  color: var(--tsb-text-2);
 }
 
 .props-cmp-row > span {
@@ -696,8 +700,9 @@
 .props-justa {
   display: block;
   margin-top: 2px;
-  font-size: 0.6rem;
-  color: var(--tsb-text-3);
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--tsb-text-2);
   white-space: nowrap;
 }
 
@@ -715,8 +720,8 @@
   color: var(--tsb-text-3);
 }
 
-.props-edge.suave.pos { color: var(--tsb-pink-soft); }
-.props-edge.suave.neg { color: var(--tsb-pink-soft); }
+.props-edge.suave.pos { color: var(--tsb-accent); }
+.props-edge.suave.neg { color: var(--tsb-accent-2); }
 
 @media (max-width: 560px) {
   .props-toolbar { gap: 8px; }
@@ -761,7 +766,7 @@
 }
 
 .props-record .verde { color: var(--tsb-accent); font-weight: 700; }
-.props-record .rojo { color: var(--tsb-pink-soft); font-weight: 700; }
+.props-record .rojo { color: var(--tsb-accent-2); font-weight: 700; }
 
 /* Veredicto de una prop ya cerrada */
 .props-veredicto {
@@ -780,8 +785,7 @@
 
 .props-veredicto.no {
   color: var(--tsb-pink-soft);
-  background: rgba(var(--tsb-accent2-rgb), 0.18);
-  border: 1px solid rgba(var(--tsb-accent2-rgb), 0.3);
+  background: linear-gradient(135deg, var(--tsb-accent-2), var(--tsb-accent-2));
 }
 
 /* ======================= agrupado por partido ============================ */
@@ -869,7 +873,7 @@
   gap: 12px;
   flex: 0 0 auto;
   font-size: 0.66rem;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1109,9 +1113,9 @@
 
 .props-barra-fecha {
   text-align: center;
-  font-size: 0.54rem;
+  font-size: 0.58rem;
   line-height: 1;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1190,7 +1194,7 @@
   border: 1px solid rgba(var(--tsb-accent2-rgb), 0.06);
   font-size: 0.7rem;
   line-height: 1.35;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
 }
 
 .props-senales li span { flex: 1; min-width: 0; }
@@ -1226,7 +1230,7 @@
   min-width: 36px;
   font-size: 0.66rem;
   letter-spacing: 0.06em;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
 }
 
 .props-juego-eq span {
@@ -1239,7 +1243,7 @@
 .props-juego-hora {
   flex: 0 0 auto;
   font-size: 0.64rem;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -1265,7 +1269,7 @@
   font-size: 0.58rem;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--tsb-text-3);
+  color: var(--tsb-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
