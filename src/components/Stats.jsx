@@ -859,19 +859,29 @@ function Stats() {
     const session = getStoredSession();
     if (!session) return;
     setLoading(true);
-    try {
-      const result = await fetchSportGames(session, sport, league, dayFilter);
-      setData(result);
-      setError(result?.error || null);
-      setLastUpdate(new Date());
-    } catch (err) {
-      if (err?.name === "AbortError") {
-        setError("La carga tardo demasiado. Reintenta en unos segundos.");
-      } else {
-        setError(err.message);
+    // Un reintento automatico si se aborta por timeout: la primera carga en
+    // frio del backend (futbol) puede rozar el limite.
+    for (let intento = 0; intento < 2; intento++) {
+      try {
+        const result = await fetchSportGames(session, sport, league, dayFilter);
+        setData(result);
+        setError(result?.error || null);
+        setLastUpdate(new Date());
+        setLoading(false);
+        return;
+      } catch (err) {
+        if (err?.name === "AbortError" && intento === 0) {
+          await new Promise((r) => setTimeout(r, 2000));
+          continue;
+        }
+        if (err?.name === "AbortError") {
+          setError("La carga tardo demasiado. Reintenta en unos segundos.");
+        } else {
+          setError(err.message);
+        }
+        setLoading(false);
+        return;
       }
-    } finally {
-      setLoading(false);
     }
   }, [sport, league, dayFilter]);
 

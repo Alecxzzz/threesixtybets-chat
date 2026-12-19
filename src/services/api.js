@@ -605,7 +605,7 @@ export async function fetchSportGames(session, sport, league, dia = null) {
   if (league) params.set("league", league);
   if (dia !== null && dia !== undefined && dia !== "") params.set("dia", String(dia));
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25000);
+  const timer = setTimeout(() => ctrl.abort(), 60000);
   try {
     const res = await fetch(`${API_URL}/stats/live?${params}`, {
       headers: authHeaders(session),
@@ -683,7 +683,7 @@ export async function fetchGameDetail(session, sport, eventId, league) {
   const params = new URLSearchParams({ sport, event_id: eventId });
   if (league) params.set("league", league);
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25000);
+  const timer = setTimeout(() => ctrl.abort(), 45000);
   try {
     const res = await fetch(`${API_URL}/stats/game?${params}`, {
       headers: authHeaders(session),
