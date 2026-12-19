@@ -272,14 +272,14 @@ function TablaPosiciones({ league }) {
   }
 
   function chipForma(res) {
-    const color = res === "W" ? "#6F8F7A" : res === "L" ? "#6F8F7A" : "#7E7176";
+    const color = res === "W" ? "#3F7A58" : res === "L" ? "#B8482F" : "#7D7068";
     return (
-      <span key={res + Math.random()} style={{
+      <span key={res + Math.random()} title={res === "W" ? "Ganado" : res === "L" ? "Perdido" : "Empatado"} style={{
         background: color, color: "#FFFFFF", borderRadius: 4,
         fontSize: 9, fontWeight: 800, padding: "2px 4px", minWidth: 14,
         display: "inline-flex", justifyContent: "center",
       }}>
-        {res === "W" ? "W" : res === "L" ? "L" : "D"}
+        {res === "W" ? "G" : res === "L" ? "P" : "E"}
       </span>
     );
   }

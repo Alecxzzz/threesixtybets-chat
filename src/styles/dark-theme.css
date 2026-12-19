@@ -31,6 +31,8 @@
   --tsb-accent-strong: #B4D2BA;
   --tsb-accent-soft: #6E8F78;
   --tsb-accent-2-soft: #A97C63;
+  /* Sobre fondos de acento claros (modo oscuro) el texto va oscuro */
+  --tsb-on-accent: #171210;
 
   /* Tokens del design system y de Tailwind */
   --ds-text: var(--tsb-text);

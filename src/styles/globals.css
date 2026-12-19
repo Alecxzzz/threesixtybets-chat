@@ -4548,7 +4548,7 @@ button {
 }
 
 .dpf-res.p {
-  background: linear-gradient(180deg, var(--tsb-accent), var(--tsb-accent));
+  background: linear-gradient(180deg, var(--tsb-accent-2), var(--tsb-accent-2));
   color: #FFFFFF;
 }
 

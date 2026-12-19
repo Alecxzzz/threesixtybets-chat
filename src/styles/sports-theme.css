@@ -43,6 +43,8 @@
   --ds-purple: var(--tsb-accent);
   --ds-gold: var(--tsb-accent-2);
   --ds-radius: 24px;
+  /* Texto legible encima de los botones con fondo de acento */
+  --tsb-on-accent: #FFFFFF;
   color-scheme: light;
 }
 
@@ -1744,4 +1746,22 @@ th {
 
 .h2h-gana--empate {
   background: #7D7068;
+}
+
+/* Botones activos del detalle: fondo de acento y texto con contraste real */
+.alz-tab.activo {
+  background: var(--tsb-accent-strong) !important;
+  color: var(--tsb-on-accent) !important;
+}
+
+.alz-chip.activo {
+  background: var(--tsb-accent-2) !important;
+  border-color: var(--tsb-accent-2) !important;
+  color: var(--tsb-on-accent) !important;
+}
+
+.sd-tab.activa,
+.sd-tab.active {
+  background: linear-gradient(135deg, var(--tsb-accent-strong), var(--tsb-accent)) !important;
+  color: var(--tsb-on-accent) !important;
 }
