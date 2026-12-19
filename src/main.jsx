@@ -28,6 +28,14 @@ try {
 // para que cuente también las páginas que fallan al renderizar.
 registrarVista();
 
+// Service worker: habilita la instalacion como app en Chrome y Edge de
+// escritorio (sin el, el navegador no ofrece el dialogo de instalar).
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
 // Rutas publicas que NO pasan por el App ni por la pantalla de Auth:
 //   /espn-gratis  -> reproductor ESPN Deportes gratis (2 horas)
 //   /privacidad   -> Politica de Privacidad
