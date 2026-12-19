@@ -52,6 +52,34 @@ const TITULOS = {
   Goals: "Goles",
   "Expected goals (xG)": "Goles esperados (xG)",
   "Expected assists (xA)": "Asistencias esperadas (xA)",
+  "Expected goals on target (xGOT)": "Goles esperados a puerta (xGOT)",
+  "xG open play": "xG en jugada",
+  "xG set play": "xG a balón parado",
+  "xG non-penalty": "xG sin penalti",
+  "xG on target (xGOT)": "xG a puerta (xGOT)",
+  "Xg": "xG",
+  "Hit woodwork": "Al palo",
+  "Shots inside box": "Tiros dentro del área",
+  "Shots outside box": "Tiros fuera del área",
+  "Accurate long balls": "Pases largos acertados",
+  "Accurate crosses": "Centros acertados",
+  Throws: "Saques de banda",
+  "Keeper saves": "Paradas del portero",
+  "Ground duels won": "Duelos en el suelo ganados",
+  "Aerial duels won": "Duelos aéreos ganados",
+  "Successful dribbles": "Regates logrados",
+  "Possession %": "Posesión %",
+  "Big chances created": "Ocasiones claras creadas",
+  "Passes into final third": "Pases al último tercio",
+  "Saves inside box": "Paradas dentro del área",
+  totalLongBalls: "Pases largos totales",
+  accurateLongBalls: "Pases largos acertados",
+  longballPct: "Precisión de pase largo",
+  blockedShots: "Tiros bloqueados",
+  effectiveTackles: "Entradas ganadas",
+  tacklePct: "Precisión de entradas",
+  effectiveClearance: "Despejes efectivos",
+  totalClearance: "Despejes totales",
   Shots: "Tiros",
   Defence: "Defensa",
   Duels: "Duelos",
@@ -85,7 +113,8 @@ function textoSobre(hex) {
   const g = parseInt(limpio.slice(2, 4), 16);
   const b = parseInt(limpio.slice(4, 6), 16);
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.62 ? "#F2DACD" : "#FFFFFF";
+  // Fondo claro -> texto oscuro; fondo oscuro -> texto blanco.
+  return lum > 0.6 ? "#241D20" : "#FFFFFF";
 }
 
 /** "169 (74%)" -> 169 · "65%" -> 65 · 65 -> 65. null si no es numérico. */
@@ -421,7 +450,9 @@ function Eventos({ eventos, equipos, descanso }) {
                 ),
               }}
             >
-              {e.jugador || e.tipo}
+              {e.tipo === "Substitution"
+                ? `Entra ${e.entra || e.jugador || "?"}`
+                : e.jugador || e.tipo}
             </b>
             {e.marcador ? (
               <em>
@@ -429,6 +460,7 @@ function Eventos({ eventos, equipos, descanso }) {
                 ({e.marcador[0]} - {e.marcador[1]})
               </em>
             ) : null}
+            {e.tipo === "Substitution" && e.sale ? <small>Sale {e.sale}</small> : null}
             {e.asistente ? <small>asist. {e.asistente}</small> : null}
           </span>
         </span>
@@ -517,8 +549,20 @@ export default function EstadisticasPartido({
   // Sin datos de FotMob: se aprovecha lo que ya traía la ficha de ESPN, pero
   // con el mismo formato (colores del equipo, badges y barras).
   if (!datos.ok) {
+    const destacaDe = (a, b) => {
+      const na = numero(a);
+      const nb = numero(b);
+      if (na === null || nb === null || na === nb) return "equal";
+      return na > nb ? "home" : "away";
+    };
     const planas = Object.entries(respaldo || {}).flatMap(([, lista]) =>
-      (lista || []).map((s) => ({ titulo: s.name, local: s.home, visita: s.away, destaca: "equal" }))
+      (lista || []).map((s) => ({
+        titulo: t(s.name),
+        local: s.home,
+        visita: s.away,
+        destaca: destacaDe(s.home, s.away),
+        grafico: /posesi|possess/i.test(s.name || ""),
+      }))
     );
     if (!planas.length) {
       return (

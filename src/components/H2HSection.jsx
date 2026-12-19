@@ -14,7 +14,9 @@ function partesFecha(dateStr) {
   return { dia: d.getDate(), mes: MESES[d.getMonth()], anio: d.getFullYear() };
 }
 
-const COLOR_RESULTADO = { G: "#6F8F7A", P: "#6F8F7A", E: "#7E7176" };
+// Colores distintos para que se vea de un vistazo si fue victoria, empate o derrota.
+const COLOR_RESULTADO = { G: "#3F7A58", P: "#B8482F", E: "#7D7068" };
+const NOMBRE_RESULTADO = { G: "Ganado", P: "Perdido", E: "Empatado" };
 
 /* ¿El equipo jugó de local en este partido? */
 function deLocal(game, team) {
@@ -67,7 +69,8 @@ function EtiquetaResultado({ resultado }) {
   if (!resultado) return null;
   return (
     <span
-      title={resultado === "G" ? "Ganado" : resultado === "P" ? "Perdido" : "Empatado"}
+      title={NOMBRE_RESULTADO[resultado] || "Empatado"}
+      aria-label={NOMBRE_RESULTADO[resultado] || "Empatado"}
       style={{
         width: 22, height: 22, borderRadius: 4, flexShrink: 0,
         display: "grid", placeItems: "center",
@@ -184,6 +187,11 @@ function TarjetaEquipo({ team, juegos, label, onOpen }) {
 function FilaH2H({ game, onOpen }) {
   const { dia, mes, anio } = partesFecha(game?.date);
   const { className, props } = propsFila(game, onOpen);
+  const hs = Number(game?.home?.score);
+  const as = Number(game?.away?.score);
+  const valido = Number.isFinite(hs) && Number.isFinite(as);
+  const resultado = valido ? (hs > as ? "G" : hs < as ? "P" : "E") : null;
+  const gana = resultado === "G" ? game?.home?.name : resultado === "P" ? game?.away?.name : null;
   return (
     <div
       {...props}
@@ -215,6 +223,14 @@ function FilaH2H({ game, onOpen }) {
       }}>
         {game?.home?.score ?? "-"}-{game?.away?.score ?? "-"}
       </span>
+      {resultado ? (
+        <span
+          className={resultado === "E" ? "h2h-gana h2h-gana--empate" : "h2h-gana"}
+          title={gana ? `Ganó ${gana}` : "Empate"}
+        >
+          {gana ? `Ganó ${gana}` : "Empate"}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -232,6 +248,14 @@ export default function H2HSection({ home, away, h2h, theme, favs, onToggleFav, 
         }}>
           ⚔️ Historial y últimos partidos
         </h3>
+        <span className="h2h-leyenda">
+          {["G", "E", "P"].map((r) => (
+            <span key={r}>
+              <i style={{ background: COLOR_RESULTADO[r] }}>{r}</i>
+              {NOMBRE_RESULTADO[r]}
+            </span>
+          ))}
+        </span>
         {[home, away].filter(Boolean).map((t) => (
           <button
             key={t.id || t.name}

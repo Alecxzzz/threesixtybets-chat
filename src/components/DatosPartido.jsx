@@ -4,13 +4,10 @@ import { getStoredSession, fetchDatosPartido } from "../services/api";
 /**
  * Extras del partido (FotMob) dentro de la pestaña Resumen.
  *
- * ORDEN a propósito (el resumen se lee de arriba abajo):
- *   1. Goleadores / jugadores de referencia  -> quién decide
- *   2. Datos del partido (insights)          -> qué dice la estadística
- *   3. Forma reciente                        -> cómo llegan
- *   4. Árbitro                               -> quién pita
- * "Modelo y mercado" va aparte, arriba del todo (ContextoPartido): es lo
- * primero que se mira al valorar una apuesta.
+ * ORDEN (de arriba abajo, justo debajo de "Modelo y mercado"):
+ *   1. Cronología        -> qué pasa: goles (y quién los hizo), tarjetas y cambios
+ *   2. Árbitro y estadio -> quién pita y dónde se juega
+ *   3. Goleadores, datos, forma
  *
  * Si un bloque no tiene datos, no se pinta (no ensucia la vista).
  */
@@ -28,6 +25,67 @@ function fmt(valor) {
 const LETRA_RESULTADO = { W: "V", D: "E", L: "D" };
 const CLASE_RESULTADO = { W: "g", D: "e", L: "p" };
 const TITULO_RESULTADO = { W: "Victoria", D: "Empate", L: "Derrota" };
+
+function minutoNum(min) {
+  const t = String(min ?? "").replace("'", "").split("+")[0].trim();
+  const n = parseInt(t, 10);
+  return Number.isFinite(n) ? n : 999;
+}
+
+function textoMinuto(min) {
+  if (min === null || min === undefined || min === "") return "";
+  const t = String(min).replace("'", "").trim();
+  return `${t}'`;
+}
+
+function Cronologia({ eventos }) {
+  if (!eventos?.length) return null;
+  const orden = [...eventos].sort((a, b) => minutoNum(a.minuto) - minutoNum(b.minuto));
+
+  return (
+    <section className="sd-card dp-card" data-tab="resumen">
+      <h4 className="dp-titulo">Cronología</h4>
+      <ul className="dp-crono">
+        {orden.map((e, i) => {
+          const lado = e.es_local ? "local" : "visita";
+          let icono = "•";
+          let texto = "";
+          let extra = "";
+          if (e.tipo === "Goal") {
+            icono = "⚽";
+            texto = e.propio
+              ? `Gol en propia de ${e.jugador}`
+              : `Gol de ${e.jugador || "?"}`;
+            if (e.asistente) extra = `Asistencia: ${e.asistente}`;
+          } else if (e.tipo === "Card") {
+            const roja = /red/i.test(e.tarjeta || "");
+            icono = roja ? "🟥" : "🟨";
+            texto = `${roja ? "Tarjeta roja" : "Tarjeta amarilla"} · ${e.jugador || "?"}`;
+          } else if (e.tipo === "Substitution") {
+            icono = "⇄";
+            texto = `Entra ${e.entra || "?"}`;
+            extra = `Sale ${e.sale || "?"}`;
+          } else {
+            return null;
+          }
+          return (
+            <li key={`${e.minuto}-${e.tipo}-${e.jugador_id || e.entra_id || i}`} className={`dp-crono-item dp-crono--${lado}`}>
+              <span className="dp-crono-min">{textoMinuto(e.minuto)}</span>
+              <span className="dp-crono-ico" aria-hidden="true">{icono}</span>
+              <span className="dp-crono-texto">
+                <b>{texto}</b>
+                {e.marcador ? (
+                  <em> ({e.marcador[0]} - {e.marcador[1]})</em>
+                ) : null}
+                {extra ? <small>{extra}</small> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export default function DatosPartido({ sport = "soccer", eventId, league = null, equipos = [] }) {
   const [datos, setDatos] = useState(null);
@@ -54,12 +112,82 @@ export default function DatosPartido({ sport = "soccer", eventId, league = null,
 
   if (!datos?.ok) return null;
 
-  const { forma = [], insights = [], arbitro, goleadores } = datos;
+  const { forma = [], insights = [], arbitro, goleadores, eventos = [], estadio, estadio_ciudad, estadio_pais } = datos;
   const casa = equipos.find((t) => t.homeAway === "home") || equipos[0] || {};
   const fuera = equipos.find((t) => t.homeAway !== "home") || equipos[1] || {};
+  const hayLugar = Boolean(arbitro || estadio || estadio_ciudad);
 
   return (
     <div className="dp-extras">
+      <Cronologia eventos={eventos} />
+
+      {hayLugar ? (
+        <section className="sd-card dp-card" data-tab="resumen">
+          <h4 className="dp-titulo">Árbitro y estadio</h4>
+
+          {arbitro ? (
+            <>
+              <div className="dp-arbitro">
+                <span className="dp-arbitro-avatar">
+                  {arbitro.bandera ? <img src={arbitro.bandera} alt="" /> : "👨‍⚖️"}
+                </span>
+                <div>
+                  <div className="dp-arbitro-nombre">{arbitro.nombre}</div>
+                  <div className="dp-arbitro-meta">
+                    {[arbitro.pais, arbitro.liga].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+              </div>
+
+              <div className="dp-arbitro-stats">
+                {[
+                  { clave: "yellowCards", label: "Tarjetas", color: "#B85C42" },
+                  { clave: "fouls", label: "Faltas", color: "#B85C42" },
+                ].map(({ clave, label, color }) => {
+                  const s = arbitro.stats?.[clave];
+                  if (!s) return null;
+                  const pct = Math.max(4, Math.min(100, s.pct ?? 50));
+                  return (
+                    <div key={clave} className="dp-stat">
+                      <div className="dp-stat-top">
+                        <span>{label}</span>
+                        <strong>{fmt(s.valor)}</strong>
+                        <span className="dp-stat-unidad">/ partido</span>
+                      </div>
+                      <div className="dp-barra">
+                        <span style={{ width: `${pct}%`, background: color }} />
+                      </div>
+                      <div className={`dp-stat-vs ${s.vs === "above" ? "alto" : s.vs === "below" ? "bajo" : ""}`}>
+                        {s.vs === "above"
+                          ? "Por encima de la media"
+                          : s.vs === "below"
+                            ? "Por debajo de la media"
+                            : "En la media"}
+                        {s.media != null ? ` (${fmt(s.media)})` : ""}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : null}
+
+          {estadio || estadio_ciudad ? (
+            <div className="dp-estadio">
+              <span className="dp-estadio-ico" aria-hidden="true">🏟️</span>
+              <div>
+                <div className="dp-estadio-nombre">{estadio || "Estadio"}</div>
+                {[estadio_ciudad, estadio_pais].filter(Boolean).length ? (
+                  <div className="dp-arbitro-meta">
+                    {[estadio_ciudad, estadio_pais].filter(Boolean).join(" · ")}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       {goleadores ? (
         <section className="sd-card dp-card" data-tab="resumen">
           <h4 className="dp-titulo">{goleadores.titulo || "Goleadores"}</h4>
@@ -127,54 +255,6 @@ export default function DatosPartido({ sport = "soccer", eventId, league = null,
               </div>
             ) : null
           )}
-        </section>
-      ) : null}
-
-      {arbitro ? (
-        <section className="sd-card dp-card" data-tab="resumen">
-          <h4 className="dp-titulo">Árbitro</h4>
-          <div className="dp-arbitro">
-            <span className="dp-arbitro-avatar">
-              {arbitro.bandera ? <img src={arbitro.bandera} alt="" /> : "👨‍⚖️"}
-            </span>
-            <div>
-              <div className="dp-arbitro-nombre">{arbitro.nombre}</div>
-              <div className="dp-arbitro-meta">
-                {[arbitro.pais, arbitro.liga].filter(Boolean).join(" · ")}
-              </div>
-            </div>
-          </div>
-
-          <div className="dp-arbitro-stats">
-            {[
-              { clave: "yellowCards", label: "Tarjetas", color: "#B85C42" },
-              { clave: "fouls", label: "Faltas", color: "#B85C42" },
-            ].map(({ clave, label, color }) => {
-              const s = arbitro.stats?.[clave];
-              if (!s) return null;
-              const pct = Math.max(4, Math.min(100, s.pct ?? 50));
-              return (
-                <div key={clave} className="dp-stat">
-                  <div className="dp-stat-top">
-                    <span>{label}</span>
-                    <strong>{fmt(s.valor)}</strong>
-                    <span className="dp-stat-unidad">/ partido</span>
-                  </div>
-                  <div className="dp-barra">
-                    <span style={{ width: `${pct}%`, background: color }} />
-                  </div>
-                  <div className={`dp-stat-vs ${s.vs === "above" ? "alto" : s.vs === "below" ? "bajo" : ""}`}>
-                    {s.vs === "above"
-                      ? "Por encima de la media"
-                      : s.vs === "below"
-                        ? "Por debajo de la media"
-                        : "En la media"}
-                    {s.media != null ? ` (${fmt(s.media)})` : ""}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </section>
       ) : null}
 

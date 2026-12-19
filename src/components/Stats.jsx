@@ -1,10 +1,9 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   getStoredSession,
   fetchSportGames,
   fetchGameDetail,
   fetchLeagues,
-  fetchAiAnalysis,
   fetchPlayerLast5,
   fetchStandings,
   fetchFavoritos,
@@ -233,40 +232,6 @@ function StatBar({ stat, awayColor, homeColor }) {
   );
 }
 
-/* ---------- Efecto de escritura para IA ---------- */
-function TypewriterText({ text, speed = 20 }) {
-  const [displayed, setDisplayed] = useState("");
-  const [done, setDone] = useState(false);
-  const indexRef = useRef(0);
-
-  useEffect(() => {
-    if (!text) return;
-    setDisplayed("");
-    setDone(false);
-    indexRef.current = 0;
-
-    const interval = setInterval(() => {
-      if (indexRef.current < text.length) {
-        setDisplayed(text.slice(0, indexRef.current + 1));
-        indexRef.current += 1;
-      } else {
-        setDone(true);
-        clearInterval(interval);
-      }
-    }, speed);
-
-    return () => clearInterval(interval);
-  }, [text, speed]);
-
-  return (
-    <span>
-      {displayed}
-      {!done && <span style={{ opacity: 0.5, animation: "blink 1s infinite" }}>▋</span>}
-      <style>{`@keyframes blink { 50% { opacity: 0; } }`}</style>
-    </span>
-  );
-}
-
 /* ---------- Vista de detalle del partido ---------- */
 /* ---------- Tabla de posiciones de la liga del partido ---------- */
 function TablaPosiciones({ league }) {
@@ -383,13 +348,9 @@ function TablaPosiciones({ league }) {
 function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState(null);
-  const [aiAnalysis, setAiAnalysis] = useState(null);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiStarted, setAiStarted] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [tab, setTab] = useState("resumen"); // pestañas del detalle
   const [favs, setFavs] = useState({}); // clave "equipo:<id>" -> true
-  const [shareCopied, setShareCopied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -410,14 +371,6 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
     const interval = setInterval(load, REFRESH_MS);
     return () => { cancelled = true; clearInterval(interval); };
   }, [sport, eventId, league]);
-
-  // Auto-cargar analisis IA cuando el detalle este listo
-  useEffect(() => {
-    if (detail && !detail.error && !aiStarted) {
-      setAiStarted(true);
-      loadAi();
-    }
-  }, [detail, aiStarted]);
 
   // Cargar favoritos del usuario (para las estrellas del detalle)
   useEffect(() => {
@@ -454,41 +407,6 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         setFavs((prev) => ({ ...prev, [key]: true }));
       }
     } catch {}
-  }
-
-  function textoAnalisis() {
-    if (!aiAnalysis?.analysis) return "";
-    const det = detail || {};
-    const titulo = det.name || [det.away?.name, "vs", det.home?.name].filter(Boolean).join(" ") || "";
-    return `🤖 Análisis IA — ${titulo}\n\n${aiAnalysis.analysis}\n\nvia 3SIXTYBETS`;
-  }
-
-  async function copiarAnalisis() {
-    try {
-      await navigator.clipboard.writeText(textoAnalisis());
-      setShareCopied(true);
-      setTimeout(() => setShareCopied(false), 2000);
-    } catch {}
-  }
-
-  function compartirWhatsapp() {
-    const t = textoAnalisis();
-    if (!t) return;
-    window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank");
-  }
-
-  async function loadAi() {
-    const session = getStoredSession();
-    if (!session) return;
-    setAiLoading(true);
-    try {
-      const result = await fetchAiAnalysis(session, sport, eventId);
-      setAiAnalysis(result);
-    } catch (err) {
-      setAiAnalysis({ analysis: `Error: ${err.message}` });
-    } finally {
-      setAiLoading(false);
-    }
   }
 
   const theme = SPORT_THEMES[sport] || SPORT_THEMES.soccer;
@@ -597,6 +515,11 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
     <div className="tool-panel" style={{ width: "100%", maxWidth: 820, margin: "0 auto", padding: "12px 14px 14px", boxSizing: "border-box" }}>
       <Scoreboard detail={detail} />
 
+      {/* Nombre de la competicion: entre el marcador y las pestanas */}
+      {(detail.league || detail.label) ? (
+        <div className="sd-competicion">{detail.league || detail.label}</div>
+      ) : null}
+
       {/* Volver + pestañas en la misma fila: el marcador queda lo más arriba
           posible, que es lo primero que se mira al abrir un partido. */}
       <div className="sd-barra">
@@ -657,41 +580,6 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
           injuries={detail.injuries}
           equipos={detail.teams || []}
         />
-
-        {/* Analisis IA - PRIORIDAD arriba */}
-        <div className="sd-card" data-tab="resumen">
-            <h3 style={sectionTitle()}>🤖 Analisis de la IA</h3>
-            {aiLoading && (
-              <div style={{ background: "#F3E6DE", border: `1px solid ${theme.accent}44`, borderRadius: 10, padding: 14, display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 20, height: 20, borderRadius: "50%", border: `3px solid ${theme.accent}33`, borderTopColor: theme.accent, animation: "spin 1s linear infinite" }} />
-                <span style={{ color: "#7E7176", fontSize: 13 }}>La IA esta analizando el partido...</span>
-              </div>
-            )}
-            {!aiLoading && aiAnalysis && (
-              <div style={{ background: "#F3E6DE", border: `1px solid ${theme.accent}44`, borderRadius: 10, padding: 14, whiteSpace: "pre-wrap", fontSize: 13, color: "#241D20", lineHeight: 1.6, minHeight: 60 }}>
-                <TypewriterText text={aiAnalysis.analysis} />
-                <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                  <button
-                    onClick={copiarAnalisis}
-                    style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #EFDCD2", background: "#F3E6DE", color: shareCopied ? "#6F8F7A" : "#241D20", cursor: "pointer", fontSize: 12 }}
-                  >
-                    {shareCopied ? "✓ Copiado" : "📋 Copiar"}
-                  </button>
-                  <button
-                    onClick={compartirWhatsapp}
-                    style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #EFDCD2", background: "#F3E6DE", color: "#241D20", cursor: "pointer", fontSize: 12 }}
-                  >
-                    💬 WhatsApp
-                  </button>
-                </div>
-              </div>
-            )}
-            {!aiLoading && !aiAnalysis && (
-              <button onClick={loadAi} style={{ width: "100%", padding: "10px", borderRadius: 10, border: `1px solid ${theme.accent}`, background: `${theme.accent}11`, color: theme.accent, cursor: "pointer", fontWeight: 700 }}>
-                🤖 IA Analizando el partido..
-              </button>
-            )}
-          </div>
 
         {/* Alineacion: boxscore en vivo (NBA), oficial de FotMob o once probable */}
         <div className="sd-card" data-tab="alineacion">
@@ -903,7 +791,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         )}
       </div>
 
-      {Object.keys(groups).length === 0 && linesLen === 0 && h2h.length === 0 && keyPlayers.length === 0 && !aiAnalysis && (
+      {Object.keys(groups).length === 0 && linesLen === 0 && h2h.length === 0 && keyPlayers.length === 0 && (
         <p style={{ color: "#7E7176", textAlign: "center" }}>
           Las estadisticas detalladas estan disponibles cuando el partido comience.
         </p>
