@@ -857,7 +857,12 @@ function Stats() {
 
   const load = useCallback(async () => {
     const session = getStoredSession();
-    if (!session) return;
+    if (!session) {
+      // Sin sesion no hay peticion: cerrar el spinner para no quedarse
+      // "Cargando partidos..." para siempre.
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     // Un reintento automatico si se aborta por timeout: la primera carga en
     // frio del backend (futbol) puede rozar el limite.
