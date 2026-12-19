@@ -1796,3 +1796,28 @@ th {
   background: linear-gradient(135deg, var(--tsb-accent-strong), var(--tsb-accent)) !important;
   color: var(--tsb-on-accent) !important;
 }
+
+/* Boton "Instalar la app" del header (barra superior) */
+.instalar-btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4f8ff7, #2f6fe0);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(47, 111, 224, 0.3);
+}
+
+.instalar-btn:hover {
+  background: linear-gradient(135deg, #5c9bff, #3a7aeb);
+}
+
+@media (max-width: 900px) {
+  .header-actions .instalar-btn {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+}

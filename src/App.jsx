@@ -452,7 +452,7 @@ function App() {
       />
       {sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
       <main className="main">
-        <Header openSidebar={() => setSidebarOpen(true)} user={session.user} onSignOut={signOut} />
+        <Header openSidebar={() => setSidebarOpen(true)} user={session.user} onSignOut={signOut} page={page} />
         {page === "dashboard" && (
           <Dashboard
             session={session}

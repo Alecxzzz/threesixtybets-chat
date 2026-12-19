@@ -28,7 +28,7 @@ function daysLeft(value) {
   return `${Math.max(Math.ceil(diff / 86400000), 0)} dias`;
 }
 
-function Header({ openSidebar, user, onSignOut }) {
+function Header({ openSidebar, user, onSignOut, page }) {
   const [accountOpen, setAccountOpen] = useState(false);
   const [perfilOpen, setPerfilOpen] = useState(false);
   const [soporteOpen, setSoporteOpen] = useState(false);
@@ -49,6 +49,16 @@ function Header({ openSidebar, user, onSignOut }) {
       </div>
 
       <div className="header-actions">
+        {page === "dashboard" && (
+          <button
+            type="button"
+            className="instalar-btn"
+            onClick={() => window.dispatchEvent(new Event("tsb:instalar-app"))}
+            title="Instalar la app en este dispositivo"
+          >
+            Instalar la app
+          </button>
+        )}
         <span className="status">Online</span>
         <ThemeSwitch />
         <div className="account-menu">

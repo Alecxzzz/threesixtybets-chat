@@ -127,6 +127,7 @@ function InstalarApp() {
   const [resaltar, setResaltar] = useState(false);
   const promptRef = useRef(null);
   const guiaRef = useRef(null);
+  const pedidoHeader = useRef(false);
 
   useEffect(() => {
     function guardarEvento(e) {
@@ -137,13 +138,29 @@ function InstalarApp() {
       setInstalada(true);
       promptRef.current = null;
     }
+    // Boton "Instalar la app" del header: muestra la guia y lanza la instalacion.
+    function alPulsarHeader() {
+      setOculto(false);
+      setInstalada(yaInstalada());
+      pedidoHeader.current = true;
+    }
     window.addEventListener("beforeinstallprompt", guardarEvento);
     window.addEventListener("appinstalled", alInstalar);
+    window.addEventListener("tsb:instalar-app", alPulsarHeader);
     return () => {
       window.removeEventListener("beforeinstallprompt", guardarEvento);
       window.removeEventListener("appinstalled", alInstalar);
+      window.removeEventListener("tsb:instalar-app", alPulsarHeader);
     };
   }, []);
+
+  // Tras mostrar la guia (si estaba oculta), ejecuta la accion del boton.
+  useEffect(() => {
+    if (oculto || !pedidoHeader.current) return;
+    pedidoHeader.current = false;
+    const id = setTimeout(() => instalar(), 30);
+    return () => clearTimeout(id);
+  }, [oculto]);
 
   function ocultar() {
     try {
