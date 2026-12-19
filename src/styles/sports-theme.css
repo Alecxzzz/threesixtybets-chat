@@ -1600,7 +1600,8 @@ th {
   color: var(--tsb-accent) !important;
 }
 
-/* Cronologia del partido (Resumen) */
+/* Cronologia del partido (Resumen): local a la izquierda, visitante a la
+   derecha y el minuto en el centro. */
 .dp-crono {
   list-style: none;
   margin: 0;
@@ -1610,10 +1611,11 @@ th {
 }
 
 .dp-crono-item {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 8px 0 8px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
   border-top: 1px solid var(--tsb-border-2);
 }
 
@@ -1621,21 +1623,51 @@ th {
   border-top: 0;
 }
 
-.dp-crono--local {
-  border-left: 3px solid var(--tsb-accent);
+.dp-crono-lado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
-.dp-crono--visita {
-  border-left: 3px solid var(--tsb-accent-2);
-}
-
-.dp-crono-min {
-  flex: 0 0 36px;
+.dp-crono-lado--izq {
+  justify-content: flex-end;
   text-align: right;
+}
+
+.dp-crono-lado--izq .dp-crono-texto {
+  justify-content: flex-end;
+}
+
+.dp-crono-lado:empty {
+  min-height: 1px;
+}
+
+.dp-crono-centro {
+  text-align: center;
   font-size: 12px;
   font-weight: 800;
   color: var(--tsb-text-2);
   font-variant-numeric: tabular-nums;
+  position: relative;
+}
+
+.dp-crono-centro::before,
+.dp-crono-centro::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 1px;
+  background: var(--tsb-border-2);
+}
+
+.dp-crono-centro::before {
+  left: 0;
+}
+
+.dp-crono-centro::after {
+  right: 0;
 }
 
 .dp-crono-ico {
@@ -1646,7 +1678,6 @@ th {
 }
 
 .dp-crono-texto {
-  flex: 1;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;

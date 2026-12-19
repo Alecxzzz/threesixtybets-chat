@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { getStoredSession, fetchEstadisticasPartido, fetchEstadisticasPublicas } from "../services/api";
-import TrackerPartido from "./TrackerPartido";
 
 /**
  * Pestaña Estadísticas del partido, estilo tracker profesional:
@@ -91,20 +90,6 @@ const TITULOS = {
 
 const t = (texto) => TITULOS[texto] || texto;
 
-/** Color del equipo para TEXTO sobre fondo oscuro: si es muy oscuro se aclara
- *  hasta que se lea (AA). Se usa en los nombres de la timeline. */
-function colorTexto(hex) {
-  const limpio = String(hex || "").replace("#", "");
-  if (limpio.length < 6) return "#241D20";
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(limpio.slice(i, i + 2), 16));
-  if ([r, g, b].some((v) => Number.isNaN(v))) return "#241D20";
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  if (lum >= 0.45) return `#${limpio}`;
-  const k = Math.min(0.7, (0.45 - lum) / 0.45 + 0.18);
-  const mezcla = (v) => Math.round(v + (255 - v) * k);
-  return `rgb(${mezcla(r)}, ${mezcla(g)}, ${mezcla(b)})`;
-}
-
 /** Texto legible encima de un color de fondo (blanco/negro según luminancia). */
 function textoSobre(hex) {
   const limpio = String(hex || "").replace("#", "");
@@ -134,7 +119,7 @@ function etiqueta(valor, esPorcentaje) {
 /* ------------------------------------------------------------------ */
 /* 1. Momentum por minuto                                             */
 /* ------------------------------------------------------------------ */
-function Momentum({ puntos, equipos, minuto }) {
+function Momentum({ puntos, equipos, minuto, dataTab = "stats" }) {
   const [equipoLocal, equipoVisita] = equipos || [];
 
   const vista = useMemo(() => {
@@ -178,7 +163,7 @@ function Momentum({ puntos, equipos, minuto }) {
 
 
   return (
-    <section className="sd-card est-card est-card--momento" data-tab="stats">
+    <section className="sd-card est-card est-card--momento" data-tab={dataTab}>
       <header className="est-cab">
         <h3 className="est-titulo">Momentum</h3>
         {minuto ? <span className="est-minuto-vivo">{minuto}</span> : null}
@@ -357,143 +342,11 @@ function FilaStat({ fila, equipos, i }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 3. Timeline de acciones                                            */
-/* ------------------------------------------------------------------ */
-function IconoEvento({ evento }) {
-  if (evento.tipo === "Goal") {
-    return (
-      <span className="est-ico est-ico--gol" aria-label={evento.propio ? "Gol en propia puerta" : "Gol"}>
-        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2.2" />
-          <path d="M12 7.2l3.8 2.8-1.5 4.5h-4.6l-1.5-4.5z" fill="currentColor" />
-        </svg>
-      </span>
-    );
-  }
-  if (evento.tipo === "Card") {
-    const roja = /red/i.test(evento.tarjeta || "");
-    return (
-      <span
-        className={`est-tarjeta ${roja ? "est-tarjeta--roja" : "est-tarjeta--amarilla"}`}
-        aria-label={roja ? "Tarjeta roja" : "Tarjeta amarilla"}
-      />
-    );
-  }
-  if (evento.tipo === "Substitution") {
-    return (
-      <span className="est-ico est-ico--cambio" aria-label="Cambio">
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 9h13l-3-3" />
-          <path d="M20 15H7l3 3" />
-        </svg>
-      </span>
-    );
-  }
-  return (
-    <span className="est-ico" aria-hidden="true">
-      •
-    </span>
-  );
-}
-
-function Eventos({ eventos, equipos, descanso }) {
-  if (!eventos?.length) return null;
-  const [equipoLocal, equipoVisita] = equipos || [];
-
-  // Del más reciente al más antiguo, como en un tracker en vivo.
-  const orden = [...eventos].sort(
-    (a, b) => (Number(b.minuto) || 0) - (Number(a.minuto) || 0)
-  );
-  const cruzaDescanso = orden.some((x) => (Number(x.minuto) || 0) > 45);
-
-  const filas = [];
-  let separado = false;
-  for (const e of orden) {
-    const min = Number(e.minuto) || 0;
-    if (!separado && cruzaDescanso && min <= 45) {
-      filas.push(
-        <li key="separador" className="est-separador">
-          <span>1ª parte</span>
-          {descanso ? (
-            <b>
-              {descanso[0]} - {descanso[1]}
-            </b>
-          ) : null}
-        </li>
-      );
-      separado = true;
-    }
-    filas.push(
-      <li
-        key={`${e.minuto}-${e.jugador_id || e.jugador}-${e.tipo}-${e.es_local}`}
-        className={`est-evento${e.es_local ? " es-local" : " es-visita"}`}
-        style={{ "--i": filas.length }}
-      >
-        <span className="est-evento-min">{e.minuto}&apos;</span>
-        <span className="est-evento-cuerpo">
-          <IconoEvento evento={e} />
-          <span className="est-evento-texto">
-            <b
-              style={{
-                color: colorTexto(
-                  e.es_local ? equipoLocal?.color || LOCAL : equipoVisita?.color || VISITA
-                ),
-              }}
-            >
-              {e.tipo === "Substitution"
-                ? `Entra ${e.entra || e.jugador || "?"}`
-                : e.jugador || e.tipo}
-            </b>
-            {e.marcador ? (
-              <em>
-                {" "}
-                ({e.marcador[0]} - {e.marcador[1]})
-              </em>
-            ) : null}
-            {e.tipo === "Substitution" && e.sale ? <small>Sale {e.sale}</small> : null}
-            {e.asistente ? <small>asist. {e.asistente}</small> : null}
-          </span>
-        </span>
-      </li>
-    );
-  }
-
-  return (
-    <section className="sd-card est-card" data-tab="stats">
-      <header className="est-cab">
-        <h3 className="est-titulo">Acciones</h3>
-        <span className="est-leyenda">
-          <span>
-            <i style={{ background: equipoLocal?.color || LOCAL }} />
-            {equipoLocal?.nombre}
-          </span>
-          <span>
-            <i style={{ background: equipoVisita?.color || VISITA }} />
-            {equipoVisita?.nombre}
-          </span>
-        </span>
-      </header>
-      <ul className="est-timeline">{filas}</ul>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Esqueleto de carga (shimmer, no spinner)                           */
 /* ------------------------------------------------------------------ */
-function Esqueleto() {
+function Esqueleto({ dataTab = "stats" }) {
   return (
-    <section className="sd-card est-card est-esqueleto" data-tab="stats" aria-busy="true" aria-label="Cargando estadísticas">
+    <section className="sd-card est-card est-esqueleto" data-tab={dataTab} aria-busy="true" aria-label="Cargando estadísticas">
       <span className="est-brillo est-brillo--titulo" />
       <span className="est-brillo est-brillo--barra" />
       {[0, 1, 2, 3].map((i) => (
@@ -511,6 +364,10 @@ export default function EstadisticasPartido({
   league = null,
   respaldo = null,
   publico = false,
+  // Pestaña donde se pinta ("stats" por defecto; "resumen" para el momentum).
+  dataTab = "stats",
+  // Solo el momentum: es lo que se muestra en el Resumen.
+  soloMomentum = false,
 }) {
   // `null` = cargando. Se resuelve de forma perezosa para no escribir estado
   // dentro del efecto (react-hooks/set-state-in-effect).
@@ -542,9 +399,22 @@ export default function EstadisticasPartido({
     };
   }, [datos, eventId, league, publico]);
 
-  if (!datos) return <Esqueleto />;
+  if (!datos) return soloMomentum ? <Esqueleto dataTab={dataTab} /> : <Esqueleto />;
 
   const equipos = datos.equipos || [];
+
+  // En el Resumen solo va el momentum (sin tablas ni timeline).
+  if (soloMomentum) {
+    if (!datos.ok || !datos.momento?.length) return null;
+    return (
+      <Momentum
+        puntos={datos.momento}
+        equipos={equipos}
+        minuto={datos.minuto}
+        dataTab={dataTab}
+      />
+    );
+  }
 
   // Sin datos de FotMob: se aprovecha lo que ya traía la ficha de ESPN, pero
   // con el mismo formato (colores del equipo, badges y barras).
@@ -572,7 +442,7 @@ export default function EstadisticasPartido({
       );
     }
     return (
-      <section className="sd-card est-card" data-tab="stats">
+      <section className="sd-card est-card" data-tab={dataTab}>
         <header className="est-cab">
           <h3 className="est-titulo">Estadísticas</h3>
         </header>
@@ -606,23 +476,12 @@ export default function EstadisticasPartido({
 
   return (
     <div className="est-stack">
-      {/* Tracker en vivo: se enseña siempre que la fuente lo publique (sin soloSiHay,
-          porque en la pestaña Estadísticas el usuario quiere ver el estado real). */}
-      {eventId ? (
-        <TrackerPartido
-          eventId={eventId}
-          league={league || null}
-          dataTab="stats"
-          publico={publico}
-        />
-      ) : null}
-
       {datos.momento?.length ? (
-        <Momentum puntos={datos.momento} equipos={equipos} minuto={datos.minuto} />
+        <Momentum puntos={datos.momento} equipos={equipos} minuto={datos.minuto} dataTab={dataTab} />
       ) : null}
 
       {top.length ? (
-        <section className="sd-card est-card" data-tab="stats">
+        <section className="sd-card est-card" data-tab={dataTab}>
           <header className="est-cab">
             <h3 className="est-titulo">Estadísticas</h3>
             {datos.en_vivo ? <span className="est-live"><i />EN VIVO</span> : null}
@@ -665,8 +524,6 @@ export default function EstadisticasPartido({
           ) : null}
         </section>
       ) : null}
-
-      <Eventos eventos={datos.eventos} equipos={equipos} descanso={datos.descanso} />
     </div>
   );
 }

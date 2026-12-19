@@ -52,7 +52,7 @@ function lineas(jugadores) {
  * partidos): así se separan y no se pisan.
  */
 function reparte(fila) {
-  const minimo = Math.min(12, 54 / Math.max(1, fila.length - 1));
+  const minimo = Math.min(14, 54 / Math.max(1, fila.length - 1));
   const enFila = fila
     .map((jugador) => ({ jugador, x: 7 + Number(jugador.y || 0) * 54 }))
     .sort((a, b) => a.x - b.x);
@@ -349,6 +349,17 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
   const aporteDe = (jugador) => aportes[String(jugador?.id)] || { goles: 0, asistencias: 0 };
   const abrirJugador = (jugador) => setSel(jugador || null);
 
+  // Rival del jugador seleccionado (para los botones de sus tiros).
+  const rivalDe = (jugador) => {
+    if (!jugador) return "";
+    const id = String(jugador.id);
+    const ids = (equipo) =>
+      [...(equipo?.titulares || []), ...(equipo?.suplentes || [])].map((j) => String(j.id));
+    if (ids(local).includes(id)) return visita?.equipo || "";
+    if (ids(visita).includes(id)) return local?.equipo || "";
+    return "";
+  };
+
   // Recorrido con las flechas ‹ › de la ficha (titulares, en orden de campo).
   const ordenJugadores = useMemo(
     () => [...(datos?.local?.titulares || []), ...(datos?.visita?.titulares || [])],
@@ -432,9 +443,17 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
   // visitante arriba. x = de portería a portería, y = a lo ancho del campo.
   const filasLocal = lineas(local?.titulares);
   const filasVisita = lineas(visita?.titulares);
-  const totalFilas = Math.max(1, filasLocal.length + filasVisita.length);
-  const paso = 93 / totalFilas; // reparto vertical: de la y=6 a la y=99
-  const yLinea = (i, esLocal) => (esLocal ? 99 - (i + 0.5) * paso : 6 + (i + 0.5) * paso);
+  // Cada equipo se reparte en su propia mitad, con aire en el medio para que
+  // los dos ataques no se encimen (comodidad entre jugadores).
+  const ALTURA_MITAD = 40;
+  const pasoLocal = filasLocal.length > 1
+    ? Math.max(11.5, Math.min(14, ALTURA_MITAD / (filasLocal.length - 1)))
+    : 0;
+  const pasoVisita = filasVisita.length > 1
+    ? Math.max(11.5, Math.min(14, ALTURA_MITAD / (filasVisita.length - 1)))
+    : 0;
+  const yLinea = (i, esLocal) =>
+    esLocal ? 94 - i * pasoLocal : 6 + i * pasoVisita;
 
 
   return (
@@ -631,6 +650,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
           jugador={sel}
           stats={statsJugador[String(sel.id)]}
           aporte={aporteDe(sel)}
+          rival={rivalDe(sel)}
           onClose={() => setSel(null)}
           onPrev={() => moverJugador(-1)}
           onNext={() => moverJugador(1)}

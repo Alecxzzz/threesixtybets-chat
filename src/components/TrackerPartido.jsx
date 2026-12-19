@@ -18,6 +18,7 @@ export default function TrackerPartido({
   dataTab = "stats",
   soloSiHay = false,
   publico = false,
+  compacto = false,
 }) {
   // `null` = cargando. Se resuelve de forma perezosa para no escribir estado
   // dentro del efecto (regla react-hooks/set-state-in-effect).
@@ -51,6 +52,9 @@ export default function TrackerPartido({
   }, [datos, eventId, league, publico]);
 
   if (!datos) {
+    // En el resumen no se muestra nada mientras carga: el tracker solo aparece
+    // cuando ya está listo.
+    if (soloSiHay) return null;
     return (
       <div className="alz-cargando">
         <span className="alz-spinner" aria-hidden="true" />
@@ -71,7 +75,7 @@ export default function TrackerPartido({
   }
 
   return (
-    <div className="alz-tracker-caja" data-tab={dataTab}>
+    <div className={`alz-tracker-caja${compacto ? " alz-tracker-caja--compacta" : ""}`} data-tab={dataTab}>
       <iframe
         src={datos.url}
         title="Tracker del partido"

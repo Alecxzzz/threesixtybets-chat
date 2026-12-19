@@ -604,11 +604,17 @@ export async function fetchSportGames(session, sport, league, dia = null) {
   const params = new URLSearchParams({ sport });
   if (league) params.set("league", league);
   if (dia !== null && dia !== undefined && dia !== "") params.set("dia", String(dia));
-  const res = await fetch(`${API_URL}/stats/live?${params}`, {
-    headers: authHeaders(session),
-  });
-
-  return readJson(res);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const res = await fetch(`${API_URL}/stats/live?${params}`, {
+      headers: authHeaders(session),
+      signal: ctrl.signal,
+    });
+    return readJson(res);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /* ---- Favoritos (equipos / ligas) ---- */
@@ -676,11 +682,17 @@ export function openStatsStream(_session, _sport, _league, _onData, _onError) {
 export async function fetchGameDetail(session, sport, eventId, league) {
   const params = new URLSearchParams({ sport, event_id: eventId });
   if (league) params.set("league", league);
-  const res = await fetch(`${API_URL}/stats/game?${params}`, {
-    headers: authHeaders(session),
-  });
-
-  return readJson(res);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const res = await fetch(`${API_URL}/stats/game?${params}`, {
+      headers: authHeaders(session),
+      signal: ctrl.signal,
+    });
+    return readJson(res);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

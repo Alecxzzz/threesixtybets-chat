@@ -505,7 +505,7 @@
 /* ---- Cancha HTML estilo referencia avanzada (fondo oscuro, foto circular) ---- */
 .alz-campo2 {
   position: relative;
-  width: min(560px, 100%);
+  width: min(620px, 100%);
   aspect-ratio: 68 / 105;
   margin: 12px auto 0;
   border: 1px solid rgba(var(--tsb-accent2-rgb), 0.12);
@@ -541,8 +541,8 @@
   flex-direction: column;
   align-items: center;
   gap: 0;
-  width: 86px;
-  max-width: 19%;
+  width: 76px;
+  max-width: 17%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -552,7 +552,7 @@
 }
 .alz-jug2-foto {
   position: relative;
-  width: 52px; height: 52px; flex: 0 0 52px;
+  width: 48px; height: 48px; flex: 0 0 48px;
   border-radius: 50%;
   border: 2.5px solid var(--tono, var(--tsb-accent));
   background: var(--tsb-surface);
@@ -608,8 +608,8 @@
 .alz-jug2:active { opacity: 0.92; }
 
 @media (max-width: 420px) {
-  .alz-jug2 { width: 68px; }
-  .alz-jug2-foto { width: 42px; height: 42px; flex-basis: 42px; }
+  .alz-jug2 { width: 60px; }
+  .alz-jug2-foto { width: 38px; height: 38px; flex-basis: 38px; }
   .alz-jug2-nombre { font-size: 10px; }
   .alz-jug2-nota { font-size: 10px; min-width: 22px; }
 }
@@ -981,6 +981,132 @@
 @media (max-width: 520px) {
   .fj-tiro-grid { grid-template-columns: 1fr; }
 }
+
+/* Detalle del tiro: diseno de tiros.html (arco de frente + cancha SVG) */
+.fj-det {
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fj-det-nav {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.fj-det-nav button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--ds-border);
+  border-radius: 999px;
+  background: var(--ds-surface-2, rgba(var(--tsb-accent2-rgb), 0.04));
+  color: var(--ds-text-2);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fj-det-nav button.activo,
+.fj-det-nav button[aria-pressed="true"] {
+  background: var(--tsb-text);
+  border-color: var(--tsb-text);
+  color: var(--tsb-peach);
+}
+
+.fj-det-cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.fj-det-svg {
+  flex: 1 1 210px;
+  min-width: 0;
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--ds-border);
+  background: var(--tsb-surface-2);
+}
+
+.fj-det-arco { fill: none; stroke: var(--tsb-text-3); stroke-width: 4; }
+.fj-det-borde { fill: none; stroke: var(--tsb-text-3); stroke-width: 1; opacity: 0.6; }
+.fj-det-cancha { fill: #446c46; }
+.fj-det-lineas { fill: none; stroke: #b4c2b4; stroke-width: 1; opacity: 0.85; }
+
+.fj-det-trayecto {
+  stroke: #F4EBE5;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 6;
+}
+
+.fj-det-marca circle {
+  fill: var(--tsb-surface);
+  stroke: var(--tsb-accent-2);
+  stroke-width: 2;
+}
+
+.fj-det-marca .fj-det-punto {
+  fill: var(--tsb-accent-2);
+  stroke: none;
+}
+
+.fj-det-balon { fill: var(--tsb-accent-2); }
+
+.fj-det-marca:not(.activa) { opacity: 0.45; }
+.fj-det-click { cursor: pointer; }
+.fj-det-click:hover .fj-det-marca { opacity: 0.85; }
+
+.fj-det-datos {
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0;
+}
+
+.fj-det-datos div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.fj-det-datos div:last-child { border-bottom: 0; }
+
+.fj-det-datos dt {
+  color: var(--ds-text-3);
+  font-size: 12px;
+}
+
+.fj-det-datos dd {
+  margin: 3px 0 0;
+  color: var(--ds-text);
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.fj-det-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 4px 0;
+  border-top: 1px solid var(--ds-border);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ds-text-2);
+}
+
+.fj-det-pie b { color: var(--ds-text); font-size: 18px; }
 
 /* ---- Cabecera del partido: marcador arriba, volver + pestañas en una fila -- */
 /* Marcador grande, como en la app móvil, también en escritorio. */
@@ -1722,6 +1848,13 @@
 
 .alz-tracker-caja {
   margin-top: 10px;
+}
+
+/* Tracker compacto del Resumen: más pequeño y centrado */
+.alz-tracker-caja--compacta {
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* El tracker sigue la misma regla que las tarjetas: solo se ve en su pestaña

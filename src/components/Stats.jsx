@@ -364,7 +364,10 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
           setError(result?.error || null);
         }
       } catch (err) {
-        if (!cancelled) setError(err.message);
+        if (!cancelled) {
+          if (err?.name === "AbortError") setError("La carga tardo demasiado. Reintenta.");
+          else setError(err.message);
+        }
       }
     }
     load();
@@ -559,19 +562,6 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
 
       {/* Contenido en una sola columna de tarjetas (estilo app) */}
       <div className="sd-stack" data-activa={tab}>
-        {/* Tracker en directo ARRIBA del resumen: es lo primero que se quiere
-            ver al abrir un partido en juego. Si el partido no lo publica, no
-            se pinta nada (soloSiHay). */}
-        {sport === "soccer" ? (
-          <TrackerPartido
-            key={`trk-${eventId}`}
-            eventId={eventId}
-            league={liga}
-            dataTab="resumen"
-            soloSiHay
-          />
-        ) : null}
-
         {/* Modelo y mercado SIEMPRE primero: es lo que se mira antes de apostar */}
         <ContextoPartido
           seccion="modelo"
@@ -580,6 +570,30 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
           injuries={detail.injuries}
           equipos={detail.teams || []}
         />
+
+        {/* Momentum en el Resumen (misma data de la pestaña Estadísticas) */}
+        {sport === "soccer" ? (
+          <EstadisticasPartido
+            key={`mom-${eventId}`}
+            eventId={eventId}
+            league={liga}
+            dataTab="resumen"
+            soloMomentum
+          />
+        ) : null}
+
+        {/* Tracker en directo, compacto: solo aparece si el partido lo
+            publica (nada de "Cargando tracker" en el Resumen). */}
+        {sport === "soccer" ? (
+          <TrackerPartido
+            key={`trk-${eventId}`}
+            eventId={eventId}
+            league={liga}
+            dataTab="resumen"
+            soloSiHay
+            compacto
+          />
+        ) : null}
 
         {/* Alineacion: boxscore en vivo (NBA), oficial de FotMob o once probable */}
         <div className="sd-card" data-tab="alineacion">
@@ -851,7 +865,11 @@ function Stats() {
       setError(result?.error || null);
       setLastUpdate(new Date());
     } catch (err) {
-      setError(err.message);
+      if (err?.name === "AbortError") {
+        setError("La carga tardo demasiado. Reintenta en unos segundos.");
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
