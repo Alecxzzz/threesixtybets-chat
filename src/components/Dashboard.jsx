@@ -9,6 +9,7 @@ import {
 } from "../services/api";
 import PagosAceptados from "./PagosAceptados";
 import LiveScoresWidget from "./LiveScoresWidget";
+import InstalarApp from "./InstalarApp";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Progress } from "./ui/progress";
@@ -1266,6 +1267,9 @@ export default function Dashboard({ session, onIrACreditos }) {
 
   return (
     <div className="dashboard">
+      {/* Guia para instalar la web como app (PWA), arriba del todo. */}
+      <InstalarApp />
+
       {/* ===== HERO ===== */}
       <section className="dash-hero">
         <span className="dash-hero-badge">⚡ Con tecnología de 3SIXTYBETS AI</span>

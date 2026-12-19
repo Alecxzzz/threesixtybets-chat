@@ -1,205 +1,283 @@
 /**
- * Aviso unico de "usar la web como app" (PWA).
+ * Guia "Instalar la app" (PWA), visible arriba del Dashboard.
  *
- * Se muestra UNA sola vez por dispositivo, al entrar con la sesion iniciada.
- * Si el navegador ofrece el instalador nativo (beforeinstallprompt, Chrome /
- * Edge en Android y escritorio) el boton lanza ese dialogo; si no lo ofrece
- * (iPhone/iPad, Firefox...) se muestran los pasos manuales. Se recuerda la
- * respuesta en localStorage y no vuelve a aparecer.
+ * Boton "Instalar la app": si el navegador ofrece el instalador nativo
+ * (beforeinstallprompt, Chrome / Edge) lanza ese dialogo. Si no, resalta la
+ * tarjeta del dispositivo y baja hasta los pasos manuales.
+ * Los pasos se muestran siempre: iPhone, Android y computador.
  */
 import { useEffect, useRef, useState } from "react";
 
-const CLAVE = "app_install_prompt_v1";
+const CLAVE_OCULTO = "app_install_guia_oculta_v1";
+
+const PASOS_IPHONE = [
+  {
+    icono: "☰",
+    titulo: "Toca el botón de las tres rayitas",
+    texto: "Abajo, a la izquierda de la página. Si en tu Safari ya ves el botón Compartir en la barra, salta al paso 2.",
+  },
+  {
+    icono: "⬆️",
+    titulo: "Toca «Compartir»",
+    texto: "El cuadro con la flecha hacia arriba.",
+  },
+  {
+    icono: "➕",
+    titulo: "Toca «Agregar a pantalla de inicio»",
+    texto: "Desliza el menú hacia arriba para verlo (si no aparece, toca «Ver más»).",
+  },
+  {
+    icono: "✓",
+    titulo: "Toca «Agregar»",
+    texto: "Arriba a la derecha. Si ves «Abrir como app web», déjalo activado.",
+  },
+  {
+    icono: "📱",
+    titulo: "¡Listo!",
+    texto: "Abre 3SIXTYBETS AI desde el ícono nuevo de tu pantalla de inicio.",
+  },
+];
+
+const PASOS_ANDROID = [
+  "Abre esta página en Chrome.",
+  "Toca el botón «Instalar la app» de arriba o, si no aparece, el menú ⋮ de Chrome.",
+  "Elige «Instalar aplicación» o «Agregar a la pantalla principal».",
+];
+
+const PASOS_PC = [
+  "Haz clic en «Instalar la app» arriba o en el ícono de instalar de la barra de direcciones.",
+  "Confirma con «Instalar». Se abrirá en su propia ventana.",
+];
 
 function yaInstalada() {
   try {
     if (window.matchMedia("(display-mode: standalone)").matches) return true;
-    // Safari en iOS no soporta display-mode: usa navigator.standalone.
     return window.navigator.standalone === true;
   } catch {
     return false;
   }
 }
 
-function pasosInstalacion() {
+function plataforma() {
   const ua = navigator.userAgent || "";
   const ios =
     /iPad|iPhone|iPod/.test(ua) ||
     (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
-  if (ios) {
-    return 'En Safari toca el boton Compartir y elige "Anadir a pantalla de inicio".';
-  }
-  if (/Android/i.test(ua)) {
-    return 'Abre el menu del navegador (los tres puntos) y elige "Instalar aplicacion" o "Anadir a pantalla de inicio".';
-  }
-  return 'Usa el icono de instalar de la barra de direcciones o el menu del navegador > "Instalar 3SIXTYBETS AI".';
+  if (ios) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  return "pc";
 }
 
+const btnAzul = {
+  border: "none",
+  borderRadius: 999,
+  padding: "11px 24px",
+  background: "linear-gradient(135deg, #4f8ff7, #2f6fe0)",
+  color: "#FFFFFF",
+  fontWeight: 800,
+  fontSize: 15,
+  cursor: "pointer",
+  boxShadow: "0 8px 22px rgba(47, 111, 224, 0.35)",
+};
+
+const tarjeta = {
+  background: "var(--tsb-surface)",
+  border: "1px solid var(--tsb-border)",
+  borderRadius: 18,
+  padding: "18px 20px",
+};
+
+const tarjetaActiva = {
+  ...tarjeta,
+  borderColor: "#4f8ff7",
+  boxShadow: "0 0 0 2px rgba(79, 143, 247, 0.25)",
+};
+
+const titulo = {
+  margin: "0 0 12px",
+  color: "var(--tsb-text)",
+  fontSize: 17,
+  fontWeight: 800,
+};
+
+const numBadge = (activo) => ({
+  width: 24,
+  height: 24,
+  borderRadius: "50%",
+  background: activo ? "#4f8ff7" : "var(--tsb-accent)",
+  color: "#FFFFFF",
+  fontSize: 12,
+  fontWeight: 800,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+});
+
 function InstalarApp() {
-  // Se decide al montar: si ya respondio antes o ya esta instalada, no sale.
-  const [abierto, setAbierto] = useState(() => {
+  const [oculto, setOculto] = useState(() => {
     try {
-      if (localStorage.getItem(CLAVE) === "1") return false;
+      return localStorage.getItem(CLAVE_OCULTO) === "1";
     } catch {
-      // Sin localStorage el aviso igual sale (una vez por carga es aceptable).
+      return false;
     }
-    return !yaInstalada();
   });
-  const [pasos, setPasos] = useState("");
+  const [instalada, setInstalada] = useState(yaInstalada);
+  const [dispositivo] = useState(plataforma);
+  const [resaltar, setResaltar] = useState(false);
   const promptRef = useRef(null);
+  const guiaRef = useRef(null);
 
   useEffect(() => {
-    if (!abierto) return undefined;
-
     function guardarEvento(e) {
       e.preventDefault();
       promptRef.current = e;
     }
-    window.addEventListener("beforeinstallprompt", guardarEvento);
-    return () => window.removeEventListener("beforeinstallprompt", guardarEvento);
-  }, [abierto]);
-
-  function cerrar() {
-    try {
-      localStorage.setItem(CLAVE, "1");
-    } catch {
-      // Si el navegador bloquea el guardado, se volvera a mostrar otra vez.
+    function alInstalar() {
+      setInstalada(true);
+      promptRef.current = null;
     }
-    setAbierto(false);
+    window.addEventListener("beforeinstallprompt", guardarEvento);
+    window.addEventListener("appinstalled", alInstalar);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", guardarEvento);
+      window.removeEventListener("appinstalled", alInstalar);
+    };
+  }, []);
+
+  function ocultar() {
+    try {
+      localStorage.setItem(CLAVE_OCULTO, "1");
+    } catch {
+      // Si el navegador bloquea el guardado, se muestra de nuevo.
+    }
+    setOculto(true);
   }
 
   async function instalar() {
     const evento = promptRef.current;
-    if (!evento) {
-      setPasos(pasosInstalacion());
-      return;
+    if (evento) {
+      promptRef.current = null;
+      try {
+        evento.prompt();
+        const eleccion = await evento.userChoice;
+        if (eleccion?.outcome === "accepted") setInstalada(true);
+        return;
+      } catch {
+        // Cae a los pasos manuales.
+      }
     }
-    promptRef.current = null;
-    try {
-      evento.prompt();
-      await evento.userChoice;
-    } catch {
-      setPasos(pasosInstalacion());
-      return;
-    }
-    cerrar();
+    setResaltar(true);
+    guiaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  if (!abierto) return null;
+  if (oculto) return null;
 
   return (
-    <div
-      onClick={cerrar}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 2100,
-        background: "rgba(184, 92, 66, 0.7)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "20px",
-        boxSizing: "border-box",
-      }}
+    <section
+      aria-label="Instalar la app"
+      style={{ width: "100%", marginBottom: 18, display: "flex", flexDirection: "column", gap: 14 }}
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="instalar-app-titulo"
-        style={{
-          width: "100%",
-          maxWidth: "420px",
-          background: "#F3E6DE",
-          border: "1px solid #6F8F7A",
-          borderRadius: "18px",
-          padding: "26px 22px",
-          boxShadow: "0 24px 70px rgba(184, 92, 66, 0.5), 0 0 30px #4ade8022",
-          display: "flex",
-          flexDirection: "column",
-          gap: "14px",
-          maxHeight: "85vh",
-          overflowY: "auto",
-          boxSizing: "border-box",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <img
-            src="/logo.png"
-            alt=""
-            width={44}
-            height={44}
-            style={{ objectFit: "contain", borderRadius: 10, flexShrink: 0 }}
-          />
-          <h2
-            id="instalar-app-titulo"
-            style={{ margin: 0, color: "#6F8F7A", fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}
-          >
-            Usa 3SIXTYBETS como app
-          </h2>
-        </div>
-
-        <p style={{ margin: 0, color: "#241D20", fontSize: 15, lineHeight: 1.5 }}>
-          Instalala en tu telefono o PC para abrirla con su icono, a pantalla
-          completa y sin la barra del navegador. Es la misma web, sin descargar
-          nada de las tiendas.
-        </p>
-
-        {pasos && (
-          <p
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        {instalada ? (
+          <span
             style={{
-              margin: 0,
-              padding: "10px 12px",
-              background: "#EFDCD2",
-              border: "1px solid #6F8F7A",
-              borderRadius: 10,
-              color: "#6F8F7A",
-              fontSize: 14,
-              lineHeight: 1.5,
+              ...btnAzul,
+              background: "var(--tsb-accent)",
+              cursor: "default",
+              boxShadow: "none",
             }}
           >
-            {pasos}
-          </p>
+            ✓ App instalada
+          </span>
+        ) : (
+          <button type="button" onClick={instalar} style={btnAzul}>
+            Instalar la app
+          </button>
         )}
-
         <button
           type="button"
-          onClick={instalar}
+          onClick={ocultar}
           style={{
-            marginTop: 4,
-            padding: "13px",
             border: "none",
-            borderRadius: "12px",
-            background: "#6F8F7A",
-            color: "#FFFFFF",
-            fontWeight: 800,
-            fontSize: 16,
-            cursor: "pointer",
-            width: "100%",
-          }}
-        >
-          Instalar ahora
-        </button>
-
-        <button
-          type="button"
-          onClick={cerrar}
-          style={{
-            padding: "10px",
-            border: "none",
-            borderRadius: "12px",
             background: "transparent",
-            color: "#7E7176",
-            fontWeight: 700,
-            fontSize: 14,
+            color: "var(--tsb-text-3)",
+            fontSize: 13,
+            fontWeight: 600,
             cursor: "pointer",
-            width: "100%",
+            textDecoration: "underline",
           }}
         >
-          Ahora no, seguir en el navegador
+          Ocultar guía
         </button>
       </div>
-    </div>
+
+      {!instalada && (
+        <div
+          ref={guiaRef}
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gap: 14,
+          }}
+        >
+          {/* iPhone */}
+          <div style={resaltar && dispositivo === "ios" ? tarjetaActiva : tarjeta}>
+            <h3 style={titulo}>iPhone</h3>
+            <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+              {PASOS_IPHONE.map((p, i) => (
+                <li key={p.titulo} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                  <span style={numBadge(resaltar && dispositivo === "ios")}>{i + 1}</span>
+                  {i < PASOS_IPHONE.length - 1 && (
+                    <span style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 0 }}>
+                      <strong style={{ color: "var(--tsb-text)", fontSize: 14 }}>{p.titulo}</strong>
+                      <span style={{ color: "var(--tsb-text-2)", fontSize: 13, lineHeight: 1.45 }}>{p.texto}</span>
+                    </span>
+                  )}
+                  {i === PASOS_IPHONE.length - 1 && (
+                    <span style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 0 }}>
+                      <strong style={{ color: "var(--tsb-text)", fontSize: 14 }}>{p.titulo}</strong>
+                      <span style={{ color: "var(--tsb-text-2)", fontSize: 13, lineHeight: 1.45 }}>{p.texto}</span>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+            <p style={{ margin: "12px 0 0", color: "var(--tsb-text-3)", fontSize: 12, lineHeight: 1.5 }}>
+              ¿Usas Chrome? Toca Compartir (arriba, junto a la dirección) → «Agregar a pantalla de inicio».
+              La app instalada empieza vacía: inicia sesión en el navegador y en la app, y tus datos se pasan solos.
+            </p>
+          </div>
+
+          {/* Android y Computador */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={resaltar && dispositivo === "android" ? tarjetaActiva : tarjeta}>
+              <h3 style={titulo}>Android (Chrome)</h3>
+              <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6 }}>
+                {PASOS_ANDROID.map((p) => (
+                  <li key={p} style={{ color: "var(--tsb-text-2)", fontSize: 13, lineHeight: 1.45 }}>{p}</li>
+                ))}
+              </ol>
+            </div>
+
+            <div style={resaltar && dispositivo === "pc" ? tarjetaActiva : tarjeta}>
+              <h3 style={titulo}>Computador (Chrome o Edge)</h3>
+              <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6 }}>
+                {PASOS_PC.map((p) => (
+                  <li key={p} style={{ color: "var(--tsb-text-2)", fontSize: 13, lineHeight: 1.45 }}>{p}</li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!instalada && (
+        <p style={{ margin: 0, color: "var(--tsb-text-3)", fontSize: 12 }}>
+          La app es la misma web: ocupa muy poco espacio y se actualiza sola, sin descargar nada desde una tienda.
+        </p>
+      )}
+    </section>
   );
 }
 
