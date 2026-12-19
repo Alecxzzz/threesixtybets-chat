@@ -197,8 +197,22 @@ function CabeceraEquipo({ equipo, color }) {
   );
 }
 
-/** Fila del banquillo: dorsal, nombre y rol (Portero/Defensa/Medio/Delantero). */
-function FilaBanca({ jugador, color, onAbrir }) {
+/** "46" / "45+2" -> "46'" */
+function minutoTexto(min) {
+  const t = String(min ?? "").replace("'", "").trim();
+  return t ? `${t}'` : "";
+}
+
+/** Fila del banquillo: foto, dorsal, nombre, nota y si entró (y por quién). */
+function FilaBanca({ jugador, color, cambio, onAbrir }) {
+  const etiqueta = jugador?.nota != null ? Number(jugador.nota).toFixed(1) : null;
+  let sub = jugador?.rol || "";
+  if (cambio) {
+    const min = minutoTexto(cambio.minuto);
+    sub = cambio.entra
+      ? `Entró ${min}${cambio.por ? ` por ${cambio.por}` : ""}`
+      : `Salió ${min}${cambio.por ? ` por ${cambio.por}` : ""}`;
+  }
   return (
     <li
       className="alz-fila alz-fila-click"
@@ -233,8 +247,13 @@ function FilaBanca({ jugador, color, onAbrir }) {
       </span>
       <span className="alz-fila-texto">
         <b>{jugador?.nombre}</b>
-        {jugador?.rol ? <small>{jugador.rol}</small> : null}
+        {sub ? <small>{sub}</small> : null}
       </span>
+      {etiqueta != null && etiqueta !== "" ? (
+        <span className="alz-fila-nota" style={{ background: colorNota(jugador?.nota) }}>
+          {etiqueta}
+        </span>
+      ) : null}
     </li>
   );
 }
@@ -311,6 +330,17 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
         mapa[asistente] = mapa[asistente] || { goles: 0, asistencias: 0 };
         mapa[asistente].asistencias += 1;
       }
+    }
+    return mapa;
+  }, [datos]);
+
+  // Cambios del partido: quién entró, en qué minuto y por quién.
+  const cambios = useMemo(() => {
+    const mapa = {};
+    for (const e of datos?.eventos || []) {
+      if (e.tipo !== "Substitution") continue;
+      if (e.entra_id) mapa[String(e.entra_id)] = { entra: true, minuto: e.minuto, por: e.sale || "" };
+      if (e.sale_id) mapa[String(e.sale_id)] = { entra: false, minuto: e.minuto, por: e.entra || "" };
     }
     return mapa;
   }, [datos]);
@@ -565,7 +595,13 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
             {[{ equipo: local, color: COLOR_LOCAL }, { equipo: visita, color: COLOR_VISITA }].map(({ equipo, color }) => (
               <ul key={`b-${equipo?.equipo || color}`} className="alz-banca-lista">
                 {(equipo?.suplentes || []).map((j, i) => (
-                  <FilaBanca key={`s-${j.id || i}`} jugador={j} color={color} onAbrir={abrirJugador} />
+                  <FilaBanca
+                    key={`s-${j.id || i}`}
+                    jugador={j}
+                    color={color}
+                    cambio={cambios[String(j.id)]}
+                    onAbrir={abrirJugador}
+                  />
                 ))}
               </ul>
             ))}
