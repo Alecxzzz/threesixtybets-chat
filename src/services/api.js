@@ -564,6 +564,19 @@ export async function fetchPropsTrack(session, dias = 7) {
   return readJson(res, { authRequired: false });
 }
 
+/**
+ * Tendencias de apuestas (/linemate): props y selecciones con sus señales,
+ * cuota y linea, mas las cuotas de los proximos partidos. Endpoint publico y
+ * cacheado en el backend.
+ */
+export async function fetchTendencias(session, liga = "nba") {
+  const res = await fetch(`${API_URL}/linemate?liga=${encodeURIComponent(liga)}`, {
+    headers: authHeaders(session),
+  });
+
+  return readJson(res, { authRequired: false });
+}
+
 export async function fetchLeagues(session) {
   const res = await fetch(`${API_URL}/stats/leagues`, {
     headers: authHeaders(session),

@@ -14,8 +14,161 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { fetchProps, fetchPropsTrack } from "../services/api";
+import { fetchProps, fetchPropsTrack, fetchTendencias } from "../services/api";
 import "./Props.css";
+
+// Equipos con liga valida para el logo de ESPN (los codigos de Linemate no
+// siempre coinciden; si la imagen falla se cae a las iniciales).
+function urlEscudo(liga, codigo) {
+  const l = liga === "nfl" ? "nfl" : liga === "nba" ? "nba" : "";
+  const c = String(codigo || "").trim().toLowerCase();
+  return l && c ? `https://a.espncdn.com/i/teamlogos/${l}/500/${c}.png` : "";
+}
+
+function tituloGrupo(titulo) {
+  const s = String(titulo || "").trim();
+  const k = s.toLowerCase();
+  if (k === "most bet on") return "Más apostadas";
+  if (k === "most searched") return "Más buscadas";
+  if (k === "trending") return "En tendencia";
+  if (s.includes(" @ ")) return s.replace(" @ ", " vs ");
+  return s || "Tendencias";
+}
+
+function textoLadoTendencia(it) {
+  const lado = String(it?.lado || "").toLowerCase();
+  const mercado = String(it?.mercado || "").toUpperCase();
+  const linea = it?.linea;
+  if (mercado.startsWith("MONEY_LINE")) return "Gana";
+  if (lado === "over") return `Más de ${linea != null ? linea : ""}`.trim();
+  if (lado === "under") return `Menos de ${linea != null ? linea : ""}`.trim();
+  if (lado === "cover") {
+    const n = Number(linea);
+    if (linea == null || !Number.isFinite(n) || n === 0) return "Cubre";
+    return `Cubre ${n > 0 ? "+" : ""}${n}`;
+  }
+  if (lado === "yes") return "Sí";
+  if (lado === "no") return "No";
+  return it?.lado_es || it?.lado || "—";
+}
+
+function cuotaDecimalAmericana(am) {
+  const n = Number(am);
+  if (!Number.isFinite(n) || n === 0) return null;
+  if (Math.abs(n) >= 100) return n < 0 ? 1 + 100 / Math.abs(n) : 1 + n / 100;
+  return n > 1 ? n : null;
+}
+
+function TarjetaTendencia({ it, liga, indice }) {
+  const [sinEscudo, setSinEscudo] = useState(false);
+  const nombre = it.jugador || it.equipo || "—";
+  const esEquipo = !it.jugador;
+  const escudo = urlEscudo(liga, it.equipo);
+  const cuota = Number(it.cuota_decimal);
+  const senales = Array.isArray(it.senales) ? it.senales : [];
+  return (
+    <article className="props-card" style={{ "--i": Math.min(indice, 16) }}>
+      <header className="props-card-top">
+        <div className="props-avatar">
+          {escudo && !sinEscudo ? (
+            <img
+              className="props-avatar-escudo"
+              src={escudo}
+              alt=""
+              loading="lazy"
+              onError={() => setSinEscudo(true)}
+            />
+          ) : (
+            <span>{iniciales(nombre)}</span>
+          )}
+        </div>
+        <div className="props-id">
+          <h3 title={nombre}>{nombre}</h3>
+          <small>
+            {esEquipo
+              ? `vs ${it.rival || "—"}`
+              : `${it.equipo || "—"} vs ${it.rival || "—"}`}
+          </small>
+        </div>
+        <div className="props-cuota">
+          <strong>
+            {Number.isFinite(cuota) && cuota > 0 ? cuota.toFixed(2) : "-"}
+          </strong>
+          <em>{it.casa || "cuota"}</em>
+        </div>
+      </header>
+
+      <div className="props-prop">
+        <span className="props-prop-name">{it.mercado || "—"}</span>
+        <span
+          className={`props-lado ${
+            String(it.lado || "").toLowerCase() === "under" ? "under" : "over"
+          }`}
+        >
+          {textoLadoTendencia(it)}
+        </span>
+      </div>
+
+      {senales.length > 0 && (
+        <ul className="props-senales">
+          {senales.map((s, i) => (
+            <li key={i}>
+              <span>{s.texto}</span>
+              {s.pct ? <b>{s.pct}</b> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
+
+function TarjetaJuego({ j, indice }) {
+  const mlLocal = cuotaDecimalAmericana(j.ml_local);
+  const mlVisita = cuotaDecimalAmericana(j.ml_visitante);
+  const spread = j.spread != null ? Number(j.spread) : null;
+  const codLocal = j.local?.codigo || j.local?.nombre || "Local";
+  const codVisita = j.visitante?.codigo || j.visitante?.nombre || "Visitante";
+  return (
+    <article className="props-card props-juego" style={{ "--i": Math.min(indice, 16) }}>
+      <header className="props-juego-head">
+        <div>
+          <div className="props-juego-eq">
+            <b>{codVisita}</b>
+            <span>{j.visitante?.nombre || "—"}</span>
+          </div>
+          <div className="props-juego-eq">
+            <b>{codLocal}</b>
+            <span>{j.local?.nombre || "—"}</span>
+          </div>
+        </div>
+        <span className="props-juego-hora">{fmtEvento(j.inicio)}</span>
+      </header>
+      <div className="props-juego-odds">
+        <div>
+          <small>Gana {codVisita}</small>
+          <b>{mlVisita != null ? mlVisita.toFixed(2) : "—"}</b>
+        </div>
+        <div>
+          <small>Gana {codLocal}</small>
+          <b>{mlLocal != null ? mlLocal.toFixed(2) : "—"}</b>
+        </div>
+        <div>
+          <small>Hándicap {codLocal}</small>
+          <b>
+            {spread != null && Number.isFinite(spread)
+              ? `${spread > 0 ? "+" : ""}${spread}`
+              : "—"}
+          </b>
+        </div>
+        <div>
+          <small>Total</small>
+          <b>{j.total != null ? j.total : "—"}</b>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 const DEPORTES = [
   { key: "soccer", label: "Futbol", icon: "⚽" },
@@ -453,6 +606,12 @@ export default function Props({ session }) {
   const [ligaFiltro, setLigaFiltro] = useState("");
   const [pagina, setPagina] = useState(1);
   const [tOrden, setTOrden] = useState({ clave: "edge_ajustado", dir: -1 });
+  const [modo, setModo] = useState("props");
+  const [tData, setTData] = useState(null);
+  const [tEstado, setTEstado] = useState("cargando");
+  const [tError, setTError] = useState("");
+  const [tIntento, setTIntento] = useState(0);
+  const [soloJugadores, setSoloJugadores] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -491,6 +650,28 @@ export default function Props({ session }) {
       vivo = false;
     };
   }, [sport, session, intento]);
+
+  // Tendencias (Linemate): solo NBA y NFL publican datos.
+  useEffect(() => {
+    if (modo !== "tendencias" || sport === "soccer") return;
+    let vivo = true;
+    setTEstado("cargando");
+    setTError("");
+    fetchTendencias(session, sport)
+      .then((d) => {
+        if (!vivo) return;
+        setTData(d);
+        setTEstado("ok");
+      })
+      .catch((err) => {
+        if (!vivo) return;
+        setTError(err?.message || "No se pudieron cargar las tendencias.");
+        setTEstado("error");
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [modo, sport, session, tIntento]);
 
   // Tipos de prop presentes AHORA (para no ofrecer filtros vacios) y ligas.
   const tiposDisponibles = useMemo(() => {
@@ -599,6 +780,36 @@ export default function Props({ session }) {
 
   const conValor = props.filter((p) => p.edge_ajustado != null && p.edge_ajustado > 0).length;
 
+  const tendencias = useMemo(() => tData?.grupos || [], [tData]);
+  const juegos = useMemo(() => tData?.juegos || [], [tData]);
+  const totalTendencias = useMemo(
+    () => tendencias.reduce((n, g) => n + (g.items?.length || 0), 0),
+    [tendencias]
+  );
+  const tendenciasFiltradas = useMemo(() => {
+    const texto = q.trim().toLowerCase();
+    return tendencias
+      .map((g, gi) => ({
+        ...g,
+        key: `${g.titulo || "grupo"}-${gi}`,
+        items: (g.items || []).filter((it) => {
+          if (soloJugadores && !it.jugador) return false;
+          if (!texto) return true;
+          return [it.jugador, it.equipo, it.rival, it.mercado].some((v) =>
+            String(v || "").toLowerCase().includes(texto)
+          );
+        }),
+      }))
+      .filter((g) => g.items.length);
+  }, [tendencias, q, soloJugadores]);
+  const actualizadoT = useMemo(() => {
+    const iso = tData?.actualizado;
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }, [tData]);
+
   function toggleTipo(tipo) {
     setTipos((prev) =>
       prev.includes(tipo) ? prev.filter((t) => t !== tipo) : [...prev, tipo]
@@ -616,31 +827,39 @@ export default function Props({ session }) {
       <div className="props-head">
         <div>
           <h1>
-            Props de jugador
-            {meta.pct_minima > 0 && (
+            {modo === "props" ? "Props de jugador" : "Tendencias"}
+            {modo === "props" && meta.pct_minima > 0 && (
               <span className="props-badge">+{meta.pct_minima}%</span>
             )}
           </h1>
-          <p>
-            {meta.pct_minima > 0 ? (
-              <>
-                Solo props que el jugador cumplio al menos el {meta.pct_minima}%
-                de sus ultimos 5 partidos, frente a la cuota que paga el
-                bookmaker.
-              </>
-            ) : (
-              <>
-                Props del dia frente a la cuota que paga el bookmaker: la racha
-                del jugador contra la probabilidad implicita.
-              </>
-            )}
-            {meta.descartadas > 0
-              ? ` ${meta.descartadas} descartadas por debajo del minimo.`
-              : ""}
-          </p>
+          {modo === "props" ? (
+            <p>
+              {meta.pct_minima > 0 ? (
+                <>
+                  Solo props que el jugador cumplio al menos el {meta.pct_minima}%
+                  de sus ultimos 5 partidos, frente a la cuota que paga el
+                  bookmaker.
+                </>
+              ) : (
+                <>
+                  Props del dia frente a la cuota que paga el bookmaker: la racha
+                  del jugador contra la probabilidad implicita.
+                </>
+              )}
+              {meta.descartadas > 0
+                ? ` ${meta.descartadas} descartadas por debajo del minimo.`
+                : ""}
+            </p>
+          ) : (
+            <p>
+              Selecciones y props de jugadores con el mejor respaldo en sus
+              ultimos partidos: mercado, linea, cuota y señales. Tambien las
+              cuotas de los proximos partidos.
+            </p>
+          )}
         </div>
 
-        {estado === "ok" && props.length > 0 && (
+        {modo === "props" && estado === "ok" && props.length > 0 && (
           <div className="props-resumen">
             <div>
               <strong>{props.length}</strong>
@@ -663,9 +882,30 @@ export default function Props({ session }) {
             )}
           </div>
         )}
+
+        {modo === "tendencias" && tEstado === "ok" && totalTendencias > 0 && (
+          <div className="props-resumen">
+            <div>
+              <strong>{totalTendencias}</strong>
+              <small>tendencias</small>
+            </div>
+            {juegos.length > 0 && (
+              <div>
+                <strong>{juegos.length}</strong>
+                <small>partidos</small>
+              </div>
+            )}
+            {actualizadoT && (
+              <div>
+                <strong>{actualizadoT}</strong>
+                <small>actualizado</small>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {record && record.resueltos > 0 && (
+      {modo === "props" && record && record.resueltos > 0 && (
         <div className="props-record">
           <span className="props-record-title">Ultimos 7 dias</span>
           <span><b>{record.efectividad}%</b> acierto</span>
@@ -676,6 +916,37 @@ export default function Props({ session }) {
           </span>
         </div>
       )}
+
+      <div className="props-modo" role="tablist" aria-label="Apartado">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={modo === "props"}
+          className={`props-modo-btn ${modo === "props" ? "on" : ""}`}
+          onClick={() => {
+            if (modo !== "props") {
+              setModo("props");
+              setQ("");
+            }
+          }}
+        >
+          Props de jugador
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={modo === "tendencias"}
+          className={`props-modo-btn ${modo === "tendencias" ? "on" : ""}`}
+          onClick={() => {
+            if (modo !== "tendencias") {
+              setModo("tendencias");
+              setQ("");
+            }
+          }}
+        >
+          Tendencias
+        </button>
+      </div>
 
       <div className="props-tabs" role="tablist">
         {DEPORTES.map((d) => (
@@ -692,7 +963,7 @@ export default function Props({ session }) {
         ))}
       </div>
 
-      {estado === "ok" && props.length > 0 && (
+      {modo === "props" && estado === "ok" && props.length > 0 && (
         <div className="props-toolbar">
           <div className="props-toolbar-fila">
             <input
@@ -787,6 +1058,29 @@ export default function Props({ session }) {
         </div>
       )}
 
+      {modo === "tendencias" && tEstado === "ok" && totalTendencias > 0 && (
+        <div className="props-toolbar">
+          <div className="props-toolbar-fila">
+            <input
+              className="props-search"
+              type="search"
+              placeholder="Buscar jugador o equipo..."
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Buscar jugador o equipo"
+            />
+            <button
+              type="button"
+              className={`props-chip ${soloJugadores ? "on" : ""}`}
+              onClick={() => setSoloJugadores((v) => !v)}
+            >
+              Solo jugadores
+            </button>
+          </div>
+        </div>
+      )}
+
+      {modo === "props" && (
       <div className="props-body">
         {estado === "cargando" && <Esqueleto />}
 
@@ -865,6 +1159,104 @@ export default function Props({ session }) {
           </div>
         )}
       </div>
+      )}
+
+      {modo === "tendencias" && (
+        <div className="props-body">
+          {sport === "soccer" ? (
+            <div className="props-empty">
+              <h2>Sin tendencias para futbol</h2>
+              <p>
+                Las tendencias estan disponibles para NBA y NFL. Cambia de
+                deporte arriba.
+              </p>
+            </div>
+          ) : tEstado === "cargando" ? (
+            <Esqueleto />
+          ) : tEstado === "error" ? (
+            <div className="props-empty">
+              <h2>No se pudieron cargar las tendencias</h2>
+              <p>{tError}</p>
+              <button type="button" onClick={() => setTIntento((n) => n + 1)}>
+                Reintentar
+              </button>
+            </div>
+          ) : !tData?.ok || (!tendencias.length && !juegos.length) ? (
+            <div className="props-empty">
+              <h2>Sin tendencias ahora mismo</h2>
+              <p>
+                No hay selecciones con respaldo para {sport.toUpperCase()} en
+                este momento. Vuelve a intentarlo en unos minutos.
+              </p>
+            </div>
+          ) : (
+            <>
+              {totalTendencias > 0 && tendenciasFiltradas.length === 0 && (
+                <div className="props-empty">
+                  <h2>Sin resultados</h2>
+                  <p>Ajusta la busqueda o quita los filtros activos.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQ("");
+                      setSoloJugadores(false);
+                    }}
+                  >
+                    Limpiar filtros
+                  </button>
+                </div>
+              )}
+
+              {tendenciasFiltradas.map((g) => (
+                <section className="props-grupo" key={g.key}>
+                  <div className="props-grupo-head">
+                    <div className="props-grupo-info">
+                      <strong>{tituloGrupo(g.titulo)}</strong>
+                    </div>
+                    <div className="props-grupo-meta">
+                      <span>
+                        {g.items.length}{" "}
+                        {g.items.length === 1 ? "tendencia" : "tendencias"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="props-grid">
+                    {g.items.map((it, i) => (
+                      <TarjetaTendencia
+                        key={it.id || `${it.jugador}-${it.mercado}-${it.linea}-${it.lado}`}
+                        it={it}
+                        liga={sport}
+                        indice={i}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+
+              {juegos.length > 0 && !q.trim() && !soloJugadores && (
+                <section className="props-grupo">
+                  <div className="props-grupo-head">
+                    <div className="props-grupo-info">
+                      <strong>Proximos partidos</strong>
+                    </div>
+                    <div className="props-grupo-meta">
+                      <span>
+                        {juegos.length}{" "}
+                        {juegos.length === 1 ? "partido" : "partidos"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="props-grid">
+                    {juegos.map((j, i) => (
+                      <TarjetaJuego key={j.id || i} j={j} indice={i} />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
