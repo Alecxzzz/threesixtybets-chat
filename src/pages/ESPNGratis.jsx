@@ -270,6 +270,32 @@ export default function ESPNGratis() {
               </div>
             </div>
 
+            {/* Goleadores del partido (debajo del marcador) */}
+            {esFutbol && (match?.goleadores?.length ?? 0) > 0 ? (
+              <div style={{
+                background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 12,
+                padding: "10px 12px", marginBottom: 14,
+              }}>
+                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>⚽ Goleadores</div>
+                <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  {(match.goleadores || []).map((g, i) => (
+                    <div key={i} style={{
+                      display: "flex", alignItems: "center", gap: 6,
+                      fontSize: 12.5, color: "#241D20",
+                    }}>
+                      <span style={{ fontWeight: 800, color: "#6F8F7A", fontVariantNumeric: "tabular-nums" }}>
+                        {g.minuto}
+                      </span>
+                      <span>{g.jugador}</span>
+                      <span style={{ fontSize: 10, color: "#7E7176" }}>
+                        ({g.equipo})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             {/* ESTADISTICAS DE LA PELEA (UFC): golpes, takedowns y control
                 vienen de la API core de ESPN; solo hay datos con la pelea ya
                 empezada, asi que antes no se pinta la tabla. */}
