@@ -82,13 +82,17 @@ const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 
 // Respaldo del partido programado: si el backend no responde con un partido
 // (deploy pendiente o agenda caida), la pagina pinta Deportivo vs Real Madrid
-// con sus senales DASH ClearKey. D SPORTS ES es la se\u00f1al por defecto.
+// con sus senales. bigboss.bemtv.cn es la se\u00f1al principal (HLS).
 const PARTIDO_RESPALDO = {
   inicio: "2026-12-20T20:00:00Z",
   liga: "LaLiga",
   home: { name: "Deportivo", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/90.png" },
   away: { name: "Real Madrid", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/86.png" },
   opciones: [
+    {
+      label: "BIGBOSS HLS",
+      url: "https://bigboss.bemtv.cn/STREAM/732/playlist.m3u8",
+    },
     {
       label: "D SPORTS ES",
       url: "https://otte.cache.aiv-cdn.net/iad-nitro/live/clients/dash/enc/z5oyxzsxdk/out/v1/7695a0f64a0e424b973d5b09a2a3eb91/cenc.mpd",
