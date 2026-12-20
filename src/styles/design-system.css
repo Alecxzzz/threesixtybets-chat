@@ -506,7 +506,7 @@
 .alz-campo2 {
   position: relative;
   width: min(620px, 100%);
-  aspect-ratio: 68 / 132;
+  aspect-ratio: 68 / 142;
   margin: 12px auto 0;
   border: 1px solid rgba(var(--tsb-accent2-rgb), 0.12);
   border-radius: 14px;

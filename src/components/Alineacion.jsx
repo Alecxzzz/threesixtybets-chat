@@ -545,16 +545,17 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
   const filasVisita = lineas(visita?.titulares);
   // Cada equipo se reparte en su propia mitad, con aire en el medio para que
   // los dos ataques no se encimen (comodidad entre jugadores).
-  // Visitante arriba (6..44), local abajo (56..93): hueco en el medio campo
-  // y ningun jugador se sale del campo.
+  // Visitante arriba (5.5..45.5), local abajo (56..95): cada equipo usa su
+  // mitad con aire entre filas (sin pisarse nombres ni notas) y hueco en el
+  // medio campo para que los ataques de los dos equipos no se encimen.
   const pasoLocal = filasLocal.length > 1
-    ? Math.min(13, (93 - 56) / (filasLocal.length - 1))
+    ? Math.min(12, (95 - 56) / (filasLocal.length - 1))
     : 0;
   const pasoVisita = filasVisita.length > 1
-    ? Math.min(13, (44 - 6) / (filasVisita.length - 1))
+    ? Math.min(12, (45.5 - 5.5) / (filasVisita.length - 1))
     : 0;
   const yLinea = (i, esLocal) =>
-    esLocal ? 93 - i * pasoLocal : 6 + i * pasoVisita;
+    esLocal ? 95 - i * pasoLocal : 5.5 + i * pasoVisita;
 
 
   return (
