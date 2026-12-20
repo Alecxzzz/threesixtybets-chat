@@ -1110,12 +1110,6 @@ th {
   color: var(--tsb-text) !important;
 }
 
-.alz-jug2-asist {
-  color: var(--tsb-accent-2) !important;
-  background: var(--tsb-peach) !important;
-  border-color: #E0B5A1 !important;
-}
-
 .alz-fila-aporte.asist,
 .fj-aportes .asist {
   color: var(--tsb-accent) !important;

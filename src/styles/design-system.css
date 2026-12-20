@@ -557,9 +557,10 @@
   border-radius: 50%;
   border: 2.5px solid var(--tono, var(--tsb-accent));
   background: var(--tsb-surface);
-  overflow: hidden;
+  overflow: visible;
   box-shadow: 0 4px 10px rgba(var(--tsb-accent2-rgb), 0.55);
 }
+.alz-jug2-foto img { border-radius: 50%; }
 .alz-jug2-foto img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; border-radius: inherit; z-index: 1;
@@ -593,17 +594,26 @@
   box-shadow: 0 2px 6px rgba(var(--tsb-accent2-rgb), 0.5);
   line-height: 1.25;
 }
-.alz-jug2-gol {
-  position: absolute; top: -2px; left: -2px; z-index: 3;
-  font-size: 11px; color: var(--tsb-accent-2); background: var(--tsb-surface); border: 1px solid var(--tsb-accent-2);
-  border-radius: 999px; padding: 0 4px; line-height: 1.5;
+/* Tarjetas y eventos (gol / asistencia) estilo SofaScore: pegados a la foto. */
+.alz-jug2-tarjeta {
+  position: absolute; top: -4px; left: -5px; z-index: 4;
+  width: 16px; height: 16px; border-radius: 4px;
+  display: grid; place-items: center;
+  background: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
-.alz-jug2-asist {
-  position: absolute; bottom: -2px; left: -2px; z-index: 3;
-  font-size: 10px; font-weight: 800; color: var(--tsb-peach);
-  background: var(--tsb-surface); border: 1px solid var(--tsb-accent-2);
-  border-radius: 999px; padding: 0 4px; line-height: 1.5;
+.alz-jug2-tarjeta i { display: block; width: 8px; height: 11px; border-radius: 1.5px; }
+.alz-jug2-tarjeta i.amarilla { background: #F2C200; }
+.alz-jug2-tarjeta i.roja { background: #D92D20; }
+.alz-jug2-evt {
+  position: absolute; top: -4px; right: -6px; z-index: 4;
+  width: 19px; height: 19px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #FFFFFF; color: #16181D;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
+.alz-jug2-evt svg { display: block; }
+.alz-jug2-evt--asist { top: 0; }
 .alz-jug2:hover .alz-jug2-foto { border-color: #FFFFFF; }
 .alz-jug2:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
 .alz-jug2:active { opacity: 0.92; }
@@ -611,6 +621,10 @@
 @media (max-width: 420px) {
   .alz-jug2 { width: 60px; }
   .alz-jug2-foto { width: 38px; height: 38px; flex-basis: 38px; }
+  .alz-jug2-evt { width: 16px; height: 16px; right: -4px; }
+  .alz-jug2-evt svg { width: 10px; height: 10px; }
+  .alz-jug2-tarjeta { width: 14px; height: 14px; left: -4px; }
+  .alz-jug2-tarjeta i { width: 7px; height: 9px; }
   .alz-jug2-nombre { font-size: 10px; }
   .alz-jug2-nota { font-size: 10px; min-width: 22px; }
 }

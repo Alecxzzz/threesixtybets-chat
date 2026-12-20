@@ -80,7 +80,30 @@ function nombreCorto(nombre) {
   return apellido.length > 11 ? `${apellido.slice(0, 10)}…` : apellido;
 }
 
-function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, onAbrir }) {
+/** Balon blanco y negro de gol (estilo SofaScore). */
+function IconoGol() {
+  return (
+    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.4" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path fill="currentColor" d="M12 7.2l4.1 3-1.6 4.9H9.5L7.9 10.2z" />
+      <path d="M12 7.2V2.8M16.1 10.2l3.9-1.3M14.5 15.1l2.5 3.3M9.5 15.1l-2.5 3.3M7.9 10.2L4 8.9" stroke="currentColor" strokeWidth="1.5" fill="none" />
+    </svg>
+  );
+}
+
+/** Bota de asistencia (estilo SofaScore). */
+function IconoAsistencia() {
+  return (
+    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+      <path fill="currentColor" d="M3.2 5.2h4.3l1.9 3.9c.4.8 1.2 1.4 2.1 1.6l5.7 1.2c1.7.4 2.8 1.5 2.8 3.2v1.4H4.2c-.9 0-1.6-.7-1.6-1.6V5.2z" />
+      <circle cx="6" cy="18.8" r="1.5" fill="currentColor" />
+      <circle cx="10.6" cy="18.8" r="1.5" fill="currentColor" />
+      <circle cx="15.2" cy="18.8" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, amarillas = 0, rojas = 0, onAbrir }) {
   const nombre = String(jugador?.nombre || "").trim();
   const corto = nombreCorto(nombre);
   // La etiqueta es la NOTA real (en el once probable, el promedio de sus
@@ -131,8 +154,30 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
           />
         ) : null}
         <span className="alz-jug2-inicial">{(nombre || "?").slice(0, 2).toUpperCase()}</span>
-        {goles > 0 ? <span className="alz-jug2-gol" aria-hidden="true">⚽{goles > 1 ? goles : ""}</span> : null}
-        {asistencias > 0 ? <span className="alz-jug2-asist" aria-hidden="true">A{asistencias > 1 ? asistencias : ""}</span> : null}
+        {amarillas > 0 || rojas > 0 ? (
+          <span
+            className="alz-jug2-tarjeta"
+            title={rojas > 0 ? "Tarjeta roja" : amarillas > 1 ? `${amarillas} tarjetas amarillas` : "Tarjeta amarilla"}
+            aria-label={rojas > 0 ? "Tarjeta roja" : `${amarillas} tarjeta(s) amarilla(s)`}
+          >
+            <i className={rojas > 0 ? "roja" : "amarilla"} />
+          </span>
+        ) : null}
+        {goles > 0 ? (
+          <span className="alz-jug2-evt alz-jug2-evt--gol" title={`${goles} ${goles === 1 ? "gol" : "goles"}`} aria-label={`${goles} ${goles === 1 ? "gol" : "goles"}`}>
+            <IconoGol />
+          </span>
+        ) : null}
+        {asistencias > 0 ? (
+          <span
+            className="alz-jug2-evt alz-jug2-evt--asist"
+            style={goles > 0 ? { top: 19 } : undefined}
+            title={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
+            aria-label={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
+          >
+            <IconoAsistencia />
+          </span>
+        ) : null}
       </span>
       {!arriba ? <span className="alz-jug2-nombre alz-jug2-nombre--bot">{nombreLinea}</span> : null}
       {etiqueta !== undefined && etiqueta !== null && etiqueta !== "" ? (
@@ -315,21 +360,30 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
   const [chip, setChip] = useState("nota");
   const [sel, setSel] = useState(null);
 
-  // Goles y asistencias por jugador a partir de los eventos del partido (FotMob).
+  // Goles, asistencias y tarjetas por jugador a partir de los eventos del partido.
   // Un gol en propia puerta NO cuenta como gol del jugador.
   const aportes = useMemo(() => {
     const mapa = {};
+    const ficha = (id) => {
+      mapa[id] = mapa[id] || { goles: 0, asistencias: 0, amarillas: 0, rojas: 0 };
+      return mapa[id];
+    };
     for (const e of datos?.eventos || []) {
+      if (e.tipo === "Card") {
+        const quien = String(e.jugador_id || "");
+        const carta = String(e.tarjeta || "").toLowerCase();
+        if (quien && carta.includes("yellow")) ficha(quien).amarillas += 1;
+        else if (quien && carta.includes("red")) ficha(quien).rojas += 1;
+        continue;
+      }
       if (e.tipo !== "Goal") continue;
       const autor = String(e.jugador_id || "");
       if (autor && !e.propio) {
-        mapa[autor] = mapa[autor] || { goles: 0, asistencias: 0 };
-        mapa[autor].goles += 1;
+        ficha(autor).goles += 1;
       }
       const asistente = String(e.asistente_id || "");
       if (asistente) {
-        mapa[asistente] = mapa[asistente] || { goles: 0, asistencias: 0 };
-        mapa[asistente].asistencias += 1;
+        ficha(asistente).asistencias += 1;
       }
     }
     return mapa;
@@ -347,7 +401,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
   }, [datos]);
 
   const statsJugador = datos?.stats_jugador || {};
-  const aporteDe = (jugador) => aportes[String(jugador?.id)] || { goles: 0, asistencias: 0 };
+  const aporteDe = (jugador) => aportes[String(jugador?.id)] || { goles: 0, asistencias: 0, amarillas: 0, rojas: 0 };
   const abrirJugador = (jugador) => setSel(jugador || null);
 
   // Rival del jugador seleccionado (para los botones de sus tiros).
@@ -550,6 +604,8 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                 detalle={chip}
                 goles={aporteDe(jugador).goles}
                 asistencias={aporteDe(jugador).asistencias}
+                amarillas={aporteDe(jugador).amarillas}
+                rojas={aporteDe(jugador).rojas}
                 onAbrir={abrirJugador}
               />
             ))
@@ -566,6 +622,8 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                 detalle={chip}
                 goles={aporteDe(jugador).goles}
                 asistencias={aporteDe(jugador).asistencias}
+                amarillas={aporteDe(jugador).amarillas}
+                rojas={aporteDe(jugador).rojas}
                 onAbrir={abrirJugador}
               />
             ))
