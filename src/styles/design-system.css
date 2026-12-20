@@ -642,6 +642,12 @@
 .alz-jug2:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
 .alz-jug2:active { opacity: 0.92; }
 
+/* Escritorio: campo a ancho completo (620 px) con proporcion mas corta para
+   que las filas no queden tan separadas ni el campo tan alargado. */
+@media (min-width: 700px) {
+  .alz-campo2 { aspect-ratio: 68 / 118; }
+}
+
 @media (max-width: 420px) {
   .alz-jug2 { width: 60px; }
   .alz-jug2-foto { width: 36px; height: 36px; flex-basis: 36px; }
