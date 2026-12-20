@@ -4405,6 +4405,19 @@ button {
   color: var(--tsb-text-3);
 }
 
+.alz-fila-mvp {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFE066, #FFB300);
+  color: #2A1D00;
+  border: 1px solid #FFFFFF;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  line-height: 1.3;
+  flex: 0 0 auto;
+}
+
 .alz-fila-nota {
   font-size: 10.5px;
   font-weight: 800;

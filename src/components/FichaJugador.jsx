@@ -106,6 +106,25 @@ function grupoPosicion(jugador) {
   return "Delantero";
 }
 
+/** Color vivo de la nota (escala SofaScore) y tinta legible encima. */
+function colorNota(nota) {
+  if (nota == null) return "#6B7280";
+  const n = Number(nota);
+  if (Number.isNaN(n) || n < 6) return "#E11D25";
+  if (n < 6.5) return "#FF7A00";
+  if (n < 7) return "#F5C400";
+  if (n < 8) return "#00C853";
+  if (n < 9) return "#00B4D8";
+  return "#3557F5";
+}
+function textoNota(nota) {
+  if (nota == null) return "#FFFFFF";
+  const n = Number(nota);
+  if (Number.isNaN(n) || n < 6) return "#FFFFFF";
+  if (n < 9) return "#14161A";
+  return "#FFFFFF";
+}
+
 function tonoNota(nota) {
   if (nota == null) return "sin";
   if (nota >= 7) return "alto";
@@ -527,7 +546,7 @@ export default function FichaJugador({ jugador, stats, aporte, rival, onClose, o
                 }}
               />
             ) : null}
-            {nota != null ? <span className="fj-nota">{nota}</span> : null}
+            {nota != null ? <span className="fj-nota" style={{ background: colorNota(nota), color: textoNota(nota) }}>{nota}</span> : null}
           </div>
           <h3 className="fj-nombre">
             {jugador.nombre} <Bandera codigo={jugador.pais_codigo} pais={jugador.pais} />

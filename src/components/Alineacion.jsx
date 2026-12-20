@@ -19,13 +19,25 @@ import FichaJugador from "./FichaJugador";
 const COLOR_LOCAL = "#6F8F7A";
 const COLOR_VISITA = "#B85C42";
 
-/** Color de la nota (estilo SofaScore). */
+/** Color de la nota con la escala viva de SofaScore (3.00 a 10). */
 function colorNota(nota) {
-  // Colores oscuros: el texto blanco de la nota se lee en claro y en oscuro.
-  if (nota == null) return "#9C4A32";
-  if (nota >= 7) return "#3D6049";
-  if (nota >= 6) return "#9C4A32";
-  return "#3D6049";
+  if (nota == null) return "#6B7280";
+  const n = Number(nota);
+  if (Number.isNaN(n) || n < 6) return "#E11D25";   // rojo
+  if (n < 6.5) return "#FF7A00";                    // naranja
+  if (n < 7) return "#F5C400";                      // amarillo
+  if (n < 8) return "#00C853";                      // verde
+  if (n < 9) return "#00B4D8";                      // celeste
+  return "#3557F5";                                 // azul
+}
+
+/** Color del numero segun el fondo para que siempre se lea. */
+function textoNota(nota) {
+  if (nota == null) return "#FFFFFF";
+  const n = Number(nota);
+  if (Number.isNaN(n) || n < 6) return "#FFFFFF";
+  if (n < 9) return "#14161A";
+  return "#FFFFFF";
 }
 
 /**
@@ -109,13 +121,14 @@ function IconoAsistencia() {
   );
 }
 
-function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, amarillas = 0, rojas = 0, onAbrir }) {
+function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, amarillas = 0, rojas = 0, mvp = false, onAbrir }) {
   const nombre = String(jugador?.nombre || "").trim();
   const corto = nombreCorto(nombre);
   // La etiqueta es la NOTA real (en el once probable, el promedio de sus
   // ultimos partidos). Ya no se muestra el % de titularidad.
   const etiqueta = jugador?.nota != null ? Number(jugador.nota).toFixed(1) : null;
   const fondo = colorNota(jugador?.nota);
+  const tinta = textoNota(jugador?.nota);
   // El visitante lleva el nombre encima de la foto: así los dos equipos no se
   // pisan en el medio campo. El local lo lleva debajo, como en la referencia.
   const arriba = tono === "visita";
@@ -160,9 +173,13 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
           />
         ) : null}
         <span className="alz-jug2-inicial">{(nombre || "?").slice(0, 2).toUpperCase()}</span>
+        {mvp ? (
+          <span className="alz-jug2-mvp" title="MVP del partido" aria-label="MVP del partido">MVP</span>
+        ) : null}
         {amarillas > 0 || rojas > 0 ? (
           <span
             className="alz-jug2-tarjeta"
+            style={mvp ? { top: 10 } : undefined}
             title={rojas > 0 ? "Tarjeta roja" : amarillas > 1 ? `${amarillas} tarjetas amarillas` : "Tarjeta amarilla"}
             aria-label={rojas > 0 ? "Tarjeta roja" : `${amarillas} tarjeta(s) amarilla(s)`}
           >
@@ -193,13 +210,13 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
       </span>
       {!arriba ? <span className="alz-jug2-nombre alz-jug2-nombre--bot">{nombreLinea}</span> : null}
       {etiqueta !== undefined && etiqueta !== null && etiqueta !== "" ? (
-        <span className="alz-jug2-nota" style={{ background: fondo }}>{etiqueta}</span>
+        <span className="alz-jug2-nota" style={{ background: fondo, color: tinta }}>{etiqueta}</span>
       ) : null}
     </button>
   );
 }
 
-function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, onAbrir }) {
+function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, mvp = false, onAbrir }) {
   const etiqueta = jugador?.nota != null ? Number(jugador.nota).toFixed(1) : null;
   return (
     <li
@@ -225,12 +242,13 @@ function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, onAbrir
         {jugador?.dorsal || "-"}
       </span>
       <span className="alz-fila-nombre">{jugador?.nombre}</span>
+      {mvp ? <span className="alz-fila-mvp">MVP</span> : null}
       {goles > 0 ? <span className="alz-fila-aporte gol">⚽{goles > 1 ? ` ${goles}` : ""}</span> : null}
       {asistencias > 0 ? <span className="alz-fila-aporte asist">A{asistencias > 1 ? ` ${asistencias}` : ""}</span> : null}
       {etiqueta != null && etiqueta !== "" ? (
         <span
           className="alz-fila-nota"
-          style={{ background: colorNota(jugador?.nota) }}
+          style={{ background: colorNota(jugador?.nota), color: textoNota(jugador?.nota) }}
         >
           {etiqueta}
         </span>
@@ -308,7 +326,7 @@ function FilaBanca({ jugador, color, cambio, onAbrir }) {
         {sub ? <small>{sub}</small> : null}
       </span>
       {etiqueta != null && etiqueta !== "" ? (
-        <span className="alz-fila-nota" style={{ background: colorNota(jugador?.nota) }}>
+        <span className="alz-fila-nota" style={{ background: colorNota(jugador?.nota), color: textoNota(jugador?.nota) }}>
           {etiqueta}
         </span>
       ) : null}
@@ -426,6 +444,22 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
     if (ids(visita).includes(id)) return local?.equipo || "";
     return "";
   };
+
+  // MVP: el titular con la nota mas alta de los dos equipos.
+  const mvpId = useMemo(() => {
+    let mejorId = null;
+    let mejorNota = -Infinity;
+    for (const j of [...(datos?.local?.titulares || []), ...(datos?.visita?.titulares || [])]) {
+      if (j?.nota == null) continue;
+      const n = Number(j.nota);
+      if (Number.isNaN(n)) continue;
+      if (n > mejorNota) {
+        mejorNota = n;
+        mejorId = String(j.id);
+      }
+    }
+    return mejorId;
+  }, [datos]);
 
   // Recorrido con las flechas ‹ › de la ficha (titulares, en orden de campo).
   const ordenJugadores = useMemo(
@@ -618,6 +652,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                 asistencias={aporteDe(jugador).asistencias}
                 amarillas={aporteDe(jugador).amarillas}
                 rojas={aporteDe(jugador).rojas}
+                mvp={mvpId != null && String(jugador.id) === mvpId}
                 onAbrir={abrirJugador}
               />
             ))
@@ -636,6 +671,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                 asistencias={aporteDe(jugador).asistencias}
                 amarillas={aporteDe(jugador).amarillas}
                 rojas={aporteDe(jugador).rojas}
+                mvp={mvpId != null && String(jugador.id) === mvpId}
                 onAbrir={abrirJugador}
               />
             ))
@@ -658,6 +694,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                     color={color}
                     goles={aporteDe(j).goles}
                     asistencias={aporteDe(j).asistencias}
+                    mvp={mvpId != null && String(j.id) === mvpId}
                     onAbrir={abrirJugador}
                   />
                 ))}
