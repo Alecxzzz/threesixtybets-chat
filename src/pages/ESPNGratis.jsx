@@ -753,7 +753,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
           style={{
             width: "100%", aspectRatio: pantalla ? "auto" : "16/9",
             height: pantalla ? "100%" : "auto", objectFit: pantalla ? "contain" : "fill",
-            display: op?.embed ? "none" : "block", background: "#241D20", cursor: "pointer",
+            display: op?.embed ? "none" : "block", background: "#241D20", backgroundColor: "#241D20", cursor: "pointer",
           }}
           // Atributos obligatorios para iOS y Android: evitan que el video
           // se abra en pantalla completa o se bloquee por politica de autoplay.
