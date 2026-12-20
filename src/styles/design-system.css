@@ -595,7 +595,7 @@
 }
 .alz-jug2-gol {
   position: absolute; top: -2px; left: -2px; z-index: 3;
-  font-size: 11px; background: var(--tsb-surface); border: 1px solid var(--tsb-accent-2);
+  font-size: 11px; color: var(--tsb-accent-2); background: var(--tsb-surface); border: 1px solid var(--tsb-accent-2);
   border-radius: 999px; padding: 0 4px; line-height: 1.5;
 }
 .alz-jug2-asist {

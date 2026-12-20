@@ -4205,7 +4205,7 @@ button {
   text-align: center;
   font-size: 11px;
   font-weight: 800;
-  color: var(--tsb-peach);
+  color: var(--tsb-accent-2);
   border: 1px solid var(--tsb-accent-2);
   border-radius: 6px;
   padding: 1px 0;

@@ -24,11 +24,11 @@
   --tsb-text-2: #554A4E;
   --tsb-text-3: #695C61;
   --tsb-text3-rgb: 105, 92, 97;
-  --tsb-accent: #6F8F7A;
-  --tsb-accent-rgb: 111, 143, 122;
-  --tsb-accent-2: #B85C42;
-  --tsb-accent2-rgb: 184, 92, 66;
-  --tsb-accent-strong: #5C7A66;
+  --tsb-accent: #4A6B55;
+  --tsb-accent-rgb: 74, 107, 85;
+  --tsb-accent-2: #9C4A32;
+  --tsb-accent2-rgb: 156, 74, 50;
+  --tsb-accent-strong: #3D5E49;
   --tsb-accent-soft: #A9C2AE;
   --tsb-accent-2-soft: #D9A88C;
 
@@ -1820,4 +1820,20 @@ th {
     padding: 7px 11px;
     font-size: 12px;
   }
+}
+
+
+/* ---- Colores escritos en estilos en linea (React los guarda como rgb) ----
+   En modo claro se cambian por los tokens del tema para que tengan contraste.
+   (dark-theme.css ya tiene su propia version.) */
+:root:not([data-theme="dark"]) [style*="color: rgb(126, 113, 118)"] {
+  color: var(--tsb-text-3) !important;
+}
+
+:root:not([data-theme="dark"]) [style*="color: rgb(111, 143, 122)"] {
+  color: var(--tsb-accent) !important;
+}
+
+:root:not([data-theme="dark"]) [style*="color: rgb(184, 92, 66)"] {
+  color: var(--tsb-accent-2) !important;
 }

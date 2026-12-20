@@ -21,10 +21,11 @@ const COLOR_VISITA = "#B85C42";
 
 /** Color de la nota (estilo SofaScore). */
 function colorNota(nota) {
-  if (nota == null) return "#B85C42";
-  if (nota >= 7) return "#6F8F7A";
-  if (nota >= 6) return "#B85C42";
-  return "#6F8F7A";
+  // Colores oscuros: el texto blanco de la nota se lee en claro y en oscuro.
+  if (nota == null) return "#9C4A32";
+  if (nota >= 7) return "#3D6049";
+  if (nota >= 6) return "#9C4A32";
+  return "#3D6049";
 }
 
 /**
