@@ -81,6 +81,43 @@ const FALLBACK_STREAM = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_FI
 // Stream del partido destacado (embed de gooz).
 const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 
+// Respaldo del partido programado: si el backend no responde con un partido
+// (deploy pendiente o agenda caida), la pagina pinta Arsenal vs Manchester
+// United con su senal directa (CORS *). Se muestra solo en su ventana.
+const PARTIDO_RESPALDO = {
+  inicio: "2026-12-20T16:30:00Z",
+  liga: "Premier League",
+  home: { name: "Arsenal", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/359.png" },
+  away: { name: "Manchester United", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/360.png" },
+  opciones: [
+    {
+      label: "STREAM 1",
+      url: "https://edge3.candyshop.st/live3/H87/index.m3u8?st=Attm7nikK38GX6WfKyBmOg&e=1797794158",
+      directo: true,
+    },
+  ],
+};
+
+function partidoRespaldo() {
+  const kickoff = new Date(PARTIDO_RESPALDO.inicio).getTime();
+  if (!Number.isFinite(kickoff)) return null;
+  const ahora = Date.now();
+  const apertura = kickoff - 15 * 60 * 1000;
+  const cierre = kickoff + 300 * 60 * 1000;
+  if (ahora > cierre) return null;
+  const estado = ahora < apertura ? "pre" : (ahora < kickoff ? "pre" : "in");
+  return {
+    estado,
+    status: estado === "in" ? "EN VIVO" : "Programado",
+    liga: PARTIDO_RESPALDO.liga,
+    sport: "soccer",
+    teams: [
+      { ...PARTIDO_RESPALDO.home, score: undefined },
+      { ...PARTIDO_RESPALDO.away, score: undefined },
+    ],
+  };
+}
+
 // DASH: se reproduce con Shaka (se baja del CDN solo si el partido trae una
 // opcion .mpd). dash.js se probo y no sirve para estas señales: el .mpd
 // declara Widevine/PlayReady y pide Widevine, pero la llave que manda el
@@ -88,6 +125,7 @@ const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 
 export default function ESPNGratis() {
   const [match, setMatch] = useState(null);
+  const [respaldo, setRespaldo] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [mostrarSpurs, setMostrarSpurs] = useState(false);
   const [matchSpurs, setMatchSpurs] = useState(null);
@@ -111,11 +149,21 @@ export default function ESPNGratis() {
     async function cargarPartido() {
       try {
         const r = await fetch(`${API_URL}/tv-live/match`);
-        if (!r.ok) return;
-        const d = await r.json();
-        if (alive && d?.teams?.length) setMatch(d);
+        const d = await r.json().catch(() => ({}));
+        if (!alive || !r.ok) return;
+        if (d?.teams?.length) {
+          setMatch(d);
+          setRespaldo(false);
+          return;
+        }
       } catch {
-        /* backend/ESPN caidos: se queda con lo ultimo que hubiera */
+        /* backend/ESPN caidos: se prueba el respaldo */
+      }
+      if (!alive) return;
+      const alt = partidoRespaldo();
+      if (alt) {
+        setMatch(alt);
+        setRespaldo(true);
       }
     }
     cargarPartido();
@@ -262,7 +310,7 @@ export default function ESPNGratis() {
 
             {/* STREAM DEL PARTIDO: las señales las decide el backend según el
                 evento programado (HLS, DASH+ClearKey o página embed). */}
-            <SenalGratis />
+            <SenalGratis opcionesForzadas={respaldo ? PARTIDO_RESPALDO.opciones : null} />
 
             {/* Boton para ver el segundo partido sin quitar el de arriba */}
             <div style={{ textAlign: "center", margin: "10px 0 6px" }}>
@@ -457,7 +505,7 @@ function IconoPantalla() {
  *  ClearKey, que dash.js descifra con el CDM del propio navegador.
  *  Si no hay evento programado se queda la señal de respaldo de siempre.
  */
-function SenalGratis({ streamUrl = "" }) {
+function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
   const urlStream = streamUrl || `${API_URL}/tv-live/stream`;
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
@@ -477,6 +525,14 @@ function SenalGratis({ streamUrl = "" }) {
 
   useEffect(() => {
     let vivo = true;
+    if (opcionesForzadas?.length) {
+      setMotivo("");
+      setOpciones(opcionesForzadas);
+      setIdx(0);
+      setAviso("");
+      setEstado("listo");
+      return () => { vivo = false; };
+    }
     setEstado("cargando");
     setAviso("");
     (async () => {
@@ -501,7 +557,8 @@ function SenalGratis({ streamUrl = "" }) {
       }
     })();
     return () => { vivo = false; };
-  }, [intento, urlStream]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intento, urlStream, opcionesForzadas]);
 
   const op = opciones[idx];
 
