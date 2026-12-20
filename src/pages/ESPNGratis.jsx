@@ -469,7 +469,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
         if (!vivo) return;
         if (!r.ok) {
           setEstado("error");
-          setAviso(typeof d?.detail === "string" ? d.detail : "La señal no está disponible todavía.");
+          setAviso(typeof d?.detail === "string" ? d.detail : "La señal no está disponible hoy.");
           return;
         }
         const lista = (d?.opciones || []).filter((o) => o?.url);
@@ -676,17 +676,28 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
           key={op?.label || idx}
           ref={videoRef}
           playsInline
+          muted
+          autoplay
           onClick={() => {
             const v = videoRef.current;
             if (!v) return;
-            if (v.paused) v.play().catch(() => {});
-            else v.pause();
+            if (v.paused) {
+              v.play().catch((e) => {
+                // En mobile, el primer play() tras silencio suele bloquearse.
+                // Mostramos un botón manual.
+                setAviso("Toque el video para iniciar la señal.");
+              });
+            } else v.pause();
           }}
           style={{
             width: "100%", aspectRatio: pantalla ? "auto" : "16/9",
             height: pantalla ? "100%" : "auto", objectFit: pantalla ? "contain" : "fill",
             display: op?.embed ? "none" : "block", background: "#241D20", cursor: "pointer",
           }}
+          // Atributos obligatorios para iOS y Android: evitan que el video
+          // se abra en pantalla completa o se bloquee por politica de autoplay.
+          webkitPlaysInline
+          playsInline
         />
         {op?.embed ? (
           <iframe
