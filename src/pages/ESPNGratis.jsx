@@ -81,18 +81,25 @@ const FALLBACK_STREAM = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_FI
 const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 
 // Respaldo del partido programado: si el backend no responde con un partido
-// (deploy pendiente o agenda caida), la pagina pinta Arsenal vs Manchester
-// United con su senal directa (CORS *). Se muestra solo en su ventana.
+// (deploy pendiente o agenda caida), la pagina pinta Deportivo vs Real Madrid
+// con sus senales DASH ClearKey. Se muestra solo en su ventana.
 const PARTIDO_RESPALDO = {
-  inicio: "2026-12-20T16:30:00Z",
-  liga: "Premier League",
-  home: { name: "Arsenal", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/359.png" },
-  away: { name: "Manchester United", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/360.png" },
+  inicio: "2026-12-20T20:00:00Z",
+  liga: "LaLiga",
+  home: { name: "Deportivo", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/90.png" },
+  away: { name: "Real Madrid", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/86.png" },
   opciones: [
     {
-      label: "STREAM 1",
-      url: "https://edge3.candyshop.st/live3/H87/index.m3u8?st=Attm7nikK38GX6WfKyBmOg&e=1797794158",
-      directo: true,
+      label: "beIN SPORTS",
+      url: "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/8m8cd46i1t/out/v1/83985c68e4174e90a58a1f2c024be4c9/cenc.mpd",
+      dash: true,
+      drm: { type: "clearkey", kid: "0b42be2664d7e811d04f3e504e0924c5", key: "ae24090123b8c72ac5404dc152847cb8" },
+    },
+    {
+      label: "D SPORTS ES",
+      url: "https://otte.cache.aiv-cdn.net/iad-nitro/live/clients/dash/enc/z5oyxzsxdk/out/v1/7695a0f64a0e424b973d5b09a2a3eb91/cenc.mpd",
+      dash: true,
+      drm: { type: "clearkey", kid: "f836853d8eac19446ed9535f5fc568b1", key: "b3bc5ef00602b29abac7e482d3d9fbf3" },
     },
   ],
 };
