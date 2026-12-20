@@ -179,7 +179,7 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
         {amarillas > 0 || rojas > 0 ? (
           <span
             className="alz-jug2-tarjeta"
-            style={mvp && !arriba ? { top: 10 } : undefined}
+            style={undefined}
             title={rojas > 0 ? "Tarjeta roja" : amarillas > 1 ? `${amarillas} tarjetas amarillas` : "Tarjeta amarilla"}
             aria-label={rojas > 0 ? "Tarjeta roja" : `${amarillas} tarjeta(s) amarilla(s)`}
           >
@@ -199,7 +199,7 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
         {asistencias > 0 ? (
           <span
             className={`alz-jug2-evt alz-jug2-evt--asist${asistencias > 1 ? "" : " alz-jug2-evt--simple"}`}
-            style={goles > 0 ? { top: 10 } : undefined}
+            style={goles > 0 ? { top: 9 } : undefined}
             title={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
             aria-label={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
           >
