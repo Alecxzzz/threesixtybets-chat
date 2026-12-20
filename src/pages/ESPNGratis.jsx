@@ -3,7 +3,7 @@ import Hls from "hls.js";
 import Alineacion from "../components/Alineacion";
 import EstadisticasPartido from "../components/EstadisticasPartido";
 import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
-import { toProxyUrl } from "../utils/stream";
+import { toProxyUrl, transcoderUrl } from "../utils/stream";
 
 const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -643,7 +643,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
     } else if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
       hlsRef.current = hls;
-      hls.loadSource(toProxyUrl(op.url));
+      hls.loadSource(op?.transcode ? transcoderUrl(op.url) : toProxyUrl(op.url));
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => { arrancar(); });
       hls.on(Hls.Events.ERROR, (_e, data) => {
@@ -651,10 +651,10 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
       });
     } else if (/Mobi|Android/i.test(navigator.userAgent) && video.canPlayType("video/mpd")) {
       // Intentar reproducción nativa DASH en Android Chrome.
-      video.src = toProxyUrl(op.url);
+      video.src = op?.transcode ? transcoderUrl(op.url) : toProxyUrl(op.url);
       arrancar();
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = toProxyUrl(op.url);
+      video.src = op?.transcode ? transcoderUrl(op.url) : toProxyUrl(op.url);
       arrancar();
     } else {
       setAviso("Tu navegador no puede reproducir esta señal.");
@@ -885,7 +885,7 @@ function StreamSimple({ titulo, subtitulo, opciones = [] }) {
     if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
       hlsRef.current = hls;
-      hls.loadSource(toProxyUrl(op.url));
+      hls.loadSource(op?.transcode ? transcoderUrl(op.url) : toProxyUrl(op.url));
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         video.play().catch(() => { /* autoplay bloqueado: el usuario da play */ });
@@ -894,7 +894,7 @@ function StreamSimple({ titulo, subtitulo, opciones = [] }) {
         if (data?.fatal) siguiente();
       });
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = toProxyUrl(op.url);
+      video.src = op?.transcode ? transcoderUrl(op.url) : toProxyUrl(op.url);
       video.play().catch(() => {});
     } else {
       setError(true);
