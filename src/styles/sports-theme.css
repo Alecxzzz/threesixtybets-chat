@@ -1802,7 +1802,7 @@ th {
   padding: 8px 16px;
   border: none;
   border-radius: 999px;
-  background: linear-gradient(135deg, #4f8ff7, #2f6fe0);
+  background: linear-gradient(135deg, #2e6fdf, #235fd0);
   color: #FFFFFF;
   font-size: 13px;
   font-weight: 800;
@@ -1812,7 +1812,7 @@ th {
 }
 
 .instalar-btn:hover {
-  background: linear-gradient(135deg, #5c9bff, #3a7aeb);
+  background: linear-gradient(135deg, #3577e8, #2864d6);
 }
 
 @media (max-width: 900px) {
