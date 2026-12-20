@@ -582,7 +582,7 @@
 .alz-jug2-nombre small {
   display: block; font-size: 9.5px; font-weight: 700; color: var(--tsb-text); line-height: 1.1;
 }
-.alz-jug2-nombre--top { margin: 0 0 11px; }
+.alz-jug2-nombre--top { margin: 0 0 2px; }
 /* Nota: debajo del nombre (local) o del bloque del jugador (visita), no
    encima de la cara. Va en el flujo normal del boton. */
 .alz-jug2-nota {
@@ -631,6 +631,13 @@
 }
 .alz-jug2-mvp--abajo { top: 31px; left: -12px; transform: none; }
 .alz-jug2-evt--asist { top: 9px; }
+.alz-jug2-evt--apilada { top: 10px; }
+/* Visita: el nombre va encima de la foto, asi que las marcas bajan a las
+   esquinas mismas de la foto (fuera del circulo) y no tocan el nombre. */
+.alz-jug2--arriba .alz-jug2-tarjeta { top: 0; left: -5px; }
+.alz-jug2--arriba .alz-jug2-evt { top: 0; right: -5px; }
+.alz-jug2--arriba .alz-jug2-evt--asist { top: 13px; }
+.alz-jug2--arriba .alz-jug2-evt--apilada { top: 13px; }
 .alz-jug2:hover .alz-jug2-foto { border-color: #FFFFFF; }
 .alz-jug2:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
 .alz-jug2:active { opacity: 0.92; }
@@ -643,10 +650,15 @@
   .alz-jug2-evt b { font-size: 9px; }
   .alz-jug2-evt--simple { padding: 0 2.5px; }
   .alz-jug2-evt--asist { top: 8px; }
+  .alz-jug2-evt--apilada { top: 8px; }
+  .alz-jug2--arriba .alz-jug2-tarjeta { top: 0; left: -4px; }
+  .alz-jug2--arriba .alz-jug2-evt { top: 0; right: -4px; }
+  .alz-jug2--arriba .alz-jug2-evt--asist { top: 10px; }
+  .alz-jug2--arriba .alz-jug2-evt--apilada { top: 10px; }
   .alz-jug2-tarjeta { width: 12px; height: 12px; left: -7px; top: -7px; }
   .alz-jug2-tarjeta i { width: 6px; height: 8px; }
   .alz-jug2-nombre { font-size: 10px; }
-  .alz-jug2-nombre--top { margin-bottom: 9px; }
+  .alz-jug2-nombre--top { margin-bottom: 2px; }
   .alz-jug2-nota { font-size: 10px; min-width: 20px; padding: 0 3px; }
   .alz-jug2-mvp { font-size: 7px; padding: 1px 3px; top: -12px; }
   .alz-jug2-mvp--abajo { top: 25px; left: -10px; }
