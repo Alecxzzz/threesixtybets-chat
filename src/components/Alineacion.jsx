@@ -174,12 +174,12 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
         ) : null}
         <span className="alz-jug2-inicial">{(nombre || "?").slice(0, 2).toUpperCase()}</span>
         {mvp ? (
-          <span className="alz-jug2-mvp" title="MVP del partido" aria-label="MVP del partido">MVP</span>
+          <span className={`alz-jug2-mvp${arriba ? " alz-jug2-mvp--abajo" : ""}`} title="MVP del partido" aria-label="MVP del partido">MVP</span>
         ) : null}
         {amarillas > 0 || rojas > 0 ? (
           <span
             className="alz-jug2-tarjeta"
-            style={mvp ? { top: 10 } : undefined}
+            style={mvp && !arriba ? { top: 10 } : undefined}
             title={rojas > 0 ? "Tarjeta roja" : amarillas > 1 ? `${amarillas} tarjetas amarillas` : "Tarjeta amarilla"}
             aria-label={rojas > 0 ? "Tarjeta roja" : `${amarillas} tarjeta(s) amarilla(s)`}
           >
