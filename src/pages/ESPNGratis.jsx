@@ -609,6 +609,10 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
       hls.on(Hls.Events.ERROR, (_e, data) => {
         if (data?.fatal) setAviso("Esta señal falló. Prueba otra opción.");
       });
+    } else if (/Mobi|Android/i.test(navigator.userAgent) && video.canPlayType("video/mpd")) {
+      // Intentar reproducción nativa DASH en Android Chrome.
+      video.src = op.url;
+      arrancar();
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = op.url;
       arrancar();
