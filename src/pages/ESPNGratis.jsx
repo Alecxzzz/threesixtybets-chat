@@ -692,7 +692,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
             position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2,
             display: "flex", alignItems: "center", gap: 14,
             padding: "10px 14px 12px",
-            background: "linear-gradient(180deg, rgba(184, 92, 66, 0) 0%, rgba(184, 92, 66, 0.85) 45%, #241D20 100%)",
+            background: "transparent",
           }}>
             <button
               type="button"
