@@ -506,7 +506,7 @@
 .alz-campo2 {
   position: relative;
   width: min(620px, 100%);
-  aspect-ratio: 68 / 105;
+  aspect-ratio: 68 / 112;
   margin: 12px auto 0;
   border: 1px solid rgba(var(--tsb-accent2-rgb), 0.12);
   border-radius: 14px;
@@ -553,7 +553,7 @@
 }
 .alz-jug2-foto {
   position: relative;
-  width: 48px; height: 48px; flex: 0 0 48px;
+  width: 44px; height: 44px; flex: 0 0 44px;
   border-radius: 50%;
   border: 2.5px solid var(--tono, var(--tsb-accent));
   background: var(--tsb-surface);
@@ -571,8 +571,8 @@
 }
 .alz-jug2-nombre {
   max-width: 100%;
-  margin-top: 2px;
-  font-size: 11.5px; font-weight: 800; line-height: 1.15;
+  margin-top: 1px;
+  font-size: 11px; font-weight: 800; line-height: 1.1;
   text-align: center;
   color: #FFFFFF;
   text-shadow: 0 1px 3px rgba(var(--tsb-accent2-rgb), 0.95), 0 0 6px rgba(var(--tsb-accent2-rgb), 0.6);
@@ -586,13 +586,13 @@
 /* Nota: debajo del nombre (local) o del bloque del jugador (visita), no
    encima de la cara. Va en el flujo normal del boton. */
 .alz-jug2-nota {
-  margin-top: 3px;
-  min-width: 26px; padding: 1px 5px;
+  margin-top: 2px;
+  min-width: 24px; padding: 0 5px;
   border-radius: 6px;
   font-size: 11px; font-weight: 800; color: #FFFFFF;
   border: 1.5px solid #FFFFFF;
   box-shadow: 0 2px 6px rgba(var(--tsb-accent2-rgb), 0.5);
-  line-height: 1.25;
+  line-height: 1.2;
 }
 /* Tarjetas y eventos (gol / asistencia) estilo SofaScore: pegados a la foto. */
 .alz-jug2-tarjeta {
@@ -620,7 +620,7 @@
 
 @media (max-width: 420px) {
   .alz-jug2 { width: 60px; }
-  .alz-jug2-foto { width: 38px; height: 38px; flex-basis: 38px; }
+  .alz-jug2-foto { width: 36px; height: 36px; flex-basis: 36px; }
   .alz-jug2-evt { width: 16px; height: 16px; right: -4px; }
   .alz-jug2-evt svg { width: 10px; height: 10px; }
   .alz-jug2-tarjeta { width: 14px; height: 14px; left: -4px; }

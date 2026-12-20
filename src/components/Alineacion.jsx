@@ -500,16 +500,16 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
   const filasVisita = lineas(visita?.titulares);
   // Cada equipo se reparte en su propia mitad, con aire en el medio para que
   // los dos ataques no se encimen (comodidad entre jugadores).
-  // Visitante arriba (8..44), local abajo (56..88): queda un hueco en el
-  // medio campo y ni el portero ni los atacantes se salen del campo.
+  // Visitante arriba (8..45), local abajo (55..90): hueco en el medio campo
+  // y ningun jugador se sale del campo.
   const pasoLocal = filasLocal.length > 1
-    ? Math.min(13, (88 - 56) / (filasLocal.length - 1))
+    ? Math.min(13, (90 - 55) / (filasLocal.length - 1))
     : 0;
   const pasoVisita = filasVisita.length > 1
-    ? Math.min(13, (44 - 8) / (filasVisita.length - 1))
+    ? Math.min(13, (45 - 8) / (filasVisita.length - 1))
     : 0;
   const yLinea = (i, esLocal) =>
-    esLocal ? 88 - i * pasoLocal : 8 + i * pasoVisita;
+    esLocal ? 90 - i * pasoLocal : 8 + i * pasoVisita;
 
 
   return (
