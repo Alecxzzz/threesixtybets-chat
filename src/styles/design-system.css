@@ -630,14 +630,15 @@
   white-space: nowrap;
 }
 .alz-jug2-mvp--abajo { top: 31px; left: -12px; transform: none; }
-.alz-jug2-evt--asist { top: 9px; }
-.alz-jug2-evt--apilada { top: 10px; }
+/* Columna derecha de marcas: hueco 1 (gol), 2 (asistencia), 3 (cambio). */
+.alz-jug2-evt--s2 { top: 9px; }
+.alz-jug2-evt--s3 { top: 26px; }
 /* Visita: el nombre va encima de la foto, asi que las marcas bajan a las
    esquinas mismas de la foto (fuera del circulo) y no tocan el nombre. */
 .alz-jug2--arriba .alz-jug2-tarjeta { top: 0; left: -5px; }
 .alz-jug2--arriba .alz-jug2-evt { top: 0; right: -5px; }
-.alz-jug2--arriba .alz-jug2-evt--asist { top: 13px; }
-.alz-jug2--arriba .alz-jug2-evt--apilada { top: 13px; }
+.alz-jug2--arriba .alz-jug2-evt--s2 { top: 13px; }
+.alz-jug2--arriba .alz-jug2-evt--s3 { top: 26px; }
 .alz-jug2:hover .alz-jug2-foto { border-color: #FFFFFF; }
 .alz-jug2:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
 .alz-jug2:active { opacity: 0.92; }
@@ -658,14 +659,14 @@
   .alz-jug2-evt svg { width: 12.5px; height: 12.5px; }
   .alz-jug2-evt b { font-size: 11px; }
   .alz-jug2-evt--simple { padding: 0 3.5px; }
-  .alz-jug2-evt--asist { top: 10px; }
-  .alz-jug2-evt--apilada { top: 11px; }
+  .alz-jug2-evt--s2 { top: 10px; }
+  .alz-jug2-evt--s3 { top: 30px; }
   .alz-jug2-mvp { font-size: 8.5px; padding: 1px 5px; top: -16px; }
   .alz-jug2-mvp--abajo { top: 36px; left: -14px; }
   .alz-jug2--arriba .alz-jug2-tarjeta { top: 0; left: -6px; }
   .alz-jug2--arriba .alz-jug2-evt { top: 0; right: -6px; }
-  .alz-jug2--arriba .alz-jug2-evt--asist,
-  .alz-jug2--arriba .alz-jug2-evt--apilada { top: 14px; }
+  .alz-jug2--arriba .alz-jug2-evt--s2 { top: 14px; }
+  .alz-jug2--arriba .alz-jug2-evt--s3 { top: 28px; }
 }
 
 @media (max-width: 420px) {
@@ -675,12 +676,12 @@
   .alz-jug2-evt svg { width: 9.5px; height: 9.5px; }
   .alz-jug2-evt b { font-size: 9px; }
   .alz-jug2-evt--simple { padding: 0 2.5px; }
-  .alz-jug2-evt--asist { top: 8px; }
-  .alz-jug2-evt--apilada { top: 8px; }
+  .alz-jug2-evt--s2 { top: 8px; }
+  .alz-jug2-evt--s3 { top: 22px; }
   .alz-jug2--arriba .alz-jug2-tarjeta { top: 0; left: -4px; }
   .alz-jug2--arriba .alz-jug2-evt { top: 0; right: -4px; }
-  .alz-jug2--arriba .alz-jug2-evt--asist { top: 10px; }
-  .alz-jug2--arriba .alz-jug2-evt--apilada { top: 10px; }
+  .alz-jug2--arriba .alz-jug2-evt--s2 { top: 10px; }
+  .alz-jug2--arriba .alz-jug2-evt--s3 { top: 20px; }
   .alz-jug2-tarjeta { width: 12px; height: 12px; left: -7px; top: -7px; }
   .alz-jug2-tarjeta i { width: 6px; height: 8px; }
   .alz-jug2-nombre { font-size: 10px; }
@@ -709,6 +710,20 @@
   background: rgba(var(--tsb-accent-rgb), 0.16);
   border: 1px solid rgba(var(--tsb-accent-rgb), 0.45);
   color: var(--tsb-peach);
+}
+
+.alz-fila-aporte.cambio {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.alz-fila-aporte.cambio svg {
+  display: block;
+  width: 12px;
+  height: 12px;
 }
 
 .alz-fila-click {

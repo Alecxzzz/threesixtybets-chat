@@ -121,7 +121,17 @@ function IconoAsistencia() {
   );
 }
 
-function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, amarillas = 0, rojas = 0, mvp = false, onAbrir }) {
+/** Flechas de cambio (verde entra, roja sale), estilo SofaScore. */
+function IconoCambio() {
+  return (
+    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+      <path fill="#16A34A" d="M6.6 20V10.6H4.2L8 3.8l3.8 6.8H9.4V20z" />
+      <path fill="#E11D25" d="M15.2 4v9.4h-2.4L16.6 20.2l3.8-6.8h-2.4V4z" />
+    </svg>
+  );
+}
+
+function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0, amarillas = 0, rojas = 0, cambio = null, mvp = false, onAbrir }) {
   const nombre = String(jugador?.nombre || "").trim();
   const corto = nombreCorto(nombre);
   // La etiqueta es la NOTA real (en el once probable, el promedio de sus
@@ -132,6 +142,12 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
   // El visitante lleva el nombre encima de la foto: así los dos equipos no se
   // pisan en el medio campo. El local lo lleva debajo, como en la referencia.
   const arriba = tono === "visita";
+  // Hueco de cada marca en la columna derecha (gol, asistencia, cambio).
+  const nEvt = (goles > 0 ? 1 : 0) + (asistencias > 0 ? 1 : 0);
+  const slotCambio = nEvt + 1; // 1..3
+  const textoCambio = cambio
+    ? `${cambio.entra ? "Entró" : "Salió"} ${minutoTexto(cambio.minuto)}${cambio.por ? ` por ${cambio.por}` : ""}`.trim()
+    : "";
 
   // Dato extra bajo el nombre segun el chip elegido
   let extra = "";
@@ -157,7 +173,7 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
         "--tono": tono === "local" ? COLOR_LOCAL : COLOR_VISITA,
       }}
       aria-label={`${nombre}${jugador?.dorsal ? `, dorsal ${jugador.dorsal}` : ""}. Ver sus estadísticas del partido`}
-      title={`${nombre}${jugador?.dorsal ? ` · #${jugador.dorsal}` : ""}${jugador?.nota ? ` · nota ${jugador.nota}` : ""}${goles ? ` · ${goles} gol(es)` : ""}${asistencias ? ` · ${asistencias} asistencia(s)` : ""}`}
+      title={`${nombre}${jugador?.dorsal ? ` · #${jugador.dorsal}` : ""}${jugador?.nota ? ` · nota ${jugador.nota}` : ""}${goles ? ` · ${goles} gol(es)` : ""}${asistencias ? ` · ${asistencias} asistencia(s)` : ""}${textoCambio ? ` · ${textoCambio}` : ""}`}
       onClick={() => onAbrir?.(jugador)}
     >
       {/* Nombre solo en un lado: visita arriba (no pisa al local en el medio),
@@ -198,12 +214,21 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
         ) : null}
         {asistencias > 0 ? (
           <span
-            className={`alz-jug2-evt alz-jug2-evt--asist${asistencias > 1 ? "" : " alz-jug2-evt--simple"}${goles > 0 ? " alz-jug2-evt--apilada" : ""}`}
+            className={`alz-jug2-evt alz-jug2-evt--asist alz-jug2-evt--s2${asistencias > 1 ? "" : " alz-jug2-evt--simple"}`}
             title={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
             aria-label={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
           >
             <IconoAsistencia />
             {asistencias > 1 ? <b>{asistencias}</b> : null}
+          </span>
+        ) : null}
+        {cambio ? (
+          <span
+            className={`alz-jug2-evt alz-jug2-evt--cambio alz-jug2-evt--s${slotCambio} alz-jug2-evt--simple`}
+            title={textoCambio}
+            aria-label={textoCambio}
+          >
+            <IconoCambio />
           </span>
         ) : null}
       </span>
@@ -215,7 +240,7 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
   );
 }
 
-function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, mvp = false, onAbrir }) {
+function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, cambio = null, mvp = false, onAbrir }) {
   const etiqueta = jugador?.nota != null ? Number(jugador.nota).toFixed(1) : null;
   return (
     <li
@@ -244,6 +269,14 @@ function FilaJugador({ jugador, tipo, color, goles = 0, asistencias = 0, mvp = f
       {mvp ? <span className="alz-fila-mvp">MVP</span> : null}
       {goles > 0 ? <span className="alz-fila-aporte gol">⚽{goles > 1 ? ` ${goles}` : ""}</span> : null}
       {asistencias > 0 ? <span className="alz-fila-aporte asist">A{asistencias > 1 ? ` ${asistencias}` : ""}</span> : null}
+      {cambio ? (
+        <span
+          className="alz-fila-aporte cambio"
+          title={`${cambio.entra ? "Entró" : "Salió"} ${minutoTexto(cambio.minuto)}${cambio.por ? ` por ${cambio.por}` : ""}`.trim()}
+        >
+          <IconoCambio />
+        </span>
+      ) : null}
       {etiqueta != null && etiqueta !== "" ? (
         <span
           className="alz-fila-nota"
@@ -431,6 +464,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
 
   const statsJugador = datos?.stats_jugador || {};
   const aporteDe = (jugador) => aportes[String(jugador?.id)] || { goles: 0, asistencias: 0, amarillas: 0, rojas: 0 };
+  const cambioDe = (jugador) => cambios[String(jugador?.id)] || null;
   const abrirJugador = (jugador) => setSel(jugador || null);
 
   // Rival del jugador seleccionado (para los botones de sus tiros).
@@ -652,6 +686,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                 asistencias={aporteDe(jugador).asistencias}
                 amarillas={aporteDe(jugador).amarillas}
                 rojas={aporteDe(jugador).rojas}
+                cambio={cambioDe(jugador)}
                 mvp={mvpId != null && String(jugador.id) === mvpId}
                 onAbrir={abrirJugador}
               />
@@ -671,6 +706,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                 asistencias={aporteDe(jugador).asistencias}
                 amarillas={aporteDe(jugador).amarillas}
                 rojas={aporteDe(jugador).rojas}
+                cambio={cambioDe(jugador)}
                 mvp={mvpId != null && String(jugador.id) === mvpId}
                 onAbrir={abrirJugador}
               />
@@ -694,6 +730,7 @@ export default function Alineacion({ sport = "soccer", eventId, league = null, p
                     color={color}
                     goles={aporteDe(j).goles}
                     asistencias={aporteDe(j).asistencias}
+                    cambio={cambioDe(j)}
                     mvp={mvpId != null && String(j.id) === mvpId}
                     onAbrir={abrirJugador}
                   />
