@@ -11,8 +11,8 @@ const API_URL = (
 
 const DARK = {
   minHeight: "100vh",
-  background: "#F3E6DE",
-  color: "#241D20",
+  background: "#14161A",
+  color: "#F5F5F5",
   fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
   padding: "16px 12px 40px",
   boxSizing: "border-box",
@@ -82,7 +82,7 @@ const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
 
 // Respaldo del partido programado: si el backend no responde con un partido
 // (deploy pendiente o agenda caida), la pagina pinta Deportivo vs Real Madrid
-// con sus senales DASH ClearKey. Se muestra solo en su ventana.
+// con sus senales DASH ClearKey. D SPORTS ES es la se\u00f1al por defecto.
 const PARTIDO_RESPALDO = {
   inicio: "2026-12-20T20:00:00Z",
   liga: "LaLiga",
@@ -90,16 +90,16 @@ const PARTIDO_RESPALDO = {
   away: { name: "Real Madrid", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/86.png" },
   opciones: [
     {
-      label: "beIN SPORTS",
-      url: "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/8m8cd46i1t/out/v1/83985c68e4174e90a58a1f2c024be4c9/cenc.mpd",
-      dash: true,
-      drm: { type: "clearkey", kid: "0b42be2664d7e811d04f3e504e0924c5", key: "ae24090123b8c72ac5404dc152847cb8" },
-    },
-    {
       label: "D SPORTS ES",
       url: "https://otte.cache.aiv-cdn.net/iad-nitro/live/clients/dash/enc/z5oyxzsxdk/out/v1/7695a0f64a0e424b973d5b09a2a3eb91/cenc.mpd",
       dash: true,
       drm: { type: "clearkey", kid: "f836853d8eac19446ed9535f5fc568b1", key: "b3bc5ef00602b29abac7e482d3d9fbf3" },
+    },
+    {
+      label: "beIN SPORTS",
+      url: "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/8m8cd46i1t/out/v1/83985c68e4174e90a58a1f2c024be4c9/cenc.mpd",
+      dash: true,
+      drm: { type: "clearkey", kid: "0b42be2664d7e811d04f3e504e0924c5", key: "ae24090123b8c72ac5404dc152847cb8" },
     },
   ],
 };
@@ -139,9 +139,14 @@ export default function ESPNGratis() {
   useEffect(() => {
     document.body.style.overflow = "auto";
     document.body.style.height = "auto";
+    // Modo oscuro en /espn-gratis.
+    const previo = document.documentElement.dataset.theme;
+    document.documentElement.dataset.theme = "dark";
     return () => {
       document.body.style.overflow = "";
       document.body.style.height = "";
+      if (previo) document.documentElement.dataset.theme = previo;
+      else delete document.documentElement.dataset.theme;
     };
   }, []);
 
