@@ -616,6 +616,7 @@
 }
 .alz-jug2-evt svg { display: block; flex: 0 0 auto; }
 .alz-jug2-evt b { font-size: 11px; font-weight: 800; line-height: 1; }
+.alz-jug2-evt--simple { padding: 0 3.5px; }
 .alz-jug2-evt--asist { top: 0; }
 .alz-jug2:hover .alz-jug2-foto { border-color: #FFFFFF; }
 .alz-jug2:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
@@ -627,6 +628,7 @@
   .alz-jug2-evt { height: 16px; min-width: 16px; padding: 0 3px 0 2px; right: -4px; gap: 1px; }
   .alz-jug2-evt svg { width: 10px; height: 10px; }
   .alz-jug2-evt b { font-size: 9.5px; }
+  .alz-jug2-evt--simple { padding: 0 3px; }
   .alz-jug2-tarjeta { width: 14px; height: 14px; left: -4px; }
   .alz-jug2-tarjeta i { width: 7px; height: 9px; }
   .alz-jug2-nombre { font-size: 10px; }

@@ -170,20 +170,24 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
           </span>
         ) : null}
         {goles > 0 ? (
-          <span className="alz-jug2-evt alz-jug2-evt--gol" title={`${goles} ${goles === 1 ? "gol" : "goles"}`} aria-label={`${goles} ${goles === 1 ? "gol" : "goles"}`}>
+          <span
+            className={`alz-jug2-evt alz-jug2-evt--gol${goles > 1 ? "" : " alz-jug2-evt--simple"}`}
+            title={`${goles} ${goles === 1 ? "gol" : "goles"}`}
+            aria-label={`${goles} ${goles === 1 ? "gol" : "goles"}`}
+          >
             <IconoGol />
-            <b>{goles}</b>
+            {goles > 1 ? <b>{goles}</b> : null}
           </span>
         ) : null}
         {asistencias > 0 ? (
           <span
-            className="alz-jug2-evt alz-jug2-evt--asist"
+            className={`alz-jug2-evt alz-jug2-evt--asist${asistencias > 1 ? "" : " alz-jug2-evt--simple"}`}
             style={goles > 0 ? { top: 18 } : undefined}
             title={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
             aria-label={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
           >
             <IconoAsistencia />
-            <b>{asistencias}</b>
+            {asistencias > 1 ? <b>{asistencias}</b> : null}
           </span>
         ) : null}
       </span>
