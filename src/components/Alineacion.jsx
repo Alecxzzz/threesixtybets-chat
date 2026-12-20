@@ -91,14 +91,20 @@ function IconoGol() {
   );
 }
 
-/** Bota de asistencia (estilo SofaScore). */
+/** Bota de futbol de asistencia (perfil clasico, con cordones y tapones). */
 function IconoAsistencia() {
   return (
     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
-      <path fill="currentColor" d="M3.2 5.2h4.3l1.9 3.9c.4.8 1.2 1.4 2.1 1.6l5.7 1.2c1.7.4 2.8 1.5 2.8 3.2v1.4H4.2c-.9 0-1.6-.7-1.6-1.6V5.2z" />
-      <circle cx="6" cy="18.8" r="1.5" fill="currentColor" />
-      <circle cx="10.6" cy="18.8" r="1.5" fill="currentColor" />
-      <circle cx="15.2" cy="18.8" r="1.5" fill="currentColor" />
+      <path
+        fill="currentColor"
+        d="M6.4 3.2h2.4c.9 0 1.6.7 1.6 1.6v3.4c0 .7.3 1.4.9 1.8l4.5 3.3 5.2.8c1.4.2 2.5 1.4 2.5 2.8v.5c0 .7-.5 1.3-1.1 1.5l-2.2.7c-1.2.4-2.5.4-3.7 0l-7.7-2.5c-.6-.2-1.1-.5-1.5-1L5 13.9c-.5-.6-.8-1.4-.8-2.2V4.9c0-.9.8-1.7 1.7-1.7z"
+      />
+      <path fill="none" stroke="#FFFFFF" strokeWidth="0.9" strokeLinecap="round" d="M7.4 6.1l2.2 1.1M7.1 8.3l2.3 1.1M7.2 10.5l2.3 1.1" />
+      <path fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" d="M4.4 19.1h15.8" />
+      <circle cx="6.6" cy="21.1" r="1.1" fill="currentColor" />
+      <circle cx="10.7" cy="21.1" r="1.1" fill="currentColor" />
+      <circle cx="14.8" cy="21.1" r="1.1" fill="currentColor" />
+      <circle cx="18.6" cy="21.1" r="1.1" fill="currentColor" />
     </svg>
   );
 }
@@ -166,16 +172,18 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
         {goles > 0 ? (
           <span className="alz-jug2-evt alz-jug2-evt--gol" title={`${goles} ${goles === 1 ? "gol" : "goles"}`} aria-label={`${goles} ${goles === 1 ? "gol" : "goles"}`}>
             <IconoGol />
+            <b>{goles}</b>
           </span>
         ) : null}
         {asistencias > 0 ? (
           <span
             className="alz-jug2-evt alz-jug2-evt--asist"
-            style={goles > 0 ? { top: 19 } : undefined}
+            style={goles > 0 ? { top: 18 } : undefined}
             title={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
             aria-label={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
           >
             <IconoAsistencia />
+            <b>{asistencias}</b>
           </span>
         ) : null}
       </span>
