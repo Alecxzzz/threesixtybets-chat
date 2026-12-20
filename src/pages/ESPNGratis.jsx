@@ -310,8 +310,17 @@ export default function ESPNGratis() {
 
             {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
             {esFutbol && match.event_id ? (
-              <>
-                <h3 style={{ margin: "4px 0 8px", fontSize: 15 }}>👥 Alineaciones</h3>
+              <>\n                {/* Momentum arriba de la alineación */}
+                {match.event_id && match.league_code && (
+                  <EstadisticasPartido
+                    eventId={match.event_id}
+                    league={match.league_code || null}
+                    respaldo={respaldoStats}
+                    publico
+                    dataTab="resumen"
+                    soloMomentum
+                  />
+                )}\n\n                <h3 style={{ margin: "4px 0 8px", fontSize: 15 }}>👥 Alineaciones</h3>
                 <Alineacion
                   sport="soccer"
                   eventId={match.event_id}
