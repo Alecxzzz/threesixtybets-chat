@@ -553,7 +553,12 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
               if (intentosCarga <= 3) {
                 setTimeout(() => { if (vivo) cargarSenal(); }, 3000);
               } else {
-                setAviso(describirErrorShaka(err?.code));
+                // En mobile, el DASH con ClearKey a veces no es compatible.
+                if (/Mobi|Android/i.test(navigator.userAgent)) {
+                  setAviso("Esta señal DASH no funciona en tu navegador móvil. Prueba en desktop o cambia a otra señal.");
+                } else {
+                  setAviso(describirErrorShaka(err?.code));
+                }
               }
             }
           };
@@ -576,12 +581,24 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
             setTimeout(() => clearInterval(revisar), 30000);
           } catch (err) {
             console.log("[ESPN] DASH no arranco:", err?.code, err?.message);
-            if (vivo) setAviso(describirErrorShaka(err?.code));
+            if (vivo) {
+              if (/Mobi|Android/i.test(navigator.userAgent)) {
+                setAviso("Esta señal DASH no funciona en tu navegador móvil. Prueba en desktop o cambia a otra señal.");
+              } else {
+                setAviso(describirErrorShaka(err?.code));
+              }
+            }
           }
         })
         .catch((err) => {
           console.log("[ESPN] Shaka no cargo:", err?.message);
-          if (vivo) setAviso("No se pudo cargar el reproductor DASH.");
+          if (vivo) {
+            if (/Mobi|Android/i.test(navigator.userAgent)) {
+              setAviso("No se pudo cargar el reproductor DASH en tu móvil. Prueba en desktop.");
+            } else {
+              setAviso("No se pudo cargar el reproductor DASH.");
+            }
+          }
         });
     } else if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
