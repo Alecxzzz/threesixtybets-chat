@@ -768,6 +768,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="origin"
+            sandbox="allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
           />
         ) : null}
         {/* BARRA DEL REPRODUCTOR: silencio, LIVE, PiP y pantalla completa. */}
