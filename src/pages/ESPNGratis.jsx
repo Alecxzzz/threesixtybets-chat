@@ -242,11 +242,11 @@ export default function ESPNGratis() {
                 ) : null}
               </div>
               <div style={{ textAlign: "center" }}>
-                {esBoxeo ? (
+                {esBoxeo || home.score == null || away.score == null ? (
                   <div style={{ fontWeight: 900, fontSize: 30, letterSpacing: 1, lineHeight: "40px" }}>VS</div>
                 ) : (
                   <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
-                    {home.score ?? "-"} : {away.score ?? "-"}
+                    {home.score} : {away.score}
                   </div>
                 )}
                 <div style={{ fontSize: 12, color: enVivo ? "#6F8F7A" : "#7E7176", fontWeight: 700 }}>
