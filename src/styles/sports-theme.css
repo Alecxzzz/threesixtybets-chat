@@ -22,8 +22,8 @@
   --tsb-text: #241D20;
   --tsb-text-rgb: 36, 29, 32;
   --tsb-text-2: #554A4E;
-  --tsb-text-3: #7E7176;
-  --tsb-text3-rgb: 126, 113, 118;
+  --tsb-text-3: #695C61;
+  --tsb-text3-rgb: 105, 92, 97;
   --tsb-accent: #6F8F7A;
   --tsb-accent-rgb: 111, 143, 122;
   --tsb-accent-2: #B85C42;
@@ -165,7 +165,7 @@ body {
   height: 28px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent-soft));
-  color: var(--tsb-surface);
+  color: var(--tsb-on-accent);
   font-size: 12px;
   font-weight: 800;
   flex: 0 0 auto;
@@ -256,7 +256,7 @@ body {
 .selected-menu {
   background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent-strong)) !important;
   border-color: transparent !important;
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
   box-shadow: 0 10px 24px rgba(var(--tsb-accent-rgb), 0.28);
 }
 
@@ -267,7 +267,7 @@ body {
 .selected-menu .menu-icon {
   background: rgba(255, 255, 255, 0.22) !important;
   border-color: transparent !important;
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
 }
 
 .history-note {
@@ -454,7 +454,7 @@ body {
 .dash-tab.activa,
 .dash-tab.active {
   background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent-strong)) !important;
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
   border-color: transparent !important;
   box-shadow: 0 10px 22px rgba(var(--tsb-accent-rgb), 0.25) !important;
 }
@@ -590,7 +590,7 @@ body {
 .dp-fav {
   background: var(--tsb-surface) !important;
   border-color: var(--tsb-border) !important;
-  color: #A6969B !important;
+  color: var(--tsb-text-3) !important;
 }
 
 .dp-fav.es-fav {
@@ -713,7 +713,7 @@ body {
   border-radius: 999px !important;
   border: 1px solid transparent !important;
   background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent-strong)) !important;
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
   font-weight: 800 !important;
   box-shadow: 0 10px 22px rgba(var(--tsb-accent-rgb), 0.22) !important;
 }
@@ -723,7 +723,7 @@ body {
 .dash-admin-btn:hover,
 .dp-unlock:hover {
   filter: brightness(1.04);
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
 }
 
 .dp-share,
@@ -758,7 +758,7 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: #A6969B !important;
+  color: var(--tsb-text-3) !important;
 }
 
 input:focus,
@@ -805,12 +805,12 @@ textarea:focus {
 
 .message.user .bubble {
   background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent-strong)) !important;
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
   border-color: transparent !important;
 }
 
 .message.user .bubble * {
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
 }
 
 .thinking-card {
@@ -842,7 +842,7 @@ textarea:focus {
 .input-area button {
   border-radius: 999px !important;
   background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent-strong)) !important;
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
 }
 
 /* ---------------- AUTH ---------------- */
@@ -991,7 +991,7 @@ textarea:focus {
 .props-tab.active {
   background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent-strong)) !important;
   border-color: transparent !important;
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
 }
 
 .sd-tab,
@@ -1010,7 +1010,7 @@ textarea:focus {
 .fj-tab.activo {
   background: linear-gradient(135deg, var(--tsb-accent), var(--tsb-accent-strong)) !important;
   border-color: transparent !important;
-  color: var(--tsb-surface) !important;
+  color: var(--tsb-on-accent) !important;
 }
 
 .sd-hero {

@@ -429,7 +429,7 @@
 .props-tab.on {
   background: linear-gradient(135deg, var(--ds-purple), var(--tsb-accent));
   border-color: transparent;
-  color: #FFFFFF;
+  color: var(--tsb-on-accent);
 }
 
 .props-search {
@@ -511,17 +511,18 @@
   border: 1px solid rgba(var(--tsb-accent2-rgb), 0.12);
   border-radius: 14px;
   overflow: hidden;
+  /* Cesped verde oscuro en los dos temas: los nombres blancos siempre se leen */
   background:
-    radial-gradient(120% 60% at 50% 38%, rgba(var(--tsb-accent2-rgb), 0.07), transparent 55%),
-    repeating-linear-gradient(180deg, var(--tsb-pink-soft) 0 10.4%, var(--tsb-pink-soft) 10.4% 20.8%),
-    var(--tsb-pink-soft);
+    radial-gradient(120% 60% at 50% 38%, rgba(255, 255, 255, 0.05), transparent 55%),
+    repeating-linear-gradient(180deg, #2F4837 0 10.4%, #294031 10.4% 20.8%),
+    #2F4837;
   box-shadow: 0 18px 44px rgba(var(--tsb-accent2-rgb), 0.45), inset 0 0 80px rgba(var(--tsb-accent2-rgb), 0.35);
 }
 
 .alz-lineas { position: absolute; inset: 0; pointer-events: none; }
-.alz-lin { position: absolute; border: 1px solid rgba(var(--tsb-accent2-rgb), 0.34); }
+.alz-lin { position: absolute; border: 1px solid rgba(255, 255, 255, 0.3); }
 .alz-lin--borde { inset: 2.2% 2.6%; border-radius: 4px; }
-.alz-lin--medio { left: 2.6%; right: 2.6%; top: 50%; border: 0; border-top: 1px solid rgba(var(--tsb-accent2-rgb), 0.34); }
+.alz-lin--medio { left: 2.6%; right: 2.6%; top: 50%; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.3); }
 .alz-lin--circulo {
   width: 24%; aspect-ratio: 1; left: 50%; top: 50%;
   transform: translate(-50%, -50%); border-radius: 50%;
@@ -660,7 +661,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(var(--tsb-accent-rgb), 0.72);
+  background: rgba(10, 8, 7, 0.62);
   backdrop-filter: blur(3px);
   animation: alz-fade 0.18s ease both;
 }
@@ -726,13 +727,13 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
-  color: #FFFFFF;
+  color: var(--tsb-on-accent);
   background: var(--ds-gold);
   border: 2px solid #FFFFFF;
 }
 
 .fj-nota-alto .fj-nota { background: var(--tsb-accent); }
-.fj-nota-bajo .fj-nota { background: var(--tsb-accent); color: #FFFFFF; }
+.fj-nota-bajo .fj-nota { background: var(--tsb-accent); color: var(--tsb-on-accent); }
 
 .fj-nombre {
   margin: 0 0 10px;
@@ -2200,12 +2201,12 @@
 
 .alz-baja-icono.sancion {
   background: var(--tsb-accent);
-  color: #FFFFFF;
+  color: var(--tsb-on-accent);
 }
 
 .alz-baja-icono.lesion {
   background: var(--tsb-accent-2);
-  color: #FFFFFF;
+  color: var(--tsb-on-accent);
 }
 
 @media (max-width: 768px) {
@@ -2366,11 +2367,11 @@
 .fj-chip--gol .fj-chip-dot { background: var(--ds-green); box-shadow: 0 0 6px var(--ds-green); }
 .fj-chip--puerta { border-color: var(--tsb-text); color: var(--tsb-text); }
 .fj-chip--puerta .fj-chip-dot { background: var(--tsb-text); }
-.fj-chip--fuera { border-color: var(--tsb-accent); color: var(--tsb-pink-soft); }
+.fj-chip--fuera { border-color: var(--tsb-accent); color: var(--ds-text-2); }
 .fj-chip--fuera .fj-chip-dot { background: var(--tsb-accent); }
 .fj-chip--bloqueado { border-color: var(--tsb-accent-2); color: var(--tsb-text); }
 .fj-chip--bloqueado .fj-chip-dot { background: var(--tsb-accent-2); }
-.fj-chip--atajado { border-color: var(--tsb-accent-2); color: var(--tsb-peach); }
+.fj-chip--atajado { border-color: var(--tsb-accent-2); color: var(--ds-text-2); }
 .fj-chip--atajado .fj-chip-dot { background: var(--tsb-accent-2); }
 .fj-chip--palo { border-color: var(--tsb-accent-2); color: var(--tsb-accent-2); }
 .fj-chip--palo .fj-chip-dot { background: var(--tsb-accent-2); }
