@@ -182,7 +182,7 @@ function Marca({ jugador, x, y, tono, tipo, detalle, goles = 0, asistencias = 0,
         {asistencias > 0 ? (
           <span
             className={`alz-jug2-evt alz-jug2-evt--asist${asistencias > 1 ? "" : " alz-jug2-evt--simple"}`}
-            style={goles > 0 ? { top: 18 } : undefined}
+            style={goles > 0 ? { top: 10 } : undefined}
             title={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
             aria-label={`${asistencias} ${asistencias === 1 ? "asistencia" : "asistencias"}`}
           >

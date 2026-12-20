@@ -596,7 +596,7 @@
 }
 /* Tarjetas y eventos (gol / asistencia) estilo SofaScore: pegados a la foto. */
 .alz-jug2-tarjeta {
-  position: absolute; top: -4px; left: -5px; z-index: 4;
+  position: absolute; top: -9px; left: -9px; z-index: 4;
   width: 16px; height: 16px; border-radius: 4px;
   display: grid; place-items: center;
   background: #FFFFFF;
@@ -606,7 +606,7 @@
 .alz-jug2-tarjeta i.amarilla { background: #F2C200; }
 .alz-jug2-tarjeta i.roja { background: #D92D20; }
 .alz-jug2-evt {
-  position: absolute; top: -4px; right: -6px; z-index: 4;
+  position: absolute; top: -11px; right: -11px; z-index: 4;
   height: 19px; min-width: 19px; padding: 0 4px 0 2px;
   border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center; gap: 2px;
@@ -617,7 +617,7 @@
 .alz-jug2-evt svg { display: block; flex: 0 0 auto; }
 .alz-jug2-evt b { font-size: 11px; font-weight: 800; line-height: 1; }
 .alz-jug2-evt--simple { padding: 0 3.5px; }
-.alz-jug2-evt--asist { top: 0; }
+.alz-jug2-evt--asist { top: 9px; }
 .alz-jug2:hover .alz-jug2-foto { border-color: #FFFFFF; }
 .alz-jug2:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
 .alz-jug2:active { opacity: 0.92; }
@@ -625,11 +625,11 @@
 @media (max-width: 420px) {
   .alz-jug2 { width: 60px; }
   .alz-jug2-foto { width: 36px; height: 36px; flex-basis: 36px; }
-  .alz-jug2-evt { height: 16px; min-width: 16px; padding: 0 3px 0 2px; right: -4px; gap: 1px; }
+  .alz-jug2-evt { height: 16px; min-width: 16px; padding: 0 3px 0 2px; right: -9px; top: -10px; gap: 1px; }
   .alz-jug2-evt svg { width: 10px; height: 10px; }
   .alz-jug2-evt b { font-size: 9.5px; }
   .alz-jug2-evt--simple { padding: 0 3px; }
-  .alz-jug2-tarjeta { width: 14px; height: 14px; left: -4px; }
+  .alz-jug2-tarjeta { width: 14px; height: 14px; left: -8px; top: -8px; }
   .alz-jug2-tarjeta i { width: 7px; height: 9px; }
   .alz-jug2-nombre { font-size: 10px; }
   .alz-jug2-nota { font-size: 10px; min-width: 22px; }
