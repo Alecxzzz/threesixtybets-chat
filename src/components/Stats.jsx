@@ -107,7 +107,7 @@ function BasesDiamond({ situation }) {
 }
 
 /* ---------- Tablero estilo Sportradar ---------- */
-function EquipoHero({ equipo, goleadores = [] }) {
+function EquipoHero({ equipo }) {
   return (
     <div className="sd-team">
       {equipo?.logo ? (
@@ -117,17 +117,28 @@ function EquipoHero({ equipo, goleadores = [] }) {
       )}
       <span className="sd-team-nombre">{equipo?.name || "-"}</span>
       {equipo?.records?.[0] ? <span className="sd-team-rec">{equipo.records[0]}</span> : null}
-      {goleadores.length > 0 ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "center" }}>
-          {goleadores.map((g, i) => (
-            <span key={i} style={{ fontSize: 10.5, color: "var(--tsb-text-3)", lineHeight: 1.25, textAlign: "center" }}>
-              <b style={{ color: "var(--tsb-text-2)", fontVariantNumeric: "tabular-nums" }}>{g.minuto}</b> {g.jugador}
-            </span>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
+}
+
+/** Agrupa los goles por jugador (minutos de mayor a menor). */
+function agruparGoles(lista) {
+  const porJugador = new Map();
+  for (const g of lista || []) {
+    const clave = g.jugador || "?";
+    if (!porJugador.has(clave)) porJugador.set(clave, []);
+    porJugador.get(clave).push(g.minuto || "");
+  }
+  return [...porJugador.entries()]
+    .map(([jugador, minutos]) => {
+      const orden = [...minutos].sort((a, b) => (parseFloat(b) || 0) - (parseFloat(a) || 0));
+      return {
+        jugador,
+        minutos: orden,
+        max: Math.max(0, ...minutos.map((m) => parseFloat(m) || 0)),
+      };
+    })
+    .sort((a, b) => b.max - a.max);
 }
 
 /** "#rrggbb" -> "rgba(r,g,b,alfa)" (para los tintes de la cabecera). */
@@ -188,7 +199,7 @@ function Scoreboard({ detail, goleadores = [] }) {
       </div>
 
       <div className="sd-hero-row">
-        <EquipoHero equipo={home} goleadores={golesDe(home, "home")} />
+        <EquipoHero equipo={home} />
 
         <div className="sd-center">
           <span className="sd-marcador">
@@ -218,8 +229,29 @@ function Scoreboard({ detail, goleadores = [] }) {
           ) : null}
         </div>
 
-        <EquipoHero equipo={away} goleadores={golesDe(away, "away")} />
+        <EquipoHero equipo={away} />
       </div>
+
+      {/* Goleadores: dos columnas bajo el marcador, una por equipo. */}
+      {goleadores.length > 0 ? (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 8, marginTop: 10, alignItems: "start" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2, textAlign: "right" }}>
+            {agruparGoles(golesDe(home, "home")).map((g, i) => (
+              <span key={i} style={{ fontSize: 11.5, color: "var(--tsb-text-3)", lineHeight: 1.3 }}>
+                {g.jugador} {g.minutos.join(", ")}
+              </span>
+            ))}
+          </div>
+          <span aria-hidden="true" style={{ fontSize: 12, alignSelf: "start", marginTop: 1 }}>⚽</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2, textAlign: "left" }}>
+            {agruparGoles(golesDe(away, "away")).map((g, i) => (
+              <span key={i} style={{ fontSize: 11.5, color: "var(--tsb-text-3)", lineHeight: 1.3 }}>
+                {g.jugador} {g.minutos.join(", ")}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
