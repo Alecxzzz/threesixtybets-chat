@@ -191,6 +191,12 @@ export default function ESPNGratis() {
 
   const home = match?.teams?.[0] || {};
   const away = match?.teams?.[1] || {};
+  // Goles separados por equipo: debajo del nombre de cada uno (no todos juntos).
+  const golesDe = (team, lado) =>
+    (match?.goleadores || []).filter((g) => {
+      if (g.lado) return g.lado === lado;
+      return Boolean(g.equipo) && (g.equipo === team?.name || g.equipo === team?.short_name);
+    });
   const enVivo = match?.estado === "in";
   // Cuartos y boxscore SOLO con el partido ya iniciado (antes no existen).
   const iniciado = match?.estado === "in" || match?.estado === "post";
@@ -241,6 +247,15 @@ export default function ESPNGratis() {
                 {home.record ? (
                   <div style={{ fontSize: 11, color: "#7E7176" }}>{home.record}</div>
                 ) : null}
+                {esFutbol && golesDe(home, "home").length > 0 ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 4, alignItems: "center" }}>
+                    {golesDe(home, "home").map((g, i) => (
+                      <div key={i} style={{ fontSize: 11.5, color: "#241D20", lineHeight: 1.3 }}>
+                        <b style={{ color: "#6F8F7A", fontVariantNumeric: "tabular-nums" }}>{g.minuto}</b> {g.jugador}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
               <div style={{ textAlign: "center" }}>
                 {esBoxeo || home.score == null || away.score == null ? (
@@ -268,34 +283,19 @@ export default function ESPNGratis() {
                 {away.record ? (
                   <div style={{ fontSize: 11, color: "#7E7176" }}>{away.record}</div>
                 ) : null}
+                {esFutbol && golesDe(away, "away").length > 0 ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 4, alignItems: "center" }}>
+                    {golesDe(away, "away").map((g, i) => (
+                      <div key={i} style={{ fontSize: 11.5, color: "#241D20", lineHeight: 1.3 }}>
+                        <b style={{ color: "#6F8F7A", fontVariantNumeric: "tabular-nums" }}>{g.minuto}</b> {g.jugador}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </div>
 
-            {/* Goleadores del partido (debajo del marcador) */}
-            {esFutbol && (match?.goleadores?.length ?? 0) > 0 ? (
-              <div style={{
-                background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 12,
-                padding: "10px 12px", marginBottom: 14,
-              }}>
-                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>⚽ Goleadores</div>
-                <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                  {(match.goleadores || []).map((g, i) => (
-                    <div key={i} style={{
-                      display: "flex", alignItems: "center", gap: 6,
-                      fontSize: 12.5, color: "#241D20",
-                    }}>
-                      <span style={{ fontWeight: 800, color: "#6F8F7A", fontVariantNumeric: "tabular-nums" }}>
-                        {g.minuto}
-                      </span>
-                      <span>{g.jugador}</span>
-                      <span style={{ fontSize: 10, color: "#7E7176" }}>
-                        ({g.equipo})
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+
 
             {/* ESTADISTICAS DE LA PELEA (UFC): golpes, takedowns y control
                 vienen de la API core de ESPN; solo hay datos con la pelea ya

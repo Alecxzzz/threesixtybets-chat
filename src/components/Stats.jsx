@@ -107,7 +107,7 @@ function BasesDiamond({ situation }) {
 }
 
 /* ---------- Tablero estilo Sportradar ---------- */
-function EquipoHero({ equipo }) {
+function EquipoHero({ equipo, goleadores = [] }) {
   return (
     <div className="sd-team">
       {equipo?.logo ? (
@@ -117,6 +117,15 @@ function EquipoHero({ equipo }) {
       )}
       <span className="sd-team-nombre">{equipo?.name || "-"}</span>
       {equipo?.records?.[0] ? <span className="sd-team-rec">{equipo.records[0]}</span> : null}
+      {goleadores.length > 0 ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "center" }}>
+          {goleadores.map((g, i) => (
+            <span key={i} style={{ fontSize: 10.5, color: "var(--tsb-text-3)", lineHeight: 1.25, textAlign: "center" }}>
+              <b style={{ color: "var(--tsb-text-2)", fontVariantNumeric: "tabular-nums" }}>{g.minuto}</b> {g.jugador}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -132,10 +141,16 @@ function tinte(hex, alfa) {
   return `rgba(${r}, ${g}, ${b}, ${alfa})`;
 }
 
-function Scoreboard({ detail }) {
+function Scoreboard({ detail, goleadores = [] }) {
   const theme = SPORT_THEMES[detail.sport] || SPORT_THEMES.soccer;
   const away = detail.teams?.find((t) => t.homeAway !== "home") || detail.teams?.[0];
   const home = detail.teams?.find((t) => t.homeAway === "home") || detail.teams?.[1];
+  // Goles separados por equipo: debajo del nombre de cada uno (no todos juntos).
+  const golesDe = (team, lado) =>
+    (goleadores || []).filter((g) => {
+      if (g.lado) return g.lado === lado;
+      return Boolean(g.equipo) && (g.equipo === team?.name || g.equipo === team?.short_name);
+    });
   const sit = detail.state === "in" ? detail.situation : null;
   const isMLB = detail.sport === "mlb";
   const enVivo = detail.state === "in";
@@ -173,7 +188,7 @@ function Scoreboard({ detail }) {
       </div>
 
       <div className="sd-hero-row">
-        <EquipoHero equipo={home} />
+        <EquipoHero equipo={home} goleadores={golesDe(home, "home")} />
 
         <div className="sd-center">
           <span className="sd-marcador">
@@ -203,7 +218,7 @@ function Scoreboard({ detail }) {
           ) : null}
         </div>
 
-        <EquipoHero equipo={away} />
+        <EquipoHero equipo={away} goleadores={golesDe(away, "away")} />
       </div>
     </div>
   );
@@ -533,6 +548,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         minuto: ev?.clock?.displayValue || "",
         jugador: ev?.participants?.[0]?.athlete?.displayName || "",
         equipo: ev?.team?.displayName || "",
+        lado: ev?.team?.homeAway || "",
       });
     }
   }
@@ -540,27 +556,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
   return (
     <section className="tool-page">
     <div className="tool-panel" style={{ width: "100%", maxWidth: 820, margin: "0 auto", padding: "12px 14px 14px", boxSizing: "border-box" }}>
-      <Scoreboard detail={detail} />
-
-      {/* Goleadores del partido (debajo del marcador) */}
-      {goleadores.length > 0 ? (
-        <div className="sd-card" style={{ marginBottom: 10 }}>
-          <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>⚽ Goleadores</div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            {goleadores.map((g, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "var(--tsb-text)" }}>
-                <span style={{ fontWeight: 800, color: "var(--tsb-accent)", fontVariantNumeric: "tabular-nums" }}>
-                  {g.minuto}
-                </span>
-                <span>{g.jugador}</span>
-                <span style={{ fontSize: 10, color: "var(--tsb-text-3)" }}>
-                  ({g.equipo})
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      <Scoreboard detail={detail} goleadores={goleadores} />
 
       {/* Nombre de la competicion: entre el marcador y las pestanas */}
       {(detail.league || detail.label) ? (
