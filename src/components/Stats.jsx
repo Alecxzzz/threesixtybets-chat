@@ -352,6 +352,16 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
   const [tab, setTab] = useState("resumen"); // pestañas del detalle
   const [favs, setFavs] = useState({}); // clave "equipo:<id>" -> true
 
+  // Mismo aspecto que /espn-gratis: la ficha del partido va en modo oscuro.
+  useEffect(() => {
+    const previo = document.documentElement.dataset.theme;
+    document.documentElement.dataset.theme = "dark";
+    return () => {
+      if (previo) document.documentElement.dataset.theme = previo;
+      else delete document.documentElement.dataset.theme;
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -513,10 +523,44 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
     gap: 8,
   });
 
+  // Goles del partido (keyEvents de ESPN): debajo del marcador, como en /espn-gratis.
+  const goleadores = [];
+  if (sport === "soccer") {
+    for (const ev of detail.key_events || []) {
+      const tipo = String(ev?.type?.text || ev?.type || "").toLowerCase();
+      if (!/goal|penalty|score/.test(tipo)) continue;
+      goleadores.push({
+        minuto: ev?.clock?.displayValue || "",
+        jugador: ev?.participants?.[0]?.athlete?.displayName || "",
+        equipo: ev?.team?.displayName || "",
+      });
+    }
+  }
+
   return (
     <section className="tool-page">
     <div className="tool-panel" style={{ width: "100%", maxWidth: 820, margin: "0 auto", padding: "12px 14px 14px", boxSizing: "border-box" }}>
       <Scoreboard detail={detail} />
+
+      {/* Goleadores del partido (debajo del marcador) */}
+      {goleadores.length > 0 ? (
+        <div className="sd-card" style={{ marginBottom: 10 }}>
+          <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>⚽ Goleadores</div>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            {goleadores.map((g, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "var(--tsb-text)" }}>
+                <span style={{ fontWeight: 800, color: "var(--tsb-accent)", fontVariantNumeric: "tabular-nums" }}>
+                  {g.minuto}
+                </span>
+                <span>{g.jugador}</span>
+                <span style={{ fontSize: 10, color: "var(--tsb-text-3)" }}>
+                  ({g.equipo})
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {/* Nombre de la competicion: entre el marcador y las pestanas */}
       {(detail.league || detail.label) ? (
@@ -592,6 +636,17 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
             dataTab="resumen"
             soloSiHay
             compacto
+          />
+        ) : null}
+
+        {/* Momentum arriba de la alineación (igual que en /espn-gratis) */}
+        {sport === "soccer" ? (
+          <EstadisticasPartido
+            key={`mom-alz-${eventId}`}
+            eventId={eventId}
+            league={liga}
+            dataTab="alineacion"
+            soloMomentum
           />
         ) : null}
 
