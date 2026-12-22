@@ -285,7 +285,98 @@ const ORDEN_NFL_GRUPOS = [
   "Patadas", "Despeje", "Retornos de patada", "Retornos de despeje", "Intercepciones",
 ];
 
-function NflJugadores({ playersBox }) {
+/** Nombres completos de las estadisticas del panel del jugador (ESPN -> español). */
+const NOMBRES_STATS_NFL = {
+  Pase: {
+    "Completions/Attempts": "Pases completados/intentados",
+    Yards: "Yardas de pase",
+    "Yards Per Pass Attempt": "Yardas por intento de pase",
+    Touchdowns: "Touchdowns de pase",
+    Interceptions: "Intercepciones lanzadas",
+    Sacks: "Capturas (sacks) - yardas perdidas",
+    "Passer Rating": "Calificación del pasador (rating)",
+  },
+  Carrera: {
+    "Rushing Attempts": "Acarreos",
+    Yards: "Yardas terrestres",
+    Touchdowns: "Touchdowns de carrera",
+    "Yards Per Rushing Attempt": "Yardas por acarreo",
+    "Longest Run": "Acarreo más largo",
+  },
+  Recepción: {
+    Receptions: "Recepciones",
+    Yards: "Yardas de recepción",
+    Touchdowns: "Touchdowns de recepción",
+    "Yards Per Reception": "Yardas por recepción",
+    "Longest Reception": "Recepción más larga",
+    "Receiving Targets": "Balones dirigidos (targets)",
+  },
+  "Balones sueltos": {
+    Fumbles: "Balones sueltos",
+    "Fumbles Lost": "Balones sueltos perdidos",
+    "Fumbles Recovered": "Balones recuperados",
+  },
+  Defensa: {
+    Tackles: "Tackles (tacleadas)",
+    "Solo Tackles": "Tackles en solitario",
+    Sacks: "Capturas (sacks)",
+    "Tackles For Loss": "Tackles en la línea de scrimmage",
+    "Passes Defended": "Pases defendidos",
+    "Quarterback Hits": "Golpes al quarterback",
+    Touchdowns: "Touchdowns",
+  },
+  Intercepciones: {
+    Interceptions: "Intercepciones",
+    Yards: "Yardas devueltas",
+    Touchdowns: "Touchdowns",
+  },
+  "Retornos de patada": {
+    "Kick Returns": "Retornos de patada",
+    Yards: "Yardas de retorno",
+    "Yards Per Kick Return": "Yardas por retorno",
+    "Longest Kick Return": "Retorno más largo",
+    Touchdowns: "Touchdowns",
+  },
+  "Retornos de despeje": {
+    "Punt Returns": "Retornos de despeje",
+    Yards: "Yardas de retorno",
+    "Yards Per Punt Return": "Yardas por retorno",
+    "Longest Punt Return": "Retorno más largo",
+    Touchdowns: "Touchdowns",
+  },
+  Patadas: {
+    "Field Goals Made/Attempts": "Goles de campo anotados/intentados",
+    "Field Goal Percentage": "% de goles de campo",
+    "Longest Field Goal Made": "Gol de campo más largo",
+    "Extra Points Made/Attempts": "Puntos extra anotados/intentados",
+    "Kicking Points": "Puntos de patada",
+  },
+  Despeje: {
+    Punts: "Despejes",
+    Yards: "Yardas de despeje",
+    "Average Punt Yards": "Promedio de yardas por despeje",
+    Touchbacks: "Touchbacks",
+    "Punts Inside 20": "Despejes dentro de la 20",
+    "Longest Punt": "Despeje más largo",
+  },
+};
+
+function nombreStatNfl(grupo, etiqueta, descripcion) {
+  return NOMBRES_STATS_NFL[grupo]?.[descripcion] || descripcion || etiqueta;
+}
+
+function valorStatNfl(etiqueta, valor) {
+  // "5/9" de pases completados -> "5/9 (56%)" como en SofaScore.
+  if (etiqueta === "C/ATT" && typeof valor === "string" && valor.includes("/")) {
+    const [a, b] = valor.split("/").map((x) => parseFloat(x));
+    if (Number.isFinite(a) && Number.isFinite(b) && b > 0) {
+      return `${valor} (${Math.round((a / b) * 100)}%)`;
+    }
+  }
+  return valor ?? "-";
+}
+
+function NflJugadores({ playersBox, detail = null }) {
   const equipos = (playersBox || []).filter((b) =>
     (b.grupos || []).some((g) => (g.filas || []).length)
   );
@@ -329,10 +420,19 @@ function NflJugadores({ playersBox }) {
           .map((j) => ({
             grupo: g.nombre,
             etiquetas: g.etiquetas || [],
+            descripciones: g.descripciones || [],
             valores: j.valores || [],
           }))
       )
     : [];
+
+  // Linea del partido para la cabecera del panel ("Patriots @ Chiefs, 10 - 14").
+  const eqVisita = detail?.teams?.find((t) => t.homeAway !== "home") || detail?.teams?.[0];
+  const eqLocal = detail?.teams?.find((t) => t.homeAway === "home") || detail?.teams?.[1];
+  const lineaPartido = eqVisita && eqLocal
+    ? `${eqVisita.short_name || eqVisita.name} @ ${eqLocal.short_name || eqLocal.name}, ${eqVisita.score ?? "-"} - ${eqLocal.score ?? "-"}`
+    : "";
+  const fechaPartido = detail?.date ? [formatDate(detail.date), formatTime(detail.date)].filter(Boolean).join(" · ") : "";
 
   return (
     <div>
@@ -457,6 +557,17 @@ function NflJugadores({ playersBox }) {
               >✕</button>
             </div>
 
+            {lineaPartido || fechaPartido ? (
+              <div style={{
+                display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
+                padding: "10px 0", borderTop: "1px solid var(--tsb-border)",
+                borderBottom: "1px solid var(--tsb-border)", marginBottom: 12,
+              }}>
+                <span style={{ fontWeight: 700, fontSize: 13, color: "var(--tsb-text)" }}>{lineaPartido}</span>
+                <span style={{ fontSize: 12, color: "var(--tsb-text-3)", whiteSpace: "nowrap" }}>{fechaPartido}</span>
+              </div>
+            ) : null}
+
             {ficha.map((f, fi) => (
               <div key={fi} style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--tsb-accent)", marginBottom: 4 }}>
@@ -468,8 +579,10 @@ function NflJugadores({ playersBox }) {
                     padding: "6px 0", borderBottom: "1px solid var(--tsb-border)",
                     fontSize: 13, color: "var(--tsb-text-2)",
                   }}>
-                    <span>{e}</span>
-                    <span style={{ fontWeight: 800, color: "var(--tsb-text)", fontVariantNumeric: "tabular-nums" }}>{f.valores[k] ?? "-"}</span>
+                    <span>{nombreStatNfl(f.grupo, e, f.descripciones[k])}</span>
+                    <span style={{ fontWeight: 800, color: "var(--tsb-text)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                      {valorStatNfl(e, f.valores[k])}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -970,7 +1083,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
                 : "👥 Alineación"}
           </h3>
           {sport === "nfl" ? (
-            <NflJugadores playersBox={detail.players_box || []} />
+            <NflJugadores playersBox={detail.players_box || []} detail={detail} />
           ) : sport === "nba" ? (
             hayBoxscore ? (
               <>
