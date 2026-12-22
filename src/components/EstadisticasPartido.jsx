@@ -17,6 +17,8 @@ import { getStoredSession, fetchEstadisticasPartido, fetchEstadisticasPublicas }
 
 const LOCAL = "#6F8F7A";
 const VISITA = "#6F8F7A";
+// La pestaña Estadísticas se recarga cada 5 s (marcador y estadisticas al dia).
+const REFRESCO_MS = 5_000;
 
 /** FotMob manda los títulos en inglés; aquí van en español. */
 const TITULOS = {
@@ -423,25 +425,38 @@ export default function EstadisticasPartido({
   const [abierto, setAbierto] = useState(false);
 
   useEffect(() => {
-    if (usaRespaldo || datos) return undefined;
+    if (usaRespaldo || !(publico || (getStoredSession() && eventId))) return undefined;
     let cancelado = false;
 
     const pedir = publico
       ? fetchEstadisticasPublicas
       : () => fetchEstadisticasPartido(getStoredSession(), "soccer", eventId, league);
 
-    pedir()
-      .then((r) => {
-        if (!cancelado) setDatos(r || { ok: false });
-      })
-      .catch(() => {
-        if (!cancelado) setDatos({ ok: false });
-      });
+    // Recarga cada 5 s. Si una recarga falla o vuelve sin datos, se conserva
+    // lo ultimo bueno que ya estaba en pantalla (no parpadea el respaldo).
+    const cargar = () => {
+      pedir()
+        .then((r) => {
+          if (cancelado) return;
+          setDatos((previo) => {
+            if (r && r.ok) return r;
+            if (previo && previo.ok) return previo;
+            return r || { ok: false };
+          });
+        })
+        .catch(() => {
+          if (cancelado) return;
+          setDatos((previo) => previo || { ok: false });
+        });
+    };
 
+    cargar();
+    const intervalo = setInterval(cargar, REFRESCO_MS);
     return () => {
       cancelado = true;
+      clearInterval(intervalo);
     };
-  }, [datos, eventId, league, publico, usaRespaldo]);
+  }, [eventId, league, publico, usaRespaldo]);
 
   if (!datos) return soloMomentum ? <Esqueleto dataTab={dataTab} /> : <Esqueleto />;
 
