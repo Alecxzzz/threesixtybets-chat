@@ -5540,11 +5540,13 @@ button {
 }
 
 .baj-estado.fuera {
-  color: var(--tsb-accent);
+  /* Baja: rojo vivo */
+  color: #FF2D2D;
 }
 
 .baj-estado.duda {
-  color: var(--tsb-accent-2);
+  /* Duda: naranja */
+  color: #FF9F0A;
 }
 
 .baj-vacio {
