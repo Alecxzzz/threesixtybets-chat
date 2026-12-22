@@ -1029,13 +1029,16 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
 
         <AvisosPartido
           id={`${sport}:${eventId}`}
-          titulo={`${away?.short_name || away?.name || "?"} vs ${home?.short_name || home?.name || "?"}`}
+          titulo={`${home?.name || home?.short_name || "?"} - ${away?.name || away?.short_name || "?"}`}
+          local={home?.name || home?.short_name || ""}
+          visitante={away?.name || away?.short_name || ""}
           marcador={`${home?.score ?? "-"} - ${away?.score ?? "-"}`}
           estado={detail.state === "in" ? "EN VIVO" : detail.state === "post" ? "Finalizado" : "Programado"}
           sport={sport}
           state={detail.state}
           period={detail.period}
           status={detail.status}
+          goles={goleadores}
           compacto
         />
       </div>

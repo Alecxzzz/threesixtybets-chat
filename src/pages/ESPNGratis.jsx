@@ -250,13 +250,16 @@ export default function ESPNGratis() {
             <div style={{ marginLeft: "auto" }}>
               <AvisosPartido
                 id={`gratis:${home.name}-${away.name}`}
-                titulo={`${home.name} vs ${away.name}`}
+                titulo={`${home.name} - ${away.name}`}
+                local={home.name}
+                visitante={away.name}
                 marcador={`${home.score ?? "-"} : ${away.score ?? "-"}`}
                 estado={match.estado === "in" ? "EN VIVO" : match.estado === "post" ? "Finalizado" : "Programado"}
                 sport={match?.sport || "soccer"}
                 state={match?.estado}
                 period={match?.periodo}
                 status={match?.status}
+                goles={match?.goleadores || []}
               />
             </div>
           ) : null}

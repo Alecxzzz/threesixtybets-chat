@@ -4,13 +4,16 @@ import { useEffect, useRef, useState } from "react";
  * Boton de campana para recibir avisos del partido en el navegador.
  * No usa backend: las notificaciones son las del propio navegador.
  *
- * Solo avisa en momentos del partido (nunca por cada recarga):
- *  - Inicio del partido.
- *  - Futbol: gol y medio tiempo.
- *  - Otros deportes: fin de un cuarto e inicio del siguiente (medio tiempo al
- *    pasar del 2º al 3er cuarto).
- *  - Fin del partido.
- * Todas las notificaciones llevan el marcador.
+ * Formato (estilo SofaScore):
+ *   Titulo:  Local - Visitante
+ *   Cuerpo:  "Empezó el partido: 0 - 0"
+ *            "9' Gol: 0 - [1]" + nombre del jugador
+ *            "Medio tiempo: 0 - 2"
+ *            "Empezó el 2º tiempo: 0 - 2"
+ *            "Finalizó el partido: 0 - 2"
+ *            "Terminó el 1er cuarto: 14 - 10"
+ *            "Empezó el 2º cuarto: 14 - 10"
+ * Solo avisa en esos momentos (nunca por cada recarga).
  */
 
 function claveAviso(id) {
@@ -27,15 +30,24 @@ function leerActivo(id) {
 
 const CUARTOS = ["1er", "2º", "3er", "4º"];
 
-function nombreCuarto(n) {
+/** "el 1er cuarto", "el 2º cuarto"..., "la prórroga". */
+function etiquetaCuarto(n) {
   const i = Number(n);
-  if (!Number.isFinite(i) || i < 1) return `Q${n}`;
-  return i <= 4 ? `${CUARTOS[i - 1]} cuarto` : "prórroga";
+  if (!Number.isFinite(i) || i < 1) return `el cuarto ${n}`;
+  if (i <= 4) return `el ${CUARTOS[i - 1]} cuarto`;
+  return "la prórroga";
 }
 
 function esMedioTiempo(status) {
   const s = String(status || "").toLowerCase().trim();
   return /^(ht|mt)$/.test(s) || /half[\s-]?time|medio tiempo/.test(s);
+}
+
+/** "0 - 2" / "1 : 0" -> [0, 2] (local, visitante). */
+function marcadores(texto) {
+  const nums = String(texto || "").match(/\d+/g);
+  if (!nums || nums.length < 2) return null;
+  return [Number(nums[0]), Number(nums[1])];
 }
 
 export default function AvisosPartido({
@@ -47,6 +59,9 @@ export default function AvisosPartido({
   state = "",
   period = null,
   status = "",
+  local = "",
+  visitante = "",
+  goles = [],
   compacto = false,
 }) {
   const soportado = typeof window !== "undefined" && "Notification" in window;
@@ -93,6 +108,7 @@ export default function AvisosPartido({
     const actual = {
       fase,
       marcador,
+      nums: marcadores(marcador),
       period: period === null || period === undefined || period === "" ? null : Number(period),
       medioTiempo: esFutbol && esMedioTiempo(status),
     };
@@ -104,8 +120,8 @@ export default function AvisosPartido({
     previo.current = actual;
     if (!antes) return;
 
-    const avisa = (texto) => {
-      const cuerpo = marcador ? `${texto} · Marcador: ${marcador}` : texto;
+    const avisa = (linea1, linea2 = "") => {
+      const cuerpo = linea2 ? `${linea1}\n${linea2}` : linea1;
       try {
         new Notification(titulo, {
           body: cuerpo,
@@ -116,41 +132,71 @@ export default function AvisosPartido({
         /* notificaciones bloqueadas */
       }
     };
+    const conMarcador = (texto) => (marcador ? `${texto}: ${marcador}` : texto);
 
     // Inicio y fin del partido.
     if (antes.fase !== "in" && fase === "in") {
-      avisa("Empezó el partido");
+      avisa(conMarcador("Empezó el partido"));
       return;
     }
     if (fase === "post" && antes.fase !== "post") {
-      avisa("Finalizó el partido");
+      avisa(conMarcador("Finalizó el partido"));
       return;
     }
     if (fase !== "in" || antes.fase !== "in") return;
 
     if (esFutbol) {
-      // Gol: cambia el marcador con el partido en juego.
-      if (marcador && marcador !== antes.marcador) {
-        avisa("⚽ Gol");
-      }
-      // Medio tiempo: entró al descanso.
+      // Medio tiempo y arranque del segundo tiempo.
       if (actual.medioTiempo && !antes.medioTiempo) {
-        avisa("Medio tiempo");
+        avisa(conMarcador("Medio tiempo"));
+        return;
+      }
+      if (antes.medioTiempo && !actual.medioTiempo) {
+        avisa(conMarcador("Empezó el 2º tiempo"));
+        return;
+      }
+      // Gol: cambia el marcador con el partido en juego.
+      const nums = actual.nums;
+      if (nums && antes.nums && marcador !== antes.marcador) {
+        let lado = "";
+        if (nums[0] > antes.nums[0]) lado = "home";
+        else if (nums[1] > antes.nums[1]) lado = "away";
+        const lista = Array.isArray(goles) ? goles : [];
+        let gol = null;
+        if (lado) {
+          const delLado = lista.filter((g) => {
+            if (g?.lado) return g.lado === lado;
+            const eq = String(g?.equipo || "").toLowerCase();
+            const nombre = String((lado === "home" ? local : visitante) || "").toLowerCase();
+            return Boolean(eq && nombre && (eq === nombre || nombre.includes(eq) || eq.includes(nombre)));
+          });
+          gol = delLado[delLado.length - 1] || null;
+        }
+        const minuto = gol?.minuto ? `${String(gol.minuto).replace(/['’\s]+$/, "")}' ` : "";
+        const marcadorGol =
+          lado === "home"
+            ? `[${nums[0]}] - ${nums[1]}`
+            : lado === "away"
+              ? `${nums[0]} - [${nums[1]}]`
+              : marcador;
+        avisa(`${minuto}Gol: ${marcadorGol}`, gol?.jugador || "");
       }
       return;
     }
 
-    // NFL, NBA...: cambio de cuarto (solo si avanza uno).
+    // NFL, NBA...: fin de un cuarto e inicio del siguiente (solo si avanza uno).
     const p = actual.period;
     const pa = antes.period;
     if (p && pa && p === pa + 1) {
       if (p === 3 && conCuartos) {
-        avisa("Medio tiempo");
+        avisa(conMarcador("Medio tiempo"));
+        avisa(conMarcador(`Empezó ${etiquetaCuarto(p)}`));
       } else {
-        avisa(`Terminó el ${nombreCuarto(pa)}. Empieza el ${nombreCuarto(p)}`);
+        avisa(conMarcador(`Terminó ${etiquetaCuarto(pa)}`));
+        avisa(conMarcador(`Empezó ${etiquetaCuarto(p)}`));
       }
     }
-  }, [avisando, fase, marcador, period, status, esFutbol, conCuartos, titulo, id]);
+  }, [avisando, fase, marcador, period, status, esFutbol, conCuartos, titulo, id, local, visitante, goles]);
 
   const aviso = permiso === "denied"
     ? "El navegador bloqueó las notificaciones para esta web"
