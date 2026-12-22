@@ -279,11 +279,19 @@ function StatBar({ stat, awayColor, homeColor }) {
   );
 }
 
-/* ---------- Jugadores de NFL: caja con los numeros de cada equipo ---------- */
+/* ---------- Jugadores de NFL: box score estilo SofaScore ---------- */
+const ORDEN_NFL_GRUPOS = [
+  "Pase", "Carrera", "Recepción", "Defensa", "Balones sueltos",
+  "Patadas", "Despeje", "Retornos de patada", "Retornos de despeje", "Intercepciones",
+];
+
 function NflJugadores({ playersBox }) {
   const equipos = (playersBox || []).filter((b) =>
     (b.grupos || []).some((g) => (g.filas || []).length)
   );
+  const [filtro, setFiltro] = useState("ambos");
+  const [detalle, setDetalle] = useState(null);
+
   if (!equipos.length) {
     return (
       <p style={{ color: "var(--tsb-text-3)", fontSize: 12.5, margin: 0 }}>
@@ -291,60 +299,184 @@ function NflJugadores({ playersBox }) {
       </p>
     );
   }
+
+  const visibles = filtro === "ambos" ? equipos : equipos.filter((b) => b.equipo_id === filtro);
+
+  // Secciones en orden fijo; cada una junta las filas de los equipos visibles.
+  const ordenDe = (j) => {
+    const texto = String((j.valores || [])[0] || "").split("/")[0].trim();
+    const n = parseFloat(texto);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const secciones = ORDEN_NFL_GRUPOS.map((nombre) => {
+    const filas = [];
+    let etiquetas = [];
+    for (const b of visibles) {
+      const grupo = (b.grupos || []).find((g) => g.nombre === nombre);
+      if (!grupo) continue;
+      if ((grupo.filas || []).length) etiquetas = grupo.etiquetas || etiquetas;
+      for (const j of grupo.filas || []) filas.push({ ...j, equipo: b });
+    }
+    filas.sort((a, b) => ordenDe(b) - ordenDe(a));
+    return { nombre, etiquetas, filas };
+  }).filter((s) => s.filas.length);
+
+  // Todos los numeros del jugador elegido (panel lateral, como SofaScore).
+  const ficha = detalle
+    ? (detalle.equipo.grupos || []).flatMap((g) =>
+        (g.filas || [])
+          .filter((j) => String(j.id) === String(detalle.jugador.id))
+          .map((j) => ({
+            grupo: g.nombre,
+            etiquetas: g.etiquetas || [],
+            valores: j.valores || [],
+          }))
+      )
+    : [];
+
   return (
-    <div style={{ display: "grid", gap: 14 }}>
-      {equipos.map((b) => (
-        <div key={b.equipo_id || b.equipo}>
-          <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--tsb-text)", marginBottom: 8 }}>
-            {b.equipo}
+    <div>
+      {/* Filtro por equipo: Ambos | Equipo 1 | Equipo 2 */}
+      <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
+        {[{ id: "ambos", label: "Ambos" },
+          ...equipos.map((b) => ({ id: b.equipo_id, label: b.equipo_short || b.equipo, logo: b.equipo_logo }))
+        ].map((t) => {
+          const activo = filtro === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setFiltro(t.id)}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 6,
+                padding: "7px 14px", borderRadius: 999, cursor: "pointer",
+                fontSize: 12.5, fontWeight: 700, border: "1px solid transparent",
+                background: activo ? "var(--tsb-text)" : "var(--tsb-surface-2)",
+                color: activo ? "var(--tsb-bg)" : "var(--tsb-text-2)",
+              }}
+            >
+              {t.logo ? <img src={t.logo} alt="" width={16} height={16} style={{ objectFit: "contain" }} /> : null}
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Secciones: titulo + columnas + filas con foto */}
+      <div style={{ display: "grid", gap: 16 }}>
+        {secciones.map((s) => (
+          <div key={s.nombre} style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, minWidth: 480 }}>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: "left", padding: "8px 6px", fontSize: 13, fontWeight: 800, color: "var(--tsb-text)", whiteSpace: "nowrap" }}>
+                    {s.nombre}
+                  </th>
+                  {s.etiquetas.map((e, i) => (
+                    <th key={i} style={{
+                      textAlign: "left", padding: "8px 8px", fontWeight: 700, fontSize: 11.5,
+                      color: "var(--tsb-accent)", whiteSpace: "nowrap",
+                    }}>{e}{i === 0 ? " ▾" : ""}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {s.filas.map((j, idx) => (
+                  <tr
+                    key={`${j.id}-${idx}`}
+                    onClick={() => setDetalle({ jugador: j, equipo: j.equipo })}
+                    style={{ borderTop: "1px solid var(--tsb-border)", cursor: "pointer" }}
+                  >
+                    <td style={{ padding: "8px 6px" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                        {j.foto ? (
+                          <img src={j.foto} alt="" width={34} height={34} style={{ borderRadius: "50%", objectFit: "cover", background: "var(--tsb-surface-2)", flex: "none" }} />
+                        ) : (
+                          <span style={{ width: 34, height: 34, borderRadius: "50%", background: "var(--tsb-surface-2)", flex: "none" }} />
+                        )}
+                        <span style={{ display: "inline-flex", flexDirection: "column", lineHeight: 1.25 }}>
+                          <span style={{ fontWeight: 700, color: "var(--tsb-text)", whiteSpace: "nowrap" }}>{j.nombre}</span>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10.5, color: "var(--tsb-text-3)" }}>
+                            {j.equipo?.equipo_logo ? <img src={j.equipo.equipo_logo} alt="" width={12} height={12} style={{ objectFit: "contain" }} /> : null}
+                            {j.posicion || j.equipo?.equipo_abbr || ""}
+                          </span>
+                        </span>
+                      </span>
+                    </td>
+                    {s.etiquetas.map((_, k) => (
+                      <td key={k} style={{
+                        padding: "8px 8px", color: k === 0 ? "var(--tsb-text)" : "var(--tsb-text-2)",
+                        fontWeight: k === 0 ? 800 : 500, fontSize: 13,
+                        fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
+                      }}>{(j.valores || [])[k] ?? ""}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div style={{ display: "grid", gap: 10 }}>
-            {(b.grupos || []).filter((g) => (g.filas || []).length).map((g) => {
-              const etiquetas = g.etiquetas || [];
-              return (
-                <div key={g.nombre} style={{ border: "1px solid var(--tsb-border)", borderRadius: 10, overflow: "hidden" }}>
-                  <div style={{
-                    fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4,
-                    color: "var(--tsb-accent)", background: "var(--tsb-surface-2)", padding: "6px 10px",
-                  }}>
-                    {g.nombre}
-                  </div>
-                  <div style={{ overflowX: "auto" }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-                      <thead>
-                        <tr style={{ color: "var(--tsb-text-3)" }}>
-                          <th style={{ textAlign: "left", padding: "6px 10px", fontWeight: 700 }}>Jugador</th>
-                          {etiquetas.map((e, i) => (
-                            <th key={i} style={{ textAlign: "right", padding: "6px 8px", fontWeight: 700, whiteSpace: "nowrap" }}>{e}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(g.filas || []).map((j, idx) => (
-                          <tr key={j.id || idx} style={{ borderTop: "1px solid var(--tsb-border)" }}>
-                            <td style={{ padding: "6px 10px", whiteSpace: "nowrap" }}>
-                              <span style={{ color: "var(--tsb-text)", fontWeight: 600 }}>{j.nombre}</span>
-                              {j.posicion ? (
-                                <span style={{ color: "var(--tsb-text-3)", fontSize: 10, marginLeft: 6 }}>{j.posicion}</span>
-                              ) : null}
-                            </td>
-                            {etiquetas.map((_, k) => (
-                              <td key={k} style={{
-                                padding: "6px 8px", textAlign: "right", color: "var(--tsb-text-2)",
-                                fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
-                              }}>{(j.valores || [])[k] ?? ""}</td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+        ))}
+      </div>
+
+      {/* Ficha del jugador: se abre al tocar una fila */}
+      {detalle ? (
+        <div
+          onClick={() => setDetalle(null)}
+          style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,.55)",
+            zIndex: 60, display: "flex", justifyContent: "flex-end",
+          }}
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "min(380px, 100%)", height: "100%", overflowY: "auto",
+              background: "var(--tsb-surface)", borderLeft: "1px solid var(--tsb-border)",
+              padding: "18px 16px", boxSizing: "border-box",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+              {detalle.jugador.foto ? (
+                <img src={detalle.jugador.foto} alt="" width={54} height={54} style={{ borderRadius: "50%", objectFit: "cover", background: "var(--tsb-surface-2)" }} />
+              ) : null}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: 16, color: "var(--tsb-text)" }}>{detalle.jugador.nombre}</div>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--tsb-text-3)" }}>
+                  {detalle.equipo?.equipo_logo ? <img src={detalle.equipo.equipo_logo} alt="" width={14} height={14} style={{ objectFit: "contain" }} /> : null}
+                  {detalle.equipo?.equipo} {detalle.jugador.posicion ? `· ${detalle.jugador.posicion}` : ""}
                 </div>
-              );
-            })}
-          </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetalle(null)}
+                aria-label="Cerrar"
+                style={{
+                  background: "transparent", border: "none", color: "var(--tsb-text-3)",
+                  fontSize: 20, cursor: "pointer", lineHeight: 1,
+                }}
+              >✕</button>
+            </div>
+
+            {ficha.map((f, fi) => (
+              <div key={fi} style={{ marginBottom: 12 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--tsb-accent)", marginBottom: 4 }}>
+                  {f.grupo}
+                </div>
+                {f.etiquetas.map((e, k) => (
+                  <div key={k} style={{
+                    display: "flex", justifyContent: "space-between", gap: 12,
+                    padding: "6px 0", borderBottom: "1px solid var(--tsb-border)",
+                    fontSize: 13, color: "var(--tsb-text-2)",
+                  }}>
+                    <span>{e}</span>
+                    <span style={{ fontWeight: 800, color: "var(--tsb-text)", fontVariantNumeric: "tabular-nums" }}>{f.valores[k] ?? "-"}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </aside>
         </div>
-      ))}
+      ) : null}
     </div>
   );
 }
@@ -761,7 +893,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         <div className="sd-tabs" role="tablist" aria-label="Secciones del partido">
         {[
           { key: "resumen", label: "Resumen" },
-          { key: "alineacion", label: "Alineación" },
+          { key: "alineacion", label: sport === "nfl" ? "Box score" : "Alineación" },
           { key: "stats", label: "Estadisticas" },
           { key: "tabla", label: "Tabla" },
           { key: "h2h", label: "H2H" },
@@ -834,7 +966,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
                 ? "🏀 Boxscore en vivo"
                 : "🏀 Plantilla y promedios"
               : sport === "nfl"
-                ? "🏈 Estadísticas de jugadores"
+                ? "🏈 Box score"
                 : "👥 Alineación"}
           </h3>
           {sport === "nfl" ? (
