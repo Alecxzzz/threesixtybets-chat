@@ -279,9 +279,79 @@ function StatBar({ stat, awayColor, homeColor }) {
   );
 }
 
+/* ---------- Jugadores de NFL: caja con los numeros de cada equipo ---------- */
+function NflJugadores({ playersBox }) {
+  const equipos = (playersBox || []).filter((b) =>
+    (b.grupos || []).some((g) => (g.filas || []).length)
+  );
+  if (!equipos.length) {
+    return (
+      <p style={{ color: "var(--tsb-text-3)", fontSize: 12.5, margin: 0 }}>
+        Las estadísticas de los jugadores aparecerán cuando empiece el partido.
+      </p>
+    );
+  }
+  return (
+    <div style={{ display: "grid", gap: 14 }}>
+      {equipos.map((b) => (
+        <div key={b.equipo_id || b.equipo}>
+          <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--tsb-text)", marginBottom: 8 }}>
+            {b.equipo}
+          </div>
+          <div style={{ display: "grid", gap: 10 }}>
+            {(b.grupos || []).filter((g) => (g.filas || []).length).map((g) => {
+              const etiquetas = g.etiquetas || [];
+              return (
+                <div key={g.nombre} style={{ border: "1px solid var(--tsb-border)", borderRadius: 10, overflow: "hidden" }}>
+                  <div style={{
+                    fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4,
+                    color: "var(--tsb-accent)", background: "var(--tsb-surface-2)", padding: "6px 10px",
+                  }}>
+                    {g.nombre}
+                  </div>
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                      <thead>
+                        <tr style={{ color: "var(--tsb-text-3)" }}>
+                          <th style={{ textAlign: "left", padding: "6px 10px", fontWeight: 700 }}>Jugador</th>
+                          {etiquetas.map((e, i) => (
+                            <th key={i} style={{ textAlign: "right", padding: "6px 8px", fontWeight: 700, whiteSpace: "nowrap" }}>{e}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(g.filas || []).map((j, idx) => (
+                          <tr key={j.id || idx} style={{ borderTop: "1px solid var(--tsb-border)" }}>
+                            <td style={{ padding: "6px 10px", whiteSpace: "nowrap" }}>
+                              <span style={{ color: "var(--tsb-text)", fontWeight: 600 }}>{j.nombre}</span>
+                              {j.posicion ? (
+                                <span style={{ color: "var(--tsb-text-3)", fontSize: 10, marginLeft: 6 }}>{j.posicion}</span>
+                              ) : null}
+                            </td>
+                            {etiquetas.map((_, k) => (
+                              <td key={k} style={{
+                                padding: "6px 8px", textAlign: "right", color: "var(--tsb-text-2)",
+                                fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
+                              }}>{(j.valores || [])[k] ?? ""}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- Vista de detalle del partido ---------- */
 /* ---------- Tabla de posiciones de la liga del partido ---------- */
-function TablaPosiciones({ league }) {
+function TablaPosiciones({ league, sport = "soccer" }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(false);
   const [abierta, setAbierta] = useState(false);
@@ -307,6 +377,84 @@ function TablaPosiciones({ league }) {
   if (!league) return null;
 
   const grupos = data?.grupos || [];
+
+  if (sport === "nfl") {
+    const nombreGrupo = (n) =>
+      n === "American Football Conference" ? "AFC"
+        : n === "National Football Conference" ? "NFC"
+          : n;
+    return (
+      <div style={{ marginTop: 20 }}>
+        <h3 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 800, color: "var(--tsb-text)" }}>
+          <span>🏆 Tabla de posiciones</span>
+        </h3>
+        {err ? (
+          <p style={{ color: "var(--tsb-text-3)", fontSize: 12 }}>No se pudo cargar la tabla.</p>
+        ) : !data ? (
+          <p style={{ color: "var(--tsb-text-3)", fontSize: 12 }}>Cargando tabla...</p>
+        ) : !grupos.length ? (
+          <p style={{ color: "var(--tsb-text-3)", fontSize: 12 }}>No hay tabla disponible para esta liga.</p>
+        ) : (
+          <div style={{ display: "grid", gap: 14 }}>
+            {grupos.map((g, gi) => (
+              <div key={gi}>
+                <div style={{ color: "var(--tsb-text-3)", fontSize: 11, fontWeight: 700, marginBottom: 6 }}>
+                  {nombreGrupo(g.nombre)}
+                </div>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ color: "var(--tsb-text-3)", fontSize: 10.5 }}>
+                        <th style={{ textAlign: "left", padding: "4px 6px" }}>#</th>
+                        <th style={{ textAlign: "left", padding: "4px 6px" }}>Equipo</th>
+                        <th style={{ textAlign: "center", padding: "4px 6px" }}>G</th>
+                        <th style={{ textAlign: "center", padding: "4px 6px" }}>P</th>
+                        <th style={{ textAlign: "center", padding: "4px 6px" }}>E</th>
+                        <th style={{ textAlign: "center", padding: "4px 6px" }}>PF</th>
+                        <th style={{ textAlign: "center", padding: "4px 6px" }}>PC</th>
+                        <th style={{ textAlign: "center", padding: "4px 6px" }}>DIF</th>
+                        <th style={{ textAlign: "center", padding: "4px 6px" }}>%</th>
+                        <th style={{ textAlign: "center", padding: "4px 6px" }}>Racha</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {g.equipos.map((eq, idx) => (
+                        <tr key={eq.team + idx} style={{ borderTop: "1px solid var(--tsb-border)" }}>
+                          <td style={{ padding: "5px 6px", color: "var(--tsb-text-3)", fontWeight: 700 }}>
+                            {eq.seed && eq.seed < 99 ? eq.seed : idx + 1}
+                          </td>
+                          <td style={{ padding: "5px 6px" }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              {eq.logo ? (
+                                <img src={eq.logo} alt="" width={18} height={18} style={{ objectFit: "contain" }} />
+                              ) : null}
+                              <span style={{ color: "var(--tsb-text)", fontWeight: 600 }}>{eq.team}</span>
+                            </span>
+                          </td>
+                          <td style={{ textAlign: "center", padding: "5px 6px", color: "var(--tsb-accent)", fontWeight: 800 }}>{eq.g}</td>
+                          <td style={{ textAlign: "center", padding: "5px 6px", color: "var(--tsb-text)" }}>{eq.p}</td>
+                          <td style={{ textAlign: "center", padding: "5px 6px", color: "var(--tsb-text)" }}>{eq.e}</td>
+                          <td style={{ textAlign: "center", padding: "5px 6px", color: "var(--tsb-text)" }}>{eq.gf}</td>
+                          <td style={{ textAlign: "center", padding: "5px 6px", color: "var(--tsb-text)" }}>{eq.gc}</td>
+                          <td style={{ textAlign: "center", padding: "5px 6px", color: "var(--tsb-text)" }}>
+                            {eq.dif > 0 ? `+${eq.dif}` : eq.dif}
+                          </td>
+                          <td style={{ textAlign: "center", padding: "5px 6px", color: "var(--tsb-text-2)", fontVariantNumeric: "tabular-nums" }}>
+                            {eq.pct || "-"}
+                          </td>
+                          <td style={{ textAlign: "center", padding: "5px 6px", color: "var(--tsb-text-2)" }}>{eq.racha || "-"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   // Color de la barra lateral segun la zona de clasificacion
   function colorZona(nombre) {
@@ -685,9 +833,13 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
               ? hayBoxscore
                 ? "🏀 Boxscore en vivo"
                 : "🏀 Plantilla y promedios"
-              : "👥 Alineación"}
+              : sport === "nfl"
+                ? "🏈 Estadísticas de jugadores"
+                : "👥 Alineación"}
           </h3>
-          {sport === "nba" ? (
+          {sport === "nfl" ? (
+            <NflJugadores playersBox={detail.players_box || []} />
+          ) : sport === "nba" ? (
             hayBoxscore ? (
               <>
                 <NbaBoxscore
@@ -885,10 +1037,13 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
             />
           ) : null}
 
-        {/* Tabla de posiciones de la liga (solo futbol) */}
-        {sport === "soccer" && (
+        {/* Tabla de posiciones de la liga (futbol y NFL) */}
+        {(sport === "soccer" || sport === "nfl") && (
           <div className="sd-card" data-tab="tabla">
-            <TablaPosiciones league={liga || detail.league || null} />
+            <TablaPosiciones
+              league={sport === "nfl" ? "nfl" : liga || detail.league || null}
+              sport={sport}
+            />
           </div>
         )}
       </div>
