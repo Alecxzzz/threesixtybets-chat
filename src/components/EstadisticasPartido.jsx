@@ -102,12 +102,49 @@ function textoSobre(hex) {
   return lum > 0.6 ? "#241D20" : "#FFFFFF";
 }
 
-/** "169 (74%)" -> 169 · "65%" -> 65 · 65 -> 65. null si no es numérico. */
+/** "169 (74%)" -> 169 · "65%" -> 65 · "4:06" -> 246 segundos. null si no es numérico. */
 function numero(valor) {
   if (valor === null || valor === undefined || valor === "") return null;
-  const n = parseFloat(String(valor).replace(/[^\d.-]/g, ""));
+  const texto = String(valor).trim();
+  const reloj = texto.match(/^(\d+):(\d{2})$/);
+  if (reloj) return Number(reloj[1]) * 60 + Number(reloj[2]);
+  const n = parseFloat(texto.replace(/[^\d.-]/g, ""));
   return Number.isFinite(n) ? n : null;
 }
+
+/** Orden de las estadisticas de NFL: primero las clave, luego el resto. */
+const ORDEN_NFL = [
+  "Puntos por partido",
+  "Yardas totales",
+  "Yardas totales por partido",
+  "Yardas de pase",
+  "Yardas de pase por partido",
+  "Yardas terrestres",
+  "Yardas terrestres por partido",
+  "Primeros downs",
+  "Eficiencia 3er down",
+  "Eficiencia 4to down",
+  "Pases completados/intentados",
+  "Yardas por jugada",
+  "Yardas por pase",
+  "Yardas por acarreo",
+  "Jugadas ofensivas totales",
+  "Series ofensivas (drives)",
+  "Zona roja (anotados-intentos)",
+  "Posesion",
+  "Perdidas de balon (turnovers)",
+  "Balones sueltos perdidos",
+  "Penalizaciones - yardas",
+  "Touchdowns de defensa/equipos especiales",
+  "Puntos recibidos por partido",
+  "Yardas permitidas por partido",
+  "Yardas de pase permitidas por partido",
+  "Yardas terrestres permitidas por partido",
+];
+const prioridadNFL = (titulo) => {
+  const i = ORDEN_NFL.indexOf(titulo);
+  return i === -1 ? ORDEN_NFL.length : i;
+};
 
 /** La posesión se pinta con %; el resto tal cual. */
 function etiqueta(valor, esPorcentaje) {
@@ -364,22 +401,29 @@ export default function EstadisticasPartido({
   league = null,
   respaldo = null,
   publico = false,
+  // Deporte del partido: solo futbol usa FotMob; el resto pinta `respaldo`
+  // (estadisticas de ESPN) con el mismo aspecto.
+  sport = "soccer",
+  equipos: equiposRespaldo = null,
   // Pestaña donde se pinta ("stats" por defecto; "resumen" para el momentum).
   dataTab = "stats",
   // Solo el momentum: es lo que se muestra en el Resumen.
   soloMomentum = false,
 }) {
+  const usaRespaldo = sport !== "soccer";
   // `null` = cargando. Se resuelve de forma perezosa para no escribir estado
   // dentro del efecto (react-hooks/set-state-in-effect).
   const [datos, setDatos] = useState(() =>
-    publico || (getStoredSession() && eventId)
-      ? null
-      : { ok: false, detalle: "Inicia sesión para ver las estadísticas." }
+    usaRespaldo
+      ? { ok: false }
+      : publico || (getStoredSession() && eventId)
+        ? null
+        : { ok: false, detalle: "Inicia sesión para ver las estadísticas." }
   );
   const [abierto, setAbierto] = useState(false);
 
   useEffect(() => {
-    if (datos) return undefined;
+    if (usaRespaldo || datos) return undefined;
     let cancelado = false;
 
     const pedir = publico
@@ -397,11 +441,11 @@ export default function EstadisticasPartido({
     return () => {
       cancelado = true;
     };
-  }, [datos, eventId, league, publico]);
+  }, [datos, eventId, league, publico, usaRespaldo]);
 
   if (!datos) return soloMomentum ? <Esqueleto dataTab={dataTab} /> : <Esqueleto />;
 
-  const equipos = datos.equipos || [];
+  const equipos = equiposRespaldo || datos.equipos || [];
 
   // En el Resumen solo va el momentum (sin tablas ni timeline).
   if (soloMomentum) {
@@ -425,15 +469,17 @@ export default function EstadisticasPartido({
       if (na === null || nb === null || na === nb) return "equal";
       return na > nb ? "home" : "away";
     };
-    const planas = Object.entries(respaldo || {}).flatMap(([, lista]) =>
-      (lista || []).map((s) => ({
-        titulo: t(s.name),
-        local: s.home,
-        visita: s.away,
-        destaca: destacaDe(s.home, s.away),
-        grafico: /posesi|possess/i.test(s.name || ""),
-      }))
-    );
+    const planas = Object.entries(respaldo || {})
+      .flatMap(([, lista]) =>
+        (lista || []).map((s) => ({
+          titulo: t(s.name),
+          local: s.home,
+          visita: s.away,
+          destaca: destacaDe(s.home, s.away),
+          grafico: /posesi|possess/i.test(s.name || ""),
+        }))
+      )
+      .sort((a, b) => prioridadNFL(a.titulo) - prioridadNFL(b.titulo));
     if (!planas.length) {
       return (
         <p className="est-vacio">

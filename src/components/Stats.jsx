@@ -868,17 +868,22 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
             />
           ) : null}
 
-          {/* Estadisticas por equipo (resto de deportes) */}
-          {sport !== "soccer" &&
-            Object.keys(groups).length > 0 &&
-            Object.entries(groups).map(([cat, list]) => (
-              <div key={cat} className="sd-card" data-tab="stats">
-                <h3 style={sectionTitle()}>📊 {cat}</h3>
-                {list.map((s, i) => (
-                  <StatBar key={i} stat={s} awayColor="#B85C42" homeColor="#6F8F7A" />
-                ))}
-              </div>
-            ))}
+          {/* Estadisticas por equipo (resto de deportes: NFL, NBA, MLB...):
+              mismo aspecto que las de futbol, con el respaldo de ESPN. */}
+          {sport !== "soccer" ? (
+            <EstadisticasPartido
+              key={`stats-${eventId}`}
+              eventId={eventId}
+              league={liga}
+              sport={sport}
+              respaldo={groups}
+              equipos={[home, away].filter(Boolean).map((t) => ({
+                nombre: t?.name || t?.short_name || "?",
+                escudo: t?.logo || null,
+                color: t?.color || null,
+              }))}
+            />
+          ) : null}
 
         {/* Tabla de posiciones de la liga (solo futbol) */}
         {sport === "soccer" && (
