@@ -1032,6 +1032,10 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
           titulo={`${away?.short_name || away?.name || "?"} vs ${home?.short_name || home?.name || "?"}`}
           marcador={`${home?.score ?? "-"} - ${away?.score ?? "-"}`}
           estado={detail.state === "in" ? "EN VIVO" : detail.state === "post" ? "Finalizado" : "Programado"}
+          sport={sport}
+          state={detail.state}
+          period={detail.period}
+          status={detail.status}
           compacto
         />
       </div>

@@ -253,6 +253,10 @@ export default function ESPNGratis() {
                 titulo={`${home.name} vs ${away.name}`}
                 marcador={`${home.score ?? "-"} : ${away.score ?? "-"}`}
                 estado={match.estado === "in" ? "EN VIVO" : match.estado === "post" ? "Finalizado" : "Programado"}
+                sport={match?.sport || "soccer"}
+                state={match?.estado}
+                period={match?.periodo}
+                status={match?.status}
               />
             </div>
           ) : null}

@@ -2,8 +2,15 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * Boton de campana para recibir avisos del partido en el navegador.
- * Avisa cuando cambia el marcador o el estado (en vivo / finalizado).
  * No usa backend: las notificaciones son las del propio navegador.
+ *
+ * Solo avisa en momentos del partido (nunca por cada recarga):
+ *  - Inicio del partido.
+ *  - Futbol: gol y medio tiempo.
+ *  - Otros deportes: fin de un cuarto e inicio del siguiente (medio tiempo al
+ *    pasar del 2º al 3er cuarto).
+ *  - Fin del partido.
+ * Todas las notificaciones llevan el marcador.
  */
 
 function claveAviso(id) {
@@ -18,11 +25,28 @@ function leerActivo(id) {
   }
 }
 
+const CUARTOS = ["1er", "2º", "3er", "4º"];
+
+function nombreCuarto(n) {
+  const i = Number(n);
+  if (!Number.isFinite(i) || i < 1) return `Q${n}`;
+  return i <= 4 ? `${CUARTOS[i - 1]} cuarto` : "prórroga";
+}
+
+function esMedioTiempo(status) {
+  const s = String(status || "").toLowerCase().trim();
+  return /^(ht|mt)$/.test(s) || /half[\s-]?time|medio tiempo/.test(s);
+}
+
 export default function AvisosPartido({
   id,
   titulo = "Partido",
   marcador = "",
   estado = "",
+  sport = "soccer",
+  state = "",
+  period = null,
+  status = "",
   compacto = false,
 }) {
   const soportado = typeof window !== "undefined" && "Notification" in window;
@@ -57,8 +81,21 @@ export default function AvisosPartido({
 
   const avisando = activo && permiso === "granted";
 
+  // "pre" | "in" | "post": el backend manda `state`; si no llega, se deduce
+  // del texto de estado ("EN VIVO", "Finalizado").
+  const fase =
+    state ||
+    (estado === "EN VIVO" ? "in" : estado === "Finalizado" ? "post" : estado === "Programado" ? "pre" : "");
+  const esFutbol = !sport || sport === "soccer";
+  const conCuartos = sport === "nba" || sport === "nfl";
+
   useEffect(() => {
-    const actual = { marcador, estado };
+    const actual = {
+      fase,
+      marcador,
+      period: period === null || period === undefined || period === "" ? null : Number(period),
+      medioTiempo: esFutbol && esMedioTiempo(status),
+    };
     if (!avisando) {
       previo.current = actual;
       return;
@@ -66,24 +103,54 @@ export default function AvisosPartido({
     const antes = previo.current;
     previo.current = actual;
     if (!antes) return;
-    try {
-      if (antes.marcador !== marcador) {
+
+    const avisa = (texto) => {
+      const cuerpo = marcador ? `${texto} · Marcador: ${marcador}` : texto;
+      try {
         new Notification(titulo, {
-          body: `Marcador: ${marcador}`,
+          body: cuerpo,
           icon: "/logo.png",
-          tag: `partido-${id}`,
+          tag: `partido-${id}-${Date.now()}`,
         });
-      } else if (antes.estado !== estado && estado) {
-        new Notification(titulo, {
-          body: estado,
-          icon: "/logo.png",
-          tag: `partido-${id}`,
-        });
+      } catch {
+        /* notificaciones bloqueadas */
       }
-    } catch {
-      /* notificaciones bloqueadas */
+    };
+
+    // Inicio y fin del partido.
+    if (antes.fase !== "in" && fase === "in") {
+      avisa("Empezó el partido");
+      return;
     }
-  }, [avisando, marcador, estado, titulo, id]);
+    if (fase === "post" && antes.fase !== "post") {
+      avisa("Finalizó el partido");
+      return;
+    }
+    if (fase !== "in" || antes.fase !== "in") return;
+
+    if (esFutbol) {
+      // Gol: cambia el marcador con el partido en juego.
+      if (marcador && marcador !== antes.marcador) {
+        avisa("⚽ Gol");
+      }
+      // Medio tiempo: entró al descanso.
+      if (actual.medioTiempo && !antes.medioTiempo) {
+        avisa("Medio tiempo");
+      }
+      return;
+    }
+
+    // NFL, NBA...: cambio de cuarto (solo si avanza uno).
+    const p = actual.period;
+    const pa = antes.period;
+    if (p && pa && p === pa + 1) {
+      if (p === 3 && conCuartos) {
+        avisa("Medio tiempo");
+      } else {
+        avisa(`Terminó el ${nombreCuarto(pa)}. Empieza el ${nombreCuarto(p)}`);
+      }
+    }
+  }, [avisando, fase, marcador, period, status, esFutbol, conCuartos, titulo, id]);
 
   const aviso = permiso === "denied"
     ? "El navegador bloqueó las notificaciones para esta web"
@@ -91,7 +158,7 @@ export default function AvisosPartido({
       ? "Este navegador no permite notificaciones"
       : avisando
         ? "Avisos activados: toca para desactivarlos"
-        : "Avisarme cuando cambie el marcador";
+        : "Avisarme de inicio, goles, cuartos y final";
 
   return (
     <button
