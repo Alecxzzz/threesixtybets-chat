@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import Alineacion from "../components/Alineacion";
 import EstadisticasPartido from "../components/EstadisticasPartido";
+import AvisosPartido from "../components/AvisosPartido";
 import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
 import { toProxyUrl } from "../utils/stream";
 
@@ -180,7 +181,7 @@ export default function ESPNGratis() {
       }
     }
     cargarPartido();
-    const id = setInterval(cargarPartido, 30000);
+    const id = setInterval(cargarPartido, 5000);
     return () => {
       alive = false;
       clearInterval(id);
@@ -245,6 +246,16 @@ export default function ESPNGratis() {
               Transmisión en vivo del partido destacado
             </div>
           </div>
+          {match?.teams?.length ? (
+            <div style={{ marginLeft: "auto" }}>
+              <AvisosPartido
+                id={`gratis:${home.name}-${away.name}`}
+                titulo={`${home.name} vs ${away.name}`}
+                marcador={`${home.score ?? "-"} : ${away.score ?? "-"}`}
+                estado={match.estado === "in" ? "EN VIVO" : match.estado === "post" ? "Finalizado" : "Programado"}
+              />
+            </div>
+          ) : null}
         </header>
 
         {/* MARCADOR DEL PARTIDO (el backend elige el partido) */}

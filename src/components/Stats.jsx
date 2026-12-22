@@ -15,6 +15,7 @@ import Alineacion from "./Alineacion";
 import DatosPartido from "./DatosPartido";
 import ContextoPartido from "./ContextoPartido";
 import EstadisticasPartido from "./EstadisticasPartido";
+import AvisosPartido from "./AvisosPartido";
 import LigasCanzu from "./LigasCanzu";
 import TrackerPartido from "./TrackerPartido";
 import NbaAnalytics from "./NbaAnalytics";
@@ -41,6 +42,8 @@ const SPORT_THEMES = {
 };
 
 const REFRESH_MS = 60_000;
+// La ficha del partido se recarga cada 5 s para marcador y estadisticas al dia.
+const DETAIL_REFRESH_MS = 5_000;
 
 function formatTime(dateStr) {
   if (!dateStr) return "";
@@ -821,7 +824,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
       }
     }
     load();
-    const interval = setInterval(load, REFRESH_MS);
+    const interval = setInterval(load, DETAIL_REFRESH_MS);
     return () => { cancelled = true; clearInterval(interval); };
   }, [sport, eventId, league]);
 
@@ -1023,6 +1026,14 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
           </button>
         ))}
         </div>
+
+        <AvisosPartido
+          id={`${sport}:${eventId}`}
+          titulo={`${away?.short_name || away?.name || "?"} vs ${home?.short_name || home?.name || "?"}`}
+          marcador={`${home?.score ?? "-"} - ${away?.score ?? "-"}`}
+          estado={detail.state === "in" ? "EN VIVO" : detail.state === "post" ? "Finalizado" : "Programado"}
+          compacto
+        />
       </div>
 
       {/* Contenido en una sola columna de tarjetas (estilo app) */}
