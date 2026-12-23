@@ -215,6 +215,14 @@ export default function ESPNGratis() {
   const enVivo = match?.estado === "in";
   // Cuartos y boxscore SOLO con el partido ya iniciado (antes no existen).
   const iniciado = match?.estado === "in" || match?.estado === "post";
+  // Periodo en espanol para el marcador en vivo (NBA/NFL): "1er cuarto".
+  const periodoTexto = (() => {
+    const n = Number(match?.periodo);
+    if (!Number.isFinite(n) || n <= 0) return "";
+    if (match?.sport === "soccer") return n <= 2 ? `${n}ª parte` : `Prórroga ${n - 2}`;
+    if (n <= 4) return `${n}${n === 1 ? "er" : "º"} cuarto`;
+    return `Prórroga ${n - 4}`;
+  })();
   // Futbol: alineaciones y estadisticas/tracker de FotMob. La pagina es
   // publica, asi que se piden a /tv-live/* (sin sesion).
   const esFutbol = (match?.sport || "soccer") === "soccer";
@@ -289,7 +297,9 @@ export default function ESPNGratis() {
                   </div>
                 )}
                 <div style={{ fontSize: 12, color: enVivo ? "#6F8F7A" : "#7E7176", fontWeight: 700 }}>
-                  {enVivo ? `● EN VIVO ${match.reloj || ""}` : match.status || match.estado}
+                  {enVivo
+                    ? `● EN VIVO ${[periodoTexto, match.reloj].filter(Boolean).join(" ")}`
+                    : match.status || match.estado}
                 </div>
                 {esBoxeo && (match.boxeo?.asalto_max || match.boxeo?.peso) ? (
                   <div style={{ fontSize: 11, color: "#7E7176", marginTop: 2 }}>
@@ -308,6 +318,9 @@ export default function ESPNGratis() {
                 ) : null}
               </div>
             </div>
+
+            {/* Marcador por cuartos (NBA/NFL): debajo del marcador principal. */}
+            {!esFutbol && iniciado ? <Cuartos equipos={match.teams || []} /> : null}
 
             {/* Goleadores: dos columnas bajo el marcador, una por equipo. */}
             {esFutbol && (match?.goleadores?.length ?? 0) > 0 ? (
