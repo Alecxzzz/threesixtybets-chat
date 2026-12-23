@@ -26,11 +26,21 @@ import H2HSection from "./H2HSection";
 const SPORTS = [
   { key: "soccer", label: "Fútbol", icon: "⚽" },
   { key: "nba", label: "NBA", icon: "🏀" },
+  { key: "wnba", label: "WNBA", icon: "🏀" },
+  { key: "ncaab", label: "NCAA Básquet", icon: "🏀" },
+  { key: "ncaawb", label: "NCAA Básquet F", icon: "🏀" },
   { key: "mlb", label: "MLB", icon: "⚾" },
+  { key: "ncaabb", label: "NCAA Béisbol", icon: "⚾" },
   { key: "nfl", label: "NFL", icon: "🏈" },
+  { key: "ncaaf", label: "NCAA Fútbol Am.", icon: "🏈" },
   { key: "tennis", label: "Tenis", icon: "🎾" },
   { key: "mma", label: "MMA", icon: "🥊" },
 ];
+
+// Familias de deportes que comparten vista en la ficha del partido
+const SPORTS_BALONCESTO = ["nba", "wnba", "ncaab", "ncaawb"];
+const SPORTS_FUTBOL_AMERICANO = ["nfl", "ncaaf"];
+const SPORTS_BEISBOL = ["mlb", "ncaabb"];
 
 const SPORT_THEMES = {
   soccer: { grad: "linear-gradient(135deg,#DDE7DE 0%,#B85C42 50%,#DDE7DE 100%)", accent: "#6F8F7A" },
@@ -39,6 +49,11 @@ const SPORT_THEMES = {
   nfl: { grad: "linear-gradient(135deg,#B85C42 0%,#6F8F7A 50%,#F2DACD 100%)", accent: "#DDE7DE" },
   tennis: { grad: "linear-gradient(135deg,#DDE7DE 0%,#6F8F7A 50%,#DDE7DE 100%)", accent: "#6F8F7A" },
   mma: { grad: "linear-gradient(135deg,#DDE7DE 0%,#6F8F7A 50%,#DDE7DE 100%)", accent: "#DDE7DE" },
+  wnba: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
+  ncaab: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
+  ncaawb: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
+  ncaaf: { grad: "linear-gradient(135deg,#B85C42 0%,#6F8F7A 50%,#F2DACD 100%)", accent: "#DDE7DE" },
+  ncaabb: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
 };
 
 const REFRESH_MS = 60_000;
@@ -166,7 +181,7 @@ function Scoreboard({ detail, goleadores = [] }) {
       return Boolean(g.equipo) && (g.equipo === team?.name || g.equipo === team?.short_name);
     });
   const sit = detail.state === "in" ? detail.situation : null;
-  const isMLB = detail.sport === "mlb";
+  const isMLB = SPORTS_BEISBOL.includes(detail.sport);
   const enVivo = detail.state === "in";
 
   // Fecha estilo app ("07/11/2026 · 7:00 AM"), con la hora de kickoff si existe.
@@ -952,8 +967,10 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
   const keyPlayers = detail.key_players || [];
   // Boxscore EN VIVO: ESPN lo publica en cuanto arranca el partido (y queda al
   // terminar). Si aun no hay caja, la pestaña muestra los promedios de ESPN.
+  const esBaloncesto = SPORTS_BALONCESTO.includes(sport);
+  const esFutbolAmericano = SPORTS_FUTBOL_AMERICANO.includes(sport);
   const hayBoxscore =
-    sport === "nba" && (detail.players_box || []).some((b) => (b.jugadores || []).length > 0);
+    esBaloncesto && (detail.players_box || []).some((b) => (b.jugadores || []).length > 0);
 
   const sectionTitle = () => ({
     color: "#241D20",
@@ -1009,7 +1026,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         <div className="sd-tabs" role="tablist" aria-label="Secciones del partido">
         {[
           { key: "resumen", label: "Resumen" },
-          { key: "alineacion", label: sport === "nfl" ? "Box score" : "Alineación" },
+          { key: "alineacion", label: esFutbolAmericano ? "Box score" : "Alineación" },
           { key: "stats", label: "Estadisticas" },
           { key: "tabla", label: "Tabla" },
           { key: "h2h", label: "H2H" },
@@ -1092,17 +1109,19 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
         {/* Alineacion: boxscore en vivo (NBA), oficial de FotMob o once probable */}
         <div className="sd-card" data-tab="alineacion">
           <h3 style={sectionTitle()}>
-            {sport === "nba"
+            {esBaloncesto
               ? hayBoxscore
                 ? "🏀 Boxscore en vivo"
-                : "🏀 Plantilla y promedios"
-              : sport === "nfl"
+                : sport === "nba"
+                  ? "🏀 Plantilla y promedios"
+                  : "🏀 Box score"
+              : esFutbolAmericano
                 ? "🏈 Box score"
                 : "👥 Alineación"}
           </h3>
-          {sport === "nfl" ? (
+          {esFutbolAmericano ? (
             <NflJugadores playersBox={detail.players_box || []} detail={detail} />
-          ) : sport === "nba" ? (
+          ) : esBaloncesto ? (
             hayBoxscore ? (
               <>
                 <NbaBoxscore
@@ -1112,13 +1131,19 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
                   status={detail.status}
                   clock={detail.clock}
                 />
-                <details className="nba-caja bs-promedios">
-                  <summary>📊 Promedios de temporada de la plantilla</summary>
-                  <NbaPlantilla equipos={detail.teams || []} />
-                </details>
+                {sport === "nba" ? (
+                  <details className="nba-caja bs-promedios">
+                    <summary>📊 Promedios de temporada de la plantilla</summary>
+                    <NbaPlantilla equipos={detail.teams || []} />
+                  </details>
+                ) : null}
               </>
-            ) : (
+            ) : sport === "nba" ? (
               <NbaPlantilla equipos={detail.teams || []} />
+            ) : (
+              <p style={{ color: "var(--tsb-text-3)", fontSize: 12 }}>
+                El box score aparece cuando empieza el partido.
+              </p>
             )
           ) : (
             <Alineacion sport={sport} eventId={eventId} league={liga} />
