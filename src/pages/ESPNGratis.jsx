@@ -3,6 +3,7 @@ import Hls from "hls.js";
 import Alineacion from "../components/Alineacion";
 import EstadisticasPartido from "../components/EstadisticasPartido";
 import AvisosPartido from "../components/AvisosPartido";
+import NbaBoxscore from "../components/NbaBoxscore";
 import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
 import { toProxyUrl } from "../utils/stream";
 
@@ -162,7 +163,7 @@ export default function ESPNGratis() {
     let alive = true;
     async function cargarPartido() {
       try {
-        const r = await fetch(`${API_URL}/tv-live/match`);
+        const r = await fetch(`${API_URL}/tv-live/match`, { cache: "no-store" });
         const d = await r.json().catch(() => ({}));
         if (!alive || !r.ok) return;
         if (d?.teams?.length) {
@@ -385,6 +386,20 @@ export default function ESPNGratis() {
             {/* STREAM DEL PARTIDO: las señales las decide el backend según el
                 evento programado (HLS, DASH+ClearKey o página embed). */}
             <SenalGratis opcionesForzadas={respaldo ? PARTIDO_RESPALDO.opciones : null} />
+
+            {/* BOX SCORE (NBA): caja de jugadores del partido, en vivo. */}
+            {match?.sport === "nba" && (match?.boxscore || []).some((b) => (b.jugadores || []).length) ? (
+              <div style={{ marginTop: 16 }}>
+                <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>🏀 Box score</h3>
+                <NbaBoxscore
+                  playersBox={match.boxscore || []}
+                  equipos={match.teams || []}
+                  estado={match.estado}
+                  status={match.status}
+                  clock={match.reloj}
+                />
+              </div>
+            ) : null}
 
             {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
             {esFutbol && match.event_id ? (
