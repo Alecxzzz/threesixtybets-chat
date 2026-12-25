@@ -263,8 +263,10 @@ function restar(iso) {
 const STREAM_FIJO = "https://barinaslive1.boldmss.com/ESPN_2/ESPN_2.isml/ESPN_2.m3u8";
 const FALLBACK_STREAM = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_FIJO)}`;
 
-// Stream del partido destacado (embed de gooz).
-const STREAM_EMBED = "https://gooz.aapmains.net/new-stream-embed/61298";
+// Señal del partido destacado: ESPN Deportes por iptvcat. Es http, así que
+// pasa por /hls-proxy. Es la única señal de la página.
+const STREAM_ESPN = "http://168.228.194.242:48002/play/a0of/index.m3u8?checkedby:iptvcat.net";
+const STREAM_EMBED = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_ESPN)}`;
 
 // Respaldo del partido programado: si el backend no responde con un partido
 // (deploy pendiente o agenda caida), la pagina pinta Deportivo vs Real Madrid
@@ -275,22 +277,7 @@ const PARTIDO_RESPALDO = {
   home: { name: "Deportivo", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/90.png" },
   away: { name: "Real Madrid", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/86.png" },
   opciones: [
-    {
-      label: "BIGBOSS HLS",
-      url: "https://bigboss.bemtv.cn/STREAM/732/playlist.m3u8",
-    },
-    {
-      label: "D SPORTS ES",
-      url: "https://otte.cache.aiv-cdn.net/iad-nitro/live/clients/dash/enc/z5oyxzsxdk/out/v1/7695a0f64a0e424b973d5b09a2a3eb91/cenc.mpd",
-      dash: true,
-      drm: { type: "clearkey", kid: "f836853d8eac19446ed9535f5fc568b1", key: "b3bc5ef00602b29abac7e482d3d9fbf3" },
-    },
-    {
-      label: "beIN SPORTS",
-      url: "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/8m8cd46i1t/out/v1/83985c68e4174e90a58a1f2c024be4c9/cenc.mpd",
-      dash: true,
-      drm: { type: "clearkey", kid: "0b42be2664d7e811d04f3e504e0924c5", key: "ae24090123b8c72ac5404dc152847cb8" },
-    },
+    { label: "STREAM 1", url: STREAM_ESPN },
   ],
 };
 
@@ -745,7 +732,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const dashRef = useRef(null);
-  const [opciones, setOpciones] = useState([{ label: "SEÑAL DE RESPALDO", url: STREAM_EMBED, embed: true }]);
+  const [opciones, setOpciones] = useState([{ label: "STREAM 1", url: STREAM_EMBED }]);
   const [idx, setIdx] = useState(0);
   const [estado, setEstado] = useState("cargando"); // cargando | listo | error
   const [aviso, setAviso] = useState("");
@@ -782,7 +769,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
         }
         const lista = (d?.opciones || []).filter((o) => o?.url);
         setMotivo(lista.length ? "" : (typeof d?.motivo === "string" ? d.motivo : ""));
-        setOpciones(lista.length ? lista : [{ label: "SEÑAL DE RESPALDO", url: STREAM_EMBED, embed: true }]);
+        setOpciones(lista.length ? lista : [{ label: "STREAM 1", url: STREAM_EMBED }]);
         setIdx(0);
         setEstado("listo");
       } catch {
