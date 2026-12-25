@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
 import Alineacion from "../components/Alineacion";
 import EstadisticasPartido from "../components/EstadisticasPartido";
@@ -12,14 +12,195 @@ const API_URL = (
   "https://api.threesixtybets.xyz"
 ).replace(/\/$/, "");
 
-const DARK = {
+// TEMA NAVIDAD DE /espn-gratis: verde abeto, rojo y oro, nieve cayendo y
+// luces que parpadean. Todo el CSS va aqui, con prefijo "nav-" para no
+// chocar con el resto de la app.
+const NAVIDAD_CSS = `
+.espg-navidad {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 214, 120, 0.16), transparent 45%),
+    radial-gradient(circle at 88% 8%, rgba(216, 30, 30, 0.22), transparent 42%),
+    radial-gradient(circle at 50% 100%, #0d3b25 0%, #082418 55%, #061710 100%);
+  overflow-x: hidden;
+}
+.espg-navidad .nav-contenido { position: relative; z-index: 1; }
+.nav-copo {
+  position: fixed; top: -10vh; line-height: 1; color: #ffffff;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.85); pointer-events: none;
+  animation: navNieve linear infinite; will-change: transform;
+}
+@keyframes navNieve {
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--nav-drift, 0px), 114vh, 0) rotate(360deg); }
+}
+@keyframes navParpadeo { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+@keyframes navOro {
+  0%, 100% { text-shadow: 0 0 8px rgba(255, 204, 102, 0.55), 0 2px 0 #7a1010; }
+  50% { text-shadow: 0 0 22px rgba(255, 226, 150, 0.98), 0 2px 0 #7a1010; }
+}
+@keyframes navBalanceo { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.nav-titulo {
+  font-weight: 900; font-size: 16px; letter-spacing: 0.4px; color: #ffe9b0;
+  animation: navOro 2.8s ease-in-out infinite;
+}
+.nav-estrella { display: inline-block; animation: navBalanceo 1.6s ease-in-out infinite; transform-origin: 50% 60%; }
+.marcador-navidad {
+  position: relative; overflow: hidden; border-radius: 18px;
+  padding: 18px 14px 16px; margin-bottom: 16px; color: #ffffff;
+  background:
+    radial-gradient(circle at 50% -40%, rgba(255, 214, 120, 0.4), transparent 62%),
+    linear-gradient(155deg, #b01818 0%, #8c1016 38%, #0f5a33 100%);
+  border: 2px solid #f2c14e;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06), 0 12px 34px rgba(0, 0, 0, 0.55),
+    inset 0 0 46px rgba(0, 0, 0, 0.35);
+}
+.marcador-navidad::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px;
+  background: repeating-linear-gradient(90deg, #f7f7f7 0 12px, #d81e1e 12px 24px);
+}
+.marcador-navidad::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
+  background: repeating-linear-gradient(90deg, #0f5a33 0 12px, #f2c14e 12px 24px);
+}
+.luces-nav { display: flex; justify-content: center; gap: 7px; margin: 2px 0 10px; }
+.luces-nav i {
+  width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+  animation: navParpadeo 1.6s ease-in-out infinite;
+}
+.nav-equipo-nombre { font-weight: 800; font-size: 14.5px; color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65); }
+.nav-equipo-record { font-size: 11px; color: #ffe9b0; }
+.nav-score {
+  font-weight: 900; font-size: 38px; letter-spacing: 3px; line-height: 46px;
+  color: #ffffff; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 16px rgba(255, 215, 120, 0.9), 0 3px 0 #3d0a0a;
+}
+.nav-vs {
+  font-weight: 900; font-size: 32px; letter-spacing: 2px; line-height: 46px;
+  color: #ffe9b0; text-shadow: 0 0 16px rgba(255, 215, 120, 0.9), 0 3px 0 #3d0a0a;
+}
+.nav-envivo { font-size: 12.5px; color: #ffd76a; font-weight: 800; }
+.nav-estado { font-size: 12px; color: #ffe9b0; font-weight: 700; }
+.nav-liga { font-size: 11px; color: #cfe2d3; margin-top: 3px; }
+.nav-panel {
+  background: linear-gradient(180deg, rgba(16, 66, 42, 0.94), rgba(9, 36, 24, 0.94));
+  border: 1px solid rgba(242, 193, 78, 0.45);
+  border-radius: 14px; padding: 10px 12px; margin-bottom: 14px;
+  color: #f7ecd4; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+.nav-panel-titulo { font-weight: 800; font-size: 13px; color: #ffe9b0; margin: 0 0 8px; }
+.nav-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.nav-tabla th { color: #ffd76a; font-weight: 800; font-size: 11px; padding: 2px 6px; }
+.nav-tabla td { padding: 5px 6px; color: #fff7e6; }
+.nav-cta {
+  border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+  background: linear-gradient(160deg, rgba(176, 24, 24, 0.55), rgba(15, 90, 51, 0.55));
+  border: 1px solid #f2c14e; color: #fff7e6;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+.nav-cta-titulo { font-weight: 900; font-size: 14.5px; color: #ffe9b0; margin-bottom: 4px; }
+.nav-cta-texto { margin: 0 0 10px; font-size: 12.5px; color: #d9ead9; line-height: 1.5; }
+.nav-cta-texto strong { color: #ffd76a; }
+.nav-cta-btn {
+  display: inline-block; padding: 10px 18px; border-radius: 10px;
+  background: rgba(242, 193, 78, 0.16); border: 1px solid #f2c14e;
+  color: #ffe9b0; font-weight: 900; font-size: 13px; text-decoration: none;
+}
+.nav-boxscore .pl-panel, .nav-boxscore .pl-equipo { border-color: rgba(242, 193, 78, 0.3); }
+.nav-boxscore .pl-equipo-cab { background: rgba(255, 255, 255, 0.06); color: #ffe9b0; }
+.nav-boxscore .pl-equipo-meta { color: #cfe2d3; }
+.nav-boxscore .bs-barra {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px;
+}
+.nav-boxscore .bs-live { color: #ffd76a; font-weight: 800; font-size: 12.5px; }
+.nav-boxscore .bs-live i {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: #ff4d4d; margin-right: 6px; animation: navParpadeo 1.2s ease-in-out infinite;
+}
+.nav-boxscore .bs-final { color: #ffe9b0; font-weight: 800; font-size: 12.5px; }
+.nav-boxscore .pl-intro { color: #cfe2d3; }
+.nav-boxscore .nba-tabla td { color: #f7ecd4; border-top-color: rgba(242, 193, 78, 0.18); }
+.nav-boxscore .nba-tabla th { color: #ffd76a; }
+.nav-boxscore .nba-tabla th.activa { color: #ffffff; }
+.nav-boxscore .nba-tabla tr:hover td { background: rgba(255, 255, 255, 0.06); }
+.nav-boxscore .nba-td-nombre { color: #ffffff; }
+.nav-boxscore .nba-titular { color: #ffd76a; }
+.nav-boxscore .nba-ts { color: #ffd76a; }
+.nav-boxscore .bs-totales td { color: #ffd76a; font-weight: 800; }
+`;
+
+const NAVIDAD = {
   minHeight: "100vh",
-  background: "#14161A",
-  color: "#F5F5F5",
+  color: "#F7ECD4",
   fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-  padding: "16px 12px 40px",
   boxSizing: "border-box",
 };
+
+// Nieve: copos que caen de arriba abajo por toda la pagina.
+function Nieve() {
+  const copos = useMemo(
+    () =>
+      Array.from({ length: 44 }, (_, i) => {
+        const r = (n) => {
+          const x = Math.sin((i + 1) * n) * 10000;
+          return x - Math.floor(x);
+        };
+        return {
+          left: `${Math.round(r(12.9898) * 100)}%`,
+          size: `${9 + Math.round(r(78.233) * 15)}px`,
+          duracion: `${8 + Math.round(r(37.719) * 12)}s`,
+          retraso: `-${Math.round(r(93.989) * 20)}s`,
+          drift: `${Math.round((r(45.164) - 0.5) * 120)}px`,
+          opacidad: 0.35 + r(23.14) * 0.55,
+        };
+      }),
+    [],
+  );
+  return (
+    <div aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }}>
+      {copos.map((c, i) => (
+        <span
+          key={i}
+          className="nav-copo"
+          style={{
+            left: c.left,
+            fontSize: c.size,
+            animationDuration: c.duracion,
+            animationDelay: c.retraso,
+            "--nav-drift": c.drift,
+            opacity: c.opacidad,
+          }}
+        >
+          ❄
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Luces de colores que parpadean en la parte de arriba del marcador.
+const COLORES_LUCES = ["#ff3b3b", "#ffd76a", "#3ddc84", "#58a6ff"];
+
+function LucesNav() {
+  return (
+    <div className="luces-nav" aria-hidden="true">
+      {Array.from({ length: 11 }, (_, i) => {
+        const color = COLORES_LUCES[i % COLORES_LUCES.length];
+        return (
+          <i
+            key={i}
+            style={{
+              background: color,
+              boxShadow: `0 0 8px ${color}`,
+              animationDelay: `${(i % 4) * 0.25}s`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 // Escudo del peleador/equipo: si el partido no trae logo (los eventos fijos
 // de boxeo no lo traen), se pinta un cuadro con sus iniciales en vez del
@@ -33,11 +214,12 @@ function Escudo({ name = "", logo, size = 44, recorte = false }) {
         width={size}
         height={size}
         style={{
-          display: "block", margin: "0 auto 6px",
+          display: "block", margin: "0 auto 6px", boxSizing: "border-box",
           objectFit: recorte ? "cover" : "contain",
-          borderRadius: recorte ? "50%" : 8,
-          border: recorte ? "2px solid #EFDCD2" : "none",
-          background: "#F3E6DE",
+          borderRadius: recorte ? "50%" : 12,
+          border: "2px solid #F2C14E", padding: recorte ? 0 : 3,
+          background: "rgba(255, 255, 255, 0.14)",
+          boxShadow: "0 0 14px rgba(242, 193, 78, 0.45)",
         }}
       />
     );
@@ -52,8 +234,9 @@ function Escudo({ name = "", logo, size = 44, recorte = false }) {
   return (
     <div
       style={{
-        width: size, height: size, margin: "0 auto 6px", borderRadius: 8,
-        background: "#EFDCD2", border: "1px solid #EFDCD2", color: "#241D20",
+        width: size, height: size, margin: "0 auto 6px", borderRadius: 12,
+        background: "#FFE9B0", border: "2px solid #F2C14E", color: "#7A1010",
+        boxShadow: "0 0 14px rgba(242, 193, 78, 0.45)",
         fontWeight: 800, fontSize: 16, letterSpacing: 1,
         display: "flex", alignItems: "center", justifyContent: "center",
       }}
@@ -146,12 +329,18 @@ export default function ESPNGratis() {
   useEffect(() => {
     document.body.style.overflow = "auto";
     document.body.style.height = "auto";
+    document.body.style.overflowX = "hidden";
     // Modo oscuro en /espn-gratis.
     const previo = document.documentElement.dataset.theme;
     document.documentElement.dataset.theme = "dark";
+    // Titulo navideno de la pestana.
+    const tituloPrevio = document.title;
+    document.title = "🎄 Partido en vivo | ESPN Gratis";
     return () => {
       document.body.style.overflow = "";
       document.body.style.height = "";
+      document.body.style.overflowX = "";
+      document.title = tituloPrevio;
       if (previo) document.documentElement.dataset.theme = previo;
       else delete document.documentElement.dataset.theme;
     };
@@ -245,14 +434,28 @@ export default function ESPNGratis() {
     : null;
 
   return (
-    <div style={DARK}>
-      <div style={{ maxWidth: 900, margin: "0 auto" }}>
+    <div className="espg-navidad" style={NAVIDAD}>
+      <style>{NAVIDAD_CSS}</style>
+      <Nieve />
+      <div className="nav-contenido" style={{ maxWidth: 900, margin: "0 auto", padding: "16px 12px 0" }}>
         <header style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-          <img src="/logo.png" alt="" width={34} height={34} style={{ borderRadius: 8 }} />
+          <img
+            src="/logo.png"
+            alt=""
+            width={38}
+            height={38}
+            style={{
+              borderRadius: 12, border: "2px solid #F2C14E",
+              boxShadow: "0 0 14px rgba(242, 193, 78, 0.5)",
+            }}
+          />
           <div>
-            <div style={{ fontWeight: 800, fontSize: 15 }}>📺 Partido en vivo</div>
-            <div style={{ fontSize: 12, color: "#7E7176" }}>
-              Transmisión en vivo del partido destacado
+            <div className="nav-titulo">
+              <span className="nav-estrella">⭐</span> 🎄 Partido en vivo 🎄{" "}
+              <span className="nav-estrella">⭐</span>
+            </div>
+            <div style={{ fontSize: 12, color: "#CFE2D3" }}>
+              Transmisión navideña del partido destacado 🎅
             </div>
           </div>
           {match?.teams?.length ? (
@@ -277,46 +480,47 @@ export default function ESPNGratis() {
         {/* MARCADOR DEL PARTIDO (el backend elige el partido) */}
         {match?.teams?.length ? (
           <>
-            <div style={{
-              display: "flex", alignItems: "center", justifyContent: "space-between",
-              gap: 10, background: "#F3E6DE", border: "1px solid #EFDCD2",
-              borderRadius: 14, padding: "14px 16px", marginBottom: 14,
-            }}>
-              <div style={{ flex: 1, textAlign: "center" }}>
-                <Escudo name={home.name} logo={home.logo} size={esBoxeo ? 76 : 44} recorte={esBoxeo} />
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{home.name}</div>
-                {home.record ? (
-                  <div style={{ fontSize: 11, color: "#7E7176" }}>{home.record}</div>
-                ) : null}
-              </div>
-              <div style={{ textAlign: "center" }}>
-                {esBoxeo || home.score == null || away.score == null ? (
-                  <div style={{ fontWeight: 900, fontSize: 30, letterSpacing: 1, lineHeight: "40px" }}>VS</div>
-                ) : (
-                  <div style={{ fontWeight: 900, fontSize: 34, letterSpacing: 2 }}>
-                    {home.score} : {away.score}
-                  </div>
-                )}
-                <div style={{ fontSize: 12, color: enVivo ? "#6F8F7A" : "#7E7176", fontWeight: 700 }}>
-                  {enVivo
-                    ? `● EN VIVO ${[periodoTexto, match.reloj].filter(Boolean).join(" ")}`
-                    : match.status || match.estado}
+            <div className="marcador-navidad">
+              <LucesNav />
+              <div style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
+              }}>
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <Escudo name={home.name} logo={home.logo} size={esBoxeo ? 76 : 54} recorte={esBoxeo} />
+                  <div className="nav-equipo-nombre">🎄 {home.name}</div>
+                  {home.record ? (
+                    <div className="nav-equipo-record">{home.record}</div>
+                  ) : null}
                 </div>
-                {esBoxeo && (match.boxeo?.asalto_max || match.boxeo?.peso) ? (
-                  <div style={{ fontSize: 11, color: "#7E7176", marginTop: 2 }}>
-                    {[match.boxeo?.asalto_max ? `${match.boxeo.asalto_max} asaltos` : null, match.boxeo?.peso]
-                      .filter(Boolean)
-                      .join(" · ")}
+                <div style={{ textAlign: "center" }}>
+                  {esBoxeo || home.score == null || away.score == null ? (
+                    <div className="nav-vs">VS</div>
+                  ) : (
+                    <div className="nav-score">
+                      {home.score} <span style={{ color: "#FFD76A" }}>:</span> {away.score}
+                    </div>
+                  )}
+                  <div className={enVivo ? "nav-envivo" : "nav-estado"}>
+                    {enVivo
+                      ? `● EN VIVO ${[periodoTexto, match.reloj].filter(Boolean).join(" ")}`
+                      : match.status || match.estado}
                   </div>
-                ) : null}
-                <div style={{ fontSize: 11, color: "#7E7176", marginTop: 2 }}>{match.liga}</div>
-              </div>
-              <div style={{ flex: 1, textAlign: "center" }}>
-                <Escudo name={away.name} logo={away.logo} size={esBoxeo ? 76 : 44} recorte={esBoxeo} />
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{away.name}</div>
-                {away.record ? (
-                  <div style={{ fontSize: 11, color: "#7E7176" }}>{away.record}</div>
-                ) : null}
+                  {esBoxeo && (match.boxeo?.asalto_max || match.boxeo?.peso) ? (
+                    <div className="nav-liga">
+                      {[match.boxeo?.asalto_max ? `${match.boxeo.asalto_max} asaltos` : null, match.boxeo?.peso]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                  ) : null}
+                  <div className="nav-liga">⭐ {match.liga} ⭐</div>
+                </div>
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <Escudo name={away.name} logo={away.logo} size={esBoxeo ? 76 : 54} recorte={esBoxeo} />
+                  <div className="nav-equipo-nombre">{away.name} 🎄</div>
+                  {away.record ? (
+                    <div className="nav-equipo-record">{away.record}</div>
+                  ) : null}
+                </div>
               </div>
             </div>
 
@@ -336,7 +540,7 @@ export default function ESPNGratis() {
                     </div>
                   ))}
                 </div>
-                <span aria-hidden="true" style={{ fontSize: 12, marginTop: 1 }}>⚽</span>
+                <span aria-hidden="true" style={{ fontSize: 12, marginTop: 1 }}>🎁</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: 2, textAlign: "left" }}>
                   {agruparGoles(golesDe(away, "away")).map((g, i) => (
                     <div key={i} style={{ fontSize: 12, color: "var(--tsb-text-3)", lineHeight: 1.3 }}>
@@ -353,19 +557,16 @@ export default function ESPNGratis() {
                 vienen de la API core de ESPN; solo hay datos con la pelea ya
                 empezada, asi que antes no se pinta la tabla. */}
             {match?.mma?.filas?.length ? (
-              <div style={{
-                background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 12,
-                padding: "10px 12px", marginBottom: 14,
-              }}>
-                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>📊 Estadísticas de la pelea</div>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+              <div className="nav-panel">
+                <div className="nav-panel-titulo">🎁 Estadísticas de la pelea</div>
+                <table className="nav-tabla">
                   <thead>
                     <tr>
                       <th style={{ padding: "2px 6px" }} />
-                      <th style={{ color: "#7E7176", fontWeight: 800, fontSize: 11, padding: "2px 6px" }}>
+                      <th style={{ padding: "2px 6px" }}>
                         {home.short_name || home.name}
                       </th>
-                      <th style={{ color: "#7E7176", fontWeight: 800, fontSize: 11, padding: "2px 6px" }}>
+                      <th style={{ padding: "2px 6px" }}>
                         {away.short_name || away.name}
                       </th>
                     </tr>
@@ -373,9 +574,9 @@ export default function ESPNGratis() {
                   <tbody>
                     {match.mma.filas.map((f) => (
                       <tr key={f.label}>
-                        <td style={{ padding: "5px 6px", color: "#241D20", textAlign: "left" }}>{f.label}</td>
-                        <td style={{ padding: "5px 6px", textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.home}</td>
-                        <td style={{ padding: "5px 6px", textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.away}</td>
+                        <td style={{ color: "#FFE9B0", textAlign: "left" }}>{f.label}</td>
+                        <td style={{ textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.home}</td>
+                        <td style={{ textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.away}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -389,8 +590,8 @@ export default function ESPNGratis() {
 
             {/* BOX SCORE (NBA): caja de jugadores del partido, en vivo. */}
             {match?.sport === "nba" && (match?.boxscore || []).some((b) => (b.jugadores || []).length) ? (
-              <div style={{ marginTop: 16 }}>
-                <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>🏀 Box score</h3>
+              <div className="nav-panel nav-boxscore" style={{ marginTop: 16 }}>
+                <h3 style={{ margin: "0 0 8px", fontSize: 15, color: "#FFE9B0" }}>🎄 Box score 🎁</h3>
                 <NbaBoxscore
                   playersBox={match.boxscore || []}
                   equipos={match.teams || []}
@@ -398,6 +599,10 @@ export default function ESPNGratis() {
                   status={match.status}
                   clock={match.reloj}
                 />
+              </div>
+            ) : match?.sport === "nba" ? (
+              <div className="nav-panel" style={{ marginTop: 16, textAlign: "center", fontSize: 13 }}>
+                🎁 El box score aparece cuando empieza el partido.
               </div>
             ) : null}
 
@@ -434,32 +639,22 @@ export default function ESPNGratis() {
         ) : null}
 
         {cargando ? (
-          <p style={{ color: "#7E7176" }}>Cargando el partido...</p>
+          <p style={{ color: "#CFE2D3" }}>🎄 Cargando el partido... 🎅</p>
         ) : (
           <>
 
 
             {/* CTA SUSCRIPCION: aqui se ve gratis; el resto del dia es Premium */}
-            <div style={{
-              background: "linear-gradient(180deg,#FFFFFF,#FFFFFF)",
-              border: "1px solid #EFDCD2", borderRadius: 12,
-              padding: "12px 14px", marginBottom: 14,
-            }}>
-              <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 4 }}>
-                ¿Quieres ver TODOS los partidos?
-              </div>
-              <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "#7E7176", lineHeight: 1.5 }}>
-                Planes desde <strong style={{ color: "#241D20" }}>$10</strong> (15 días) ·
-                <strong style={{ color: "#241D20" }}> $15</strong> (30 días) ·
-                <strong style={{ color: "#241D20" }}> $25</strong> (60 días).
+            <div className="nav-cta">
+              <div className="nav-cta-titulo">🎅 ¿Quieres ver TODOS los partidos?</div>
+              <p className="nav-cta-texto">
+                Planes desde <strong>$10</strong> (15 días) ·
+                <strong> $15</strong> (30 días) ·
+                <strong> $25</strong> (60 días).
                 Pago con tarjeta o criptomonedas.
               </p>
-              <a href="/?page=credits" style={{
-                display: "inline-block", padding: "10px 18px", borderRadius: 10,
-                background: "rgba(111, 143, 122, 0.14)", border: "1px solid #6F8F7A",
-                color: "#6F8F7A", fontWeight: 800, fontSize: 13, textDecoration: "none",
-              }}>
-                SUSCRÍBETE — Todo el fútbol en vivo
+              <a href="/?page=credits" className="nav-cta-btn">
+                🎁 SUSCRÍBETE — Todo el fútbol en vivo
               </a>
             </div>
 
@@ -468,15 +663,15 @@ export default function ESPNGratis() {
         )}
 
         {/* PIE LEGAL: enlaces obligatorios, siempre accesibles sin login */}
-        <div style={{
-          marginTop: 22, paddingTop: 14, borderTop: "1px solid #EFDCD2",
+        <div className="nav-pie" style={{
+          marginTop: 22, paddingTop: 14,
           display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center",
           fontSize: 12,
         }}>
-          <a href="/terminos" style={{ color: "#6F8F7A", fontWeight: 700 }}>Términos y Condiciones</a>
-          <a href="/privacidad" style={{ color: "#6F8F7A", fontWeight: 700 }}>Política de Privacidad</a>
-          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#6F8F7A", fontWeight: 700 }}>Soporte</a>
-          <span style={{ color: "#7E7176" }}>Solo mayores de 18 años</span>
+          <a href="/terminos" style={{ color: "#FFD76A", fontWeight: 700 }}>🎄 Términos y Condiciones</a>
+          <a href="/privacidad" style={{ color: "#FFD76A", fontWeight: 700 }}>Política de Privacidad</a>
+          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#FFD76A", fontWeight: 700 }}>Soporte</a>
+          <span style={{ color: "#CFE2D3" }}>🎅 Solo mayores de 18 años</span>
         </div>
       </div>
     </div>
@@ -776,12 +971,9 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
 
   if (motivo) {
     return (
-      <div style={{
-        marginBottom: 14, padding: "28px 18px", borderRadius: 14, textAlign: "center",
-        border: "1px solid #EFDCD2", background: "#F3E6DE",
-      }}>
-        <div style={{ fontSize: 34, marginBottom: 8 }}>📺</div>
-        <p style={{ margin: 0, color: "#241D20", lineHeight: 1.5 }}>{motivo}</p>
+      <div className="nav-panel" style={{ padding: "28px 18px", textAlign: "center" }}>
+        <div style={{ fontSize: 34, marginBottom: 8 }}>🎁</div>
+        <p style={{ margin: 0, color: "#F7ECD4", lineHeight: 1.5 }}>{motivo}</p>
       </div>
     );
   }
@@ -792,7 +984,8 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
         ref={cajaRef}
         style={{
           position: "relative", borderRadius: pantalla ? 0 : 14, overflow: "hidden",
-          border: pantalla ? "none" : "1px solid #EFDCD2", background: "#241D20",
+          border: pantalla ? "none" : "2px solid #F2C14E", background: "#241D20",
+          boxShadow: pantalla ? "none" : "0 0 22px rgba(242, 193, 78, 0.25)",
           width: pantalla ? "100vw" : "100%", height: pantalla ? "100vh" : "auto",
         }}
       >
@@ -854,7 +1047,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
               {silenciado ? <IconoMudo /> : <IconoSonido />}
             </button>
             <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#6F8F7A", display: "inline-block" }} />
+              <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#3DDC84", display: "inline-block", boxShadow: "0 0 8px #3DDC84" }} />
               <span style={{ fontWeight: 800, fontSize: 14, letterSpacing: 0.6, color: "#FFFFFF" }}>LIVE</span>
             </span>
             <span style={{ flex: 1 }} />
@@ -878,7 +1071,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
           <div style={{
             position: "absolute", inset: 0, zIndex: 3, display: "flex", flexDirection: "column",
             alignItems: "center", justifyContent: "center", gap: 8, padding: 16, textAlign: "center",
-            background: "rgba(184, 92, 66, 0.8)",
+            background: "rgba(8, 36, 24, 0.9)", color: "#F7ECD4",
           }}>
             {estado === "cargando" ? (
               <p style={{ margin: 0 }}>Conectando con la señal...</p>
@@ -889,7 +1082,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
                 <button
                   type="button"
                   onClick={() => setIntento((n) => n + 1)}
-                  style={{ padding: "10px 18px", borderRadius: 10, border: "1px solid #6F8F7A", background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A", fontWeight: 800, cursor: "pointer" }}
+                  style={{ padding: "10px 18px", borderRadius: 10, border: "1px solid #F2C14E", background: "rgba(242, 193, 78, 0.14)", color: "#FFE9B0", fontWeight: 800, cursor: "pointer" }}
                 >
                   Reintentar
                 </button>
@@ -900,7 +1093,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
       </div>
 
       {estado === "listo" && aviso ? (
-        <p style={{ margin: "8px 0 0", fontSize: 12, color: "#B85C42", textAlign: "center" }}>{aviso}</p>
+        <p style={{ margin: "8px 0 0", fontSize: 12, color: "#FFD76A", textAlign: "center" }}>{aviso}</p>
       ) : null}
 
       {opciones.length > 1 ? (
@@ -912,9 +1105,9 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
               onClick={() => cambiar(i)}
               style={{
                 padding: "8px 14px", borderRadius: 9, fontWeight: 800, fontSize: 12.5, cursor: "pointer",
-                border: i === idx ? "1px solid #6F8F7A" : "1px solid #E0CCC2",
-                background: i === idx ? "rgba(111, 143, 122, 0.15)" : "transparent",
-                color: i === idx ? "#6F8F7A" : "#7E7176",
+                border: i === idx ? "1px solid #F2C14E" : "1px solid rgba(242, 193, 78, 0.35)",
+                background: i === idx ? "rgba(242, 193, 78, 0.18)" : "transparent",
+                color: i === idx ? "#FFE9B0" : "#CFE2D3",
               }}
             >
               {o.label || `Opción ${i + 1}`}
@@ -1029,22 +1222,20 @@ function Cuartos({ equipos = [] }) {
   if (!filas.length) return null;
   const cuartos = Math.max(...filas.map((t) => (t.linescores || []).length));
 
-  const cabecera = { color: "#7E7176", fontWeight: 800, fontSize: 11, padding: "2px 6px" };
+  const cabecera = { color: "#FFD76A", fontWeight: 800, fontSize: 11, padding: "2px 6px" };
   const celda = { textAlign: "center", padding: "4px 6px", fontVariantNumeric: "tabular-nums" };
 
   return (
-    <div style={{
-      background: "#F3E6DE", border: "1px solid #EFDCD2", borderRadius: 12,
-      padding: "10px 12px", marginBottom: 14,
-    }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+    <div className="nav-panel">
+      <div className="nav-panel-titulo">🎄 Marcador por cuartos 🎁</div>
+      <table className="nav-tabla">
         <thead>
           <tr>
             <th style={{ ...cabecera, textAlign: "left" }} />
             {Array.from({ length: cuartos }, (_, i) => (
               <th key={i} style={cabecera}>{i < 4 ? `Q${i + 1}` : `P${i - 3}`}</th>
             ))}
-            <th style={{ ...cabecera, color: "#6F8F7A" }}>T</th>
+            <th style={{ ...cabecera, color: "#FFFFFF" }}>T</th>
           </tr>
         </thead>
         <tbody>
@@ -1053,7 +1244,7 @@ function Cuartos({ equipos = [] }) {
               <td style={{ padding: "4px 0" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                   {t.logo ? <img src={t.logo} alt="" width={16} height={16} /> : null}
-                  <span style={{ fontWeight: 700 }}>{t.short_name || t.abbr || t.name}</span>
+                  <span style={{ fontWeight: 700, color: "#FFFFFF" }}>{t.short_name || t.abbr || t.name}</span>
                 </span>
               </td>
               {Array.from({ length: cuartos }, (_, i) => {
@@ -1061,12 +1252,12 @@ function Cuartos({ equipos = [] }) {
                 // El backend normaliza, pero por si llega un string crudo.
                 const texto = q?.displayValue ?? q?.value ?? (typeof q === "string" ? q : "-");
                 return (
-                  <td key={i} style={{ ...celda, color: "#241D20" }}>
+                  <td key={i} style={{ ...celda, color: "#FFF7E6" }}>
                     {texto}
                   </td>
                 );
               })}
-              <td style={{ ...celda, fontWeight: 800, color: "#6F8F7A" }}>{t.score ?? "-"}</td>
+              <td style={{ ...celda, fontWeight: 900, color: "#FFD76A" }}>{t.score ?? "-"}</td>
             </tr>
           ))}
         </tbody>
