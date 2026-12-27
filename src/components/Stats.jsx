@@ -23,18 +23,15 @@ import NbaBoxscore from "./NbaBoxscore";
 import NbaPlantilla from "./NbaPlantilla";
 import H2HSection from "./H2HSection";
 
+// Una pestana por categoria: las variantes (pro, NCAA, femenina) se juntan
+// en la misma lista y cada liga sale en su propia tarjeta.
 const SPORTS = [
-  { key: "soccer", label: "Fútbol", icon: "⚽" },
-  { key: "nba", label: "NBA", icon: "🏀" },
-  { key: "wnba", label: "WNBA", icon: "🏀" },
-  { key: "ncaab", label: "NCAA Básquet", icon: "🏀" },
-  { key: "ncaawb", label: "NCAA Básquet F", icon: "🏀" },
-  { key: "mlb", label: "MLB", icon: "⚾" },
-  { key: "ncaabb", label: "NCAA Béisbol", icon: "⚾" },
-  { key: "nfl", label: "NFL", icon: "🏈" },
-  { key: "ncaaf", label: "NCAA Fútbol Am.", icon: "🏈" },
-  { key: "tennis", label: "Tenis", icon: "🎾" },
-  { key: "mma", label: "MMA", icon: "🥊" },
+  { key: "soccer", label: "Fútbol", icon: "⚽", deportes: ["soccer"] },
+  { key: "basquet", label: "Básquet", icon: "🏀", deportes: ["nba", "wnba", "ncaab", "ncaawb"] },
+  { key: "beisbol", label: "Béisbol", icon: "⚾", deportes: ["mlb", "ncaabb"] },
+  { key: "futbol_am", label: "Fútbol Am.", icon: "🏈", deportes: ["nfl", "ncaaf"] },
+  { key: "tennis", label: "Tenis", icon: "🎾", deportes: ["tennis"] },
+  { key: "mma", label: "MMA", icon: "🥊", deportes: ["mma"] },
 ];
 
 // Familias de deportes que comparten vista en la ficha del partido
@@ -54,6 +51,9 @@ const SPORT_THEMES = {
   ncaawb: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
   ncaaf: { grad: "linear-gradient(135deg,#B85C42 0%,#6F8F7A 50%,#F2DACD 100%)", accent: "#DDE7DE" },
   ncaabb: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
+  basquet: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
+  beisbol: { grad: "linear-gradient(135deg,#B85C42 0%,#B85C42 50%,#F2DACD 100%)", accent: "#B85C42" },
+  futbol_am: { grad: "linear-gradient(135deg,#B85C42 0%,#6F8F7A 50%,#F2DACD 100%)", accent: "#DDE7DE" },
 };
 
 const REFRESH_MS = 60_000;
@@ -1395,13 +1395,19 @@ function Stats() {
       return;
     }
     setLoading(true);
+    const categoria = SPORTS.find((sp) => sp.key === sport) || SPORTS[0];
     // Un reintento automatico si se aborta por timeout: la primera carga en
     // frio del backend (futbol) puede rozar el limite.
     for (let intento = 0; intento < 2; intento++) {
       try {
-        const result = await fetchSportGames(session, sport, league, dayFilter);
-        setData(result);
-        setError(result?.error || null);
+        const resultados = await Promise.all(
+          categoria.deportes.map((clave) =>
+            fetchSportGames(session, clave, categoria.deportes.length === 1 ? league : null, dayFilter)
+          )
+        );
+        const games = resultados.flatMap((r) => (Array.isArray(r?.games) ? r.games : []));
+        setData({ games });
+        setError(games.length ? null : (resultados.find((r) => r?.error)?.error || null));
         setLastUpdate(new Date());
         setLoading(false);
         return;
@@ -1475,7 +1481,7 @@ function Stats() {
   function abrirPartido(eventId, ligaPartido) {
     if (!eventId || String(eventId) === String(selected?.id)) return;
     if (selected) setPila((p) => [...p, selected]);
-    setSelected({ id: String(eventId), sport, league: ligaPartido || selected?.league || null });
+    setSelected({ id: String(eventId), sport: selected?.sport || sport, league: ligaPartido || selected?.league || null });
     window.scrollTo({ top: 0 });
   }
 
@@ -1741,7 +1747,7 @@ function Stats() {
               setPila([]);
               setSelected({
                 id: game.id,
-                sport,
+                sport: game.sport || sport,
                 league: sport === "soccer" ? game.league_code || null : null,
               });
             }}
