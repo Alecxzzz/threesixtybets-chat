@@ -19,6 +19,7 @@ import Message from "./components/Message";
 import Input from "./components/Input";
 import LiveScoresWidget from "./components/LiveScoresWidget";
 import Confianza from "./components/Confianza";
+import Inicio from "./pages/Inicio";
 
 const PLANS = [
   { price: "$10", days: "15 dias", code: "plan15", perDay: "≈ $0.67/día" },
@@ -581,16 +582,10 @@ function App() {
     setPage(p);
   }
 
-  // Sin sesion y sin enlace directo a login/registro: se muestra la pagina
-  // publica del partido gratis, no una portada nueva ni el registro forzado.
-  useEffect(() => {
-    if (!session && !authMode) {
-      window.location.replace("/espn-gratis");
-    }
-  }, [session, authMode]);
-
+  // Sin sesion y sin enlace directo a login/registro: portada publica de
+  // marcadores estilo SofaScore. No fuerza registro ni manda al dashboard.
   if (!session) {
-    if (!authMode) return null;
+    if (!authMode) return <Inicio />;
     return <Auth onAuth={handleAuth} initialMode={authMode} />;
   }
 
