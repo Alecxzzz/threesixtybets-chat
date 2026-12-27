@@ -7,7 +7,7 @@
  */
 import { useEffect } from "react";
 
-const ACTUALIZADO = "11 de noviembre de 2026";
+const ACTUALIZADO = "27 de diciembre de 2026";
 const MARCA = "3SIXTYBETS";
 const DOMINIO = "threesixtybets.xyz";
 const CONTACTO = "3sixtybets@gmail.com";
@@ -79,14 +79,32 @@ function Privacidad() {
         <li style={LI}><strong>Mejorar el servicio</strong> con estadísticas agregadas, sin perfilado publicitario — interés legítimo.</li>
         <li style={LI}><strong>Avisos del servicio</strong> (recuperación de contraseña, cambios de condiciones) — contrato e interés legítimo.</li>
       </ul>
-      <p style={P}>No vendemos tus datos ni los usamos para publicidad de terceros.</p>
+      <p style={P}>
+        No vendemos tus datos personales. En la página pública /espn-gratis
+        mostramos anuncios de Google AdSense (ver secciones 4 y 5).
+      </p>
 
       <h2 style={H2}>4. Cookies y almacenamiento local</h2>
       <p style={P}>
         Usamos cookies y almacenamiento local estrictamente necesarios para
-        mantener la sesión y recordar preferencias de la interfaz. No empleamos
-        cookies publicitarias ni de seguimiento de terceros. Puedes borrarlas
-        desde tu navegador, aunque se cerrará la sesión.
+        mantener la sesión y recordar preferencias de la interfaz. Puedes
+        borrarlas desde tu navegador, aunque se cerrará la sesión.
+      </p>
+      <p style={P}>
+        Además, en la página pública /espn-gratis podemos mostrar anuncios de
+        Google AdSense. Para ello Google y sus socios pueden usar cookies e
+        identificadores similares (por ejemplo, para mostrar anuncios, limitar
+        su repetición y medir su rendimiento). Puedes consultar cómo funciona
+        la publicidad de Google en{" "}
+        <a href="https://policies.google.com/technologies/ads" style={LINK} target="_blank" rel="noreferrer">
+          policies.google.com/technologies/ads
+        </a>{" "}
+        y gestionar la publicidad personalizada en{" "}
+        <a href="https://myadcenter.google.com" style={LINK} target="_blank" rel="noreferrer">
+          myadcenter.google.com
+        </a>. Si tu navegador envía la señal «Do Not Track» o tienes bloqueadas
+        las cookies publicitarias, los anuncios se mostrarán sin personalizar o
+        no se mostrarán.
       </p>
 
       <h2 style={H2}>5. Con quién los compartimos</h2>
@@ -99,6 +117,7 @@ function Privacidad() {
         <li style={LI}><strong>Frontend:</strong> Vercel (entrega del sitio web).</li>
         <li style={LI}><strong>Pagos:</strong> Pagadito y las redes de criptomonedas que elijas, que reciben lo necesario para procesar el cobro.</li>
         <li style={LI}><strong>Inteligencia artificial:</strong> proveedores de modelos de lenguaje que procesan el texto de tus consultas para generar el análisis. No les enviamos tu contraseña ni datos de pago.</li>
+        <li style={LI}><strong>Publicidad:</strong> Google AdSense, que en la página pública /espn-gratis puede tratar datos técnicos (IP, tipo de dispositivo, identificadores de cookies) para mostrar y medir anuncios.</li>
         <li style={LI}><strong>Fuentes deportivas y de video:</strong> ESPN, FotMob y repositorios de señales de terceros, con los que no compartimos datos personales.</li>
       </ul>
       <p style={P}>

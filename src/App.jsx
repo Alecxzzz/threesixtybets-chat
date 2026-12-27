@@ -13,16 +13,18 @@ import Dashboard from "./components/Dashboard";
 import AdminKeys from "./components/AdminKeys";
 import Transactions from "./components/Transactions";
 import Modal from "./components/Modal";
-import { clearSession, getStoredSession, signOut as signOutRequest, refreshSession } from "./services/api";
+import { clearSession, fetchTvGratis, getStoredSession, signOut as signOutRequest, refreshSession } from "./services/api";
 import { sendChatMessage } from "./services/api";
 import Message from "./components/Message";
 import Input from "./components/Input";
 import LiveScoresWidget from "./components/LiveScoresWidget";
+import Landing from "./pages/Landing";
+import Confianza from "./components/Confianza";
 
 const PLANS = [
-  { price: "$10", days: "15 dias" },
-  { price: "$15", days: "30 dias" },
-  { price: "$25", days: "60 dias" },
+  { price: "$10", days: "15 dias", code: "plan15", perDay: "≈ $0.67/día" },
+  { price: "$15", days: "30 dias", code: "plan30", perDay: "≈ $0.50/día" },
+  { price: "$25", days: "60 dias", code: "plan60", perDay: "≈ $0.42/día" },
 ];
 const PAYMENT_METHODS = [
   { icon: "/payments/usdt.png", name: "USDT BEP20", value: "0xc80245be011abd92d58404943f9f34b769177a79" },
@@ -90,16 +92,45 @@ function NecesitaCuenta({ onIrAAuth, seccion }) {
   );
 }
 
-// CHAT DE INVITADO: 2 mensajes gratis (persistente en el navegador). Al
-// agotarse, se muestra el panel de precios y el acceso a crear cuenta.
-const GUEST_CHAT_MAX = 2;
-const GUEST_CHAT_KEY = "guest_chat_count";
+// CHAT DE INVITADO: 6 mensajes gratis por dia. El backend aplica el mismo
+// cupo diario; al agotarse solo se muestra un aviso con la hora de reinicio.
+const GUEST_CHAT_MAX = 6;
+const GUEST_CHAT_KEY = "guest_chat_diario";
+
+function diaUTC() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function finDiaUTC() {
+  const d = new Date();
+  d.setUTCHours(24, 0, 0, 0);
+  return d;
+}
+
+function horaLocal(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "00:00";
+  }
+}
 
 function chatInvitadoUsados() {
   try {
-    return Number(localStorage.getItem(GUEST_CHAT_KEY) || 0);
+    const raw = localStorage.getItem(GUEST_CHAT_KEY);
+    if (!raw) return 0;
+    const datos = JSON.parse(raw);
+    return datos?.dia === diaUTC() ? Number(datos.usados || 0) : 0;
   } catch {
     return 0;
+  }
+}
+
+function guardarChatInvitado(n) {
+  try {
+    localStorage.setItem(GUEST_CHAT_KEY, JSON.stringify({ dia: diaUTC(), usados: n }));
+  } catch {
+    /* sin almacenamiento: el backend sigue limitando por IP */
   }
 }
 
@@ -110,11 +141,13 @@ function PanelPrecios({ onIrAAuth, plans, metodos }) {
       gap: 14, padding: 24, maxWidth: 560, margin: "0 auto", textAlign: "center",
     }}>
       <div style={{ fontSize: 44 }}>🔒</div>
-      <h2 style={{ margin: 0, color: "#241D20" }}>Agotaste tus 2 chats gratis</h2>
+      <h2 style={{ margin: 0, color: "#241D20" }}>Se agotaron tus chats gratis de hoy</h2>
       <p style={{ margin: 0, color: "#7E7176" }}>
-        Crea tu cuenta (solo nombre de usuario) para seguir chateando, o
-        desbloquea Premium con uno de estos planes:
+        Se restablecen a las {horaLocal(finDiaUTC().toISOString())} (tu hora).
+        Crea tu cuenta gratis para seguir chateando o pasa a Premium con pago
+        seguro con tarjeta:
       </p>
+      <Confianza compacto />
       <button
         type="button"
         onClick={onIrAAuth}
@@ -154,7 +187,7 @@ function ChatInvitado({ onIrAAuth, plans, metodos }) {
   const [messages, setMessages] = useState([
     {
       role: "ai",
-      text: "Hola! Puedes probar el chat con la IA 2 veces gratis. Escribeme un partido o pregunta deportiva y te doy el analisis.",
+      text: "Hola! Puedes probar el chat con la IA 6 veces gratis cada día. Escribeme un partido o pregunta deportiva y te doy el analisis.",
     },
   ]);
   const [value, setValue] = useState("");
@@ -163,7 +196,7 @@ function ChatInvitado({ onIrAAuth, plans, metodos }) {
 
   async function send(text) {
     const msg = text.trim();
-    if (!msg || loading) return;
+    if (!msg || loading || agotado) return;
     setMessages((prev) => [...prev, { role: "user", text: msg }]);
     setValue("");
     setLoading(true);
@@ -178,15 +211,9 @@ function ChatInvitado({ onIrAAuth, plans, metodos }) {
       ]);
     }
     const n = chatInvitadoUsados() + 1;
-    try {
-      localStorage.setItem(GUEST_CHAT_KEY, String(n));
-    } catch {}
+    guardarChatInvitado(n);
     setUsados(n);
     setLoading(false);
-  }
-
-  if (agotado) {
-    return <PanelPrecios onIrAAuth={onIrAAuth} plans={plans} metodos={metodos} />;
   }
 
   return (
@@ -204,50 +231,153 @@ function ChatInvitado({ onIrAAuth, plans, metodos }) {
             </div>
           </div>
         )}
-        <p className="auth-hint" style={{ textAlign: "center", margin: "4px 0" }}>
-          Chats gratis restantes: {GUEST_CHAT_MAX - usados} de {GUEST_CHAT_MAX}
-        </p>
+        {!agotado && (
+          <p className="auth-hint" style={{ textAlign: "center", margin: "4px 0" }}>
+            Chats gratis restantes hoy: {GUEST_CHAT_MAX - usados} de {GUEST_CHAT_MAX}
+          </p>
+        )}
       </div>
       <div className="composer">
-        <Input value={value} setValue={setValue} onSend={send} loading={loading} />
+        {agotado ? (
+          <div style={{
+            margin: "0 0 8px", padding: "10px 12px", borderRadius: 10,
+            background: "rgba(184, 92, 66, 0.08)",
+            border: "1px solid rgba(184, 92, 66, 0.35)",
+            color: "#241D20", fontSize: 12.5, lineHeight: 1.5,
+            textAlign: "center",
+          }}>
+            <strong>Se terminaron tus chats gratis de hoy.</strong>{" "}
+            Se restablecen a las {horaLocal(finDiaUTC().toISOString())} (tu hora).{" "}
+            <button
+              type="button"
+              onClick={onIrAAuth}
+              style={{ border: 0, background: "transparent", color: "#B85C42", fontWeight: 800, cursor: "pointer", padding: 0 }}
+            >
+              Crear cuenta
+            </button>
+          </div>
+        ) : (
+          <Input value={value} setValue={setValue} onSend={send} loading={loading} />
+        )}
       </div>
     </section>
   );
 }
 
-// TV gratis: 1 minuto de visualizacion total por cuenta (persistente,
-// no se resetea recargando), con contador visible; luego paywall.
-const TV_FREE_MS = 60_000;
-
-function obtenerTiempoGratisTV() {
-  try {
-    const first = Number(localStorage.getItem("tv_free_first_visit") || 0);
-    if (!first) {
-      localStorage.setItem("tv_free_first_visit", String(Date.now()));
-      return TV_FREE_MS;
-    }
-    return Math.max(TV_FREE_MS - (Date.now() - first), 0);
-  } catch {
-    return TV_FREE_MS;
-  }
-}
-
-function formatSegundos(ms) {
-  const s = Math.ceil(ms / 1000);
+// TV gratis: 5 minutos por cuenta, controlados en el BACKEND (/tv/gratis y
+// /hls-proxy). La web solo pinta el contador y el aviso al terminar.
+function formatSegundos(segundos) {
+  const s = Math.max(0, Math.ceil(segundos));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function TVGratis({ onIrACreditos }) {
-  const [restante, setRestante] = useState(obtenerTiempoGratisTV);
+function TVGratis({ session, onIrACreditos }) {
+  const [estado, setEstado] = useState({
+    cargando: true,
+    restante_seg: 0,
+    minutos: 5,
+    agotado: false,
+    error: "",
+  });
 
   useEffect(() => {
-    if (restante <= 0) return undefined;
-    const id = setInterval(() => setRestante(obtenerTiempoGratisTV()), 1000);
-    return () => clearInterval(id);
-  }, [restante > 0]);
+    let vivo = true;
+    (async () => {
+      try {
+        const d = await fetchTvGratis(session);
+        if (!vivo) return;
+        setEstado({
+          cargando: false,
+          restante_seg: Math.max(0, Number(d?.restante_seg || 0)),
+          minutos: Number(d?.minutos ?? 5),
+          agotado: Boolean(d?.agotado),
+          error: "",
+        });
+      } catch (error) {
+        if (!vivo) return;
+        setEstado((p) => ({
+          ...p,
+          cargando: false,
+          error: error?.message || "No se pudo consultar tu prueba gratis.",
+        }));
+      }
+    })();
+    return () => { vivo = false; };
+  }, [session]);
 
-  if (restante <= 0) {
-    return <SoloPremium onIrACreditos={onIrACreditos} />;
+  useEffect(() => {
+    if (estado.cargando || estado.agotado || estado.error) return undefined;
+    const id = setInterval(() => {
+      setEstado((p) => {
+        if (p.agotado || p.restante_seg <= 0) return p;
+        if (p.restante_seg <= 1) return { ...p, restante_seg: 0, agotado: true };
+        return { ...p, restante_seg: p.restante_seg - 1 };
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [estado.cargando, estado.agotado, estado.error]);
+
+  if (estado.cargando) {
+    return (
+      <div style={{ padding: 34, textAlign: "center", color: "#7E7176" }}>
+        Comprobando tu acceso a la TV...
+      </div>
+    );
+  }
+
+  if (estado.error) {
+    return (
+      <div style={{ padding: 28, textAlign: "center", color: "#241D20" }}>
+        <p style={{ margin: "0 0 12px" }}>{estado.error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          style={{
+            padding: "10px 18px", borderRadius: 10, border: "1px solid #6F8F7A",
+            background: "transparent", color: "#3F5D4B", fontWeight: 800, cursor: "pointer",
+          }}
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  if (estado.agotado) {
+    return (
+      <div style={{
+        maxWidth: 560, margin: "24px auto", padding: "22px 18px",
+        border: "1px solid #F2DACD", borderRadius: 14, background: "#FBF7F2",
+        textAlign: "center",
+      }}>
+        <div style={{ fontSize: 34 }}>⏱️</div>
+        <h2 style={{ margin: "6px 0", color: "#241D20", fontSize: 20 }}>
+          Tus {estado.minutos} minutos gratis de TV terminaron
+        </h2>
+        <p style={{ margin: "0 0 14px", color: "#7E7176", fontSize: 13.5, lineHeight: 1.55 }}>
+          Para seguir viendo canales y partidos sin límite, pasa a Premium.
+          El pago con tarjeta se hace en Pagadito y los días se acreditan solos.
+        </p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 14 }}>
+          {PLANS.map((plan) => (
+            <button
+              key={plan.code}
+              type="button"
+              onClick={onIrACreditos}
+              style={{
+                padding: "10px 12px", borderRadius: 10, border: "1px solid #B85C42",
+                background: "#F3E6DE", color: "#241D20", cursor: "pointer", minWidth: 100,
+              }}
+            >
+              <div style={{ fontWeight: 800, color: "#B85C42", fontSize: 17 }}>{plan.price}</div>
+              <div style={{ fontSize: 12 }}>{plan.days}</div>
+              <div style={{ fontSize: 10.5, color: "#7E7176" }}>{plan.perDay}</div>
+            </button>
+          ))}
+        </div>
+        <Confianza compacto />
+      </div>
+    );
   }
 
   return (
@@ -255,18 +385,18 @@ function TVGratis({ onIrACreditos }) {
       position: "relative", flex: 1, minHeight: 0,
       display: "flex", flexDirection: "column", minWidth: 0,
     }}>
-      <TV />
+      <TV forzarProxy />
       <div
         style={{
           position: "absolute", top: 12, right: 16, zIndex: 30, pointerEvents: "none",
-          background: "rgba(184, 92, 66, 0.78)", border: "1px solid #B85C42",
+          background: "rgba(255, 250, 244, 0.94)", border: "1px solid #B85C42",
           borderRadius: 10, padding: "8px 14px", color: "#B85C42",
           fontWeight: 800, fontSize: 14, textAlign: "center",
         }}
       >
-        ⏳ Vista gratuita: {formatSegundos(restante)}
+        ⏳ Vista gratuita: {formatSegundos(estado.restante_seg)}
         <div style={{ fontWeight: 400, fontSize: 11, color: "#241D20", marginTop: 2 }}>
-          Al terminar necesitas Premium
+          Prueba de {estado.minutos} min · luego Premium
         </div>
       </div>
     </div>
@@ -300,9 +430,23 @@ function App() {
   });
   const [session, setSession] = useState(getStoredSession);
   const [premiumBlocked, setPremiumBlocked] = useState(false);
+  // Sin sesion se muestra la portada publica, salvo que el enlace pida
+  // directamente entrar/registrarse (p. ej. /?page=credits o /?registro=1).
+  const [authMode, setAuthMode] = useState(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("registro") === "1" || q.get("signup") === "1") return "signup";
+      if (q.get("entrar") === "1" || q.has("google_token") || q.has("google_error")
+          || q.has("page") || q.has("payment")) return "signin";
+      return null;
+    } catch {
+      return null;
+    }
+  });
 
   function handleAuth(nextSession) {
     setSession(nextSession);
+    setAuthMode(null);
     setPage("dashboard");
   }
 
@@ -411,6 +555,7 @@ function App() {
     clearSession();
     setSession(null);
     setSidebarOpen(false);
+    setAuthMode(null);
     setPage("dashboard");
   }
 
@@ -438,7 +583,15 @@ function App() {
   }
 
   if (!session) {
-    return <Auth onAuth={handleAuth} />;
+    if (!authMode) {
+      return (
+        <Landing
+          onEntrar={() => setAuthMode("signin")}
+          onCrearCuenta={() => setAuthMode("signup")}
+        />
+      );
+    }
+    return <Auth onAuth={handleAuth} initialMode={authMode} />;
   }
 
   return (
@@ -469,8 +622,6 @@ function App() {
               plans={PLANS}
               metodos={PAYMENT_METHODS}
             />
-          ) : hasAccessExpired(session.user) ? (
-            <SoloPremium onIrACreditos={() => setPage("credits")} />
           ) : (
             <Chat session={session} />
           )
@@ -479,7 +630,7 @@ function App() {
           esInvitado ? (
             <NecesitaCuenta onIrAAuth={irAAuth} seccion="la TV en vivo" />
           ) : hasAccessExpired(session.user) ? (
-            <TVGratis onIrACreditos={() => setPage("credits")} />
+            <TVGratis session={session} onIrACreditos={() => setPage("credits")} />
           ) : (
             <TV />
           )
@@ -532,7 +683,7 @@ function App() {
         open={premiumBlocked}
         variant="premium"
         title="🔒 Accede a Premium"
-        message="Tu periodo de acceso ha terminado. Para seguir usando los modelos de IA, ver estadisticas y la TV, canjea un codigo o compra un plan:"
+        message="Tu periodo de acceso ha terminado. Para seguir usando el chat con IA, las estadisticas y la TV, paga con tarjeta desde $10 (15 días ≈ $0.67/día) o canjea un codigo:"
         acceptLabel="Entendido"
         onClose={() => { setPremiumBlocked(false); setPage("credits"); }}
       >
@@ -558,6 +709,7 @@ function App() {
         <p style={{ margin: 0, color: "#7E7176", fontSize: 12, textAlign: "center" }}>
           Ya tienes un codigo? Ve a "Compra y canjeo" y ponlo para acreditar tus dias al instante.
         </p>
+        <Confianza compacto />
       </Modal>
     </div>
   );

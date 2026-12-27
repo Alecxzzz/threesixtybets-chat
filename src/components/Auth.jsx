@@ -9,8 +9,8 @@ import {
 } from "../services/api";
 import ThemeSwitch from "./ThemeSwitch";
 
-function Auth({ onAuth }) {
-  const [mode, setMode] = useState("signin");
+function Auth({ onAuth, initialMode = "signin" }) {
+  const [mode, setMode] = useState(initialMode === "signup" ? "signup" : "signin");
   const [form, setForm] = useState({
     username: "",
     password: "",
@@ -143,8 +143,8 @@ function Auth({ onAuth }) {
           <p className="auth-kicker">3SIXTYBETS AI</p>
           <h1>{isSignUp ? "Crea tu cuenta" : "Bienvenido de vuelta"}</h1>
           <p>
-            Crea tu cuenta GRATIS y desbloquea el acceso completo a los picks
-            de IA, estadisticas y la TV cuando quieras.
+            Crea tu cuenta gratis con usuario y contraseña. Incluye picks del
+            día, chats gratis cada día y una prueba de TV. Sin pagos para empezar.
           </p>
         </div>
 

@@ -1039,3 +1039,30 @@ export async function bajaAviso(datos) {
   return readJson(res, { authRequired: false });
 }
 
+/** Cupo diario del chat gratuito: limite, usados, restantes y reinicio. */
+export async function fetchChatCupo(session) {
+  const res = await fetch(`${API_URL}/chat/cupo`, {
+    headers: authHeaders(session),
+  });
+  return readJson(res, { authRequired: false });
+}
+
+/** Estado de la prueba gratis de TV (lo controla el backend). */
+export async function fetchTvGratis(session) {
+  const res = await fetch(`${API_URL}/tv/gratis`, {
+    headers: authHeaders(session),
+  });
+  return readJson(res);
+}
+
+/** Resultados verificables y soporte (endpoint publico). */
+export async function fetchConfianza() {
+  try {
+    const res = await fetch(`${API_URL}/confianza`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+

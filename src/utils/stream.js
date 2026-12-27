@@ -27,6 +27,14 @@ export function toProxyUrl(rawUrl, referer, token) {
   if (referer) url += `&referer=${encodeURIComponent(referer)}`;
   // Si el backend exige acceso al stream, hls.js no puede mandar la cookie
   // cross-origin por sí solo en todos los casos; el token en query es respaldo.
+  if (!token) {
+    try {
+      const s = JSON.parse(localStorage.getItem("threesixtybets_session") || "null");
+      token = s?.access_token || "";
+    } catch {
+      token = "";
+    }
+  }
   if (token) url += `&token=${encodeURIComponent(token)}`;
   return url;
 }
@@ -51,9 +59,30 @@ export function hlsRequestConfig() {
  * URL del transcodificador universal (H.264/AAC via FFmpeg en el backend).
  * Tercer fallback del reproductor: reproduce en cualquier navegador.
  */
+/** Agrega el token de sesion a una URL del backend (p. ej. /dash-proxy). */
+export function conTokenSesion(url) {
+  if (!url) return url;
+  try {
+    const s = JSON.parse(localStorage.getItem("threesixtybets_session") || "null");
+    const token = s?.access_token;
+    if (!token) return url;
+    return url + (url.includes("?") ? "&" : "?") + `token=${encodeURIComponent(token)}`;
+  } catch {
+    return url;
+  }
+}
+
 export function transcoderUrl(rawUrl, referer) {
   let url = `${API_BASE}/live/index.m3u8?url=${encodeURIComponent(rawUrl)}`;
   if (referer) url += `&referer=${encodeURIComponent(referer)}`;
+  // La TV controla la prueba gratis en el backend: el token identifica la
+  // cuenta tambien en reproductores nativos que no mandan cabeceras.
+  try {
+    const s = JSON.parse(localStorage.getItem("threesixtybets_session") || "null");
+    if (s?.access_token) url += `&token=${encodeURIComponent(s.access_token)}`;
+  } catch {
+    /* sin sesion guardada */
+  }
   return url;
 }
 

@@ -3,6 +3,7 @@ import Message from "./Message";
 import Input from "./Input";
 import {
   AuthExpiredError,
+  fetchChatCupo,
   loadChatMessages,
   saveChatMessage,
   sendChatMessage,
@@ -32,6 +33,20 @@ const MODELS = [
   { id: "groq", name: "365AI Tipster" },
 ];
 
+function horaReinicio(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "00:00";
+  }
+}
+
+function avisoCupo(cupo) {
+  const hora = horaReinicio(cupo?.reinicia_en);
+  const limite = cupo?.limite ? `${cupo.limite} ` : "";
+  return `Se terminaron tus ${limite}chats gratis de hoy. Se restablecen a las ${hora} (tu hora).`;
+}
+
 function Chat({ session }) {
   const [messages, setMessages] = useState(() => [mensajeBienvenida(session)]);
   const [value, setValue] = useState("");
@@ -39,6 +54,22 @@ function Chat({ session }) {
   const [loading, setLoading] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [cupo, setCupo] = useState(null);
+
+  async function refrescarCupo() {
+    try {
+      const datos = await fetchChatCupo(session);
+      if (datos) setCupo(datos);
+    } catch {
+      /* la cuota es informativa; el backend aplica el limite */
+    }
+  }
+
+  useEffect(() => {
+    refrescarCupo();
+    // Solo al montar/cambiar de sesion.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
 
   useEffect(() => {
     let active = true;
@@ -92,11 +123,9 @@ function Chat({ session }) {
       if ((error?.message || "").toLowerCase().includes("limite gratuito")) {
         setMessages((prev) => [
           ...prev,
-          {
-            role: "ai",
-            text: "🔒 Alcanzaste el limite gratuito del chat (2 conversaciones). Ve a la seccion Creditos y desbloquea Premium para continuar charlando con la IA.",
-          },
+          { role: "ai", text: `⏳ ${avisoCupo(cupo)}` },
         ]);
+        refrescarCupo();
         return false;
       }
 
@@ -128,6 +157,7 @@ function Chat({ session }) {
 
   async function send() {
     if (!value.trim() || loading || retrying) return;
+    if (cupo && !cupo.premium && cupo.restantes === 0) return;
 
     const userMessage = { role: "user", text: value.trim() };
     setValue("");
@@ -138,6 +168,7 @@ function Chat({ session }) {
       setLoading(false);
       return;
     }
+    refrescarCupo();
 
     const MAX_ATTEMPTS = 3;
 
@@ -181,11 +212,9 @@ function Chat({ session }) {
           if ((error?.message || "").toLowerCase().includes("limite gratuito")) {
             setMessages((prev) => [
               ...prev,
-              {
-                role: "ai",
-                text: "🔒 Alcanzaste el limite gratuito del chat (2 conversaciones). Ve a la seccion Creditos y desbloquea Premium para continuar.",
-              },
+              { role: "ai", text: `⏳ ${avisoCupo(cupo)}` },
             ]);
+            refrescarCupo();
             return;
           }
 
@@ -218,6 +247,8 @@ function Chat({ session }) {
     setLoading(false);
     setRetrying(false);
   }
+
+  const agotado = Boolean(cupo && !cupo.premium && cupo.restantes === 0);
 
   return (
     <section className="chat">
@@ -271,29 +302,57 @@ function Chat({ session }) {
       </div>
 
       <div className="composer">
-        <Input
-          value={value}
-          setValue={setValue}
-          onSend={send}
-          loading={loading}
-        />
+        {agotado ? (
+          <div
+            role="status"
+            style={{
+              margin: "0 0 8px", padding: "10px 12px", borderRadius: 10,
+              background: "rgba(184, 92, 66, 0.08)",
+              border: "1px solid rgba(184, 92, 66, 0.35)",
+              color: "#241D20", fontSize: 12.5, lineHeight: 1.5,
+              textAlign: "center",
+            }}
+          >
+            <strong>Se terminaron tus chats gratis de hoy.</strong>{" "}
+            Se restablecen a las {horaReinicio(cupo?.reinicia_en)} (tu hora).{" "}
+            <a href="/?page=credits" style={{ color: "#B85C42", fontWeight: 800 }}>
+              Ver planes
+            </a>
+          </div>
+        ) : (
+          <>
+            {cupo && !cupo.premium && cupo.restantes !== null ? (
+              <div style={{
+                fontSize: 11.5, color: "#7E7176", textAlign: "center", margin: "0 0 6px",
+              }}>
+                Chats gratis restantes hoy: {cupo.restantes} de {cupo.limite}
+              </div>
+            ) : null}
+            <Input
+              value={value}
+              setValue={setValue}
+              onSend={send}
+              loading={loading}
+            />
 
-        <div className="chat-toolbar">
-          <label>
-            Modelo
-            <select
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              disabled={loading}
-            >
-              {MODELS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+            <div className="chat-toolbar">
+              <label>
+                Modelo
+                <select
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  disabled={loading}
+                >
+                  {MODELS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </>
+        )}
 
         {/* Aviso legal del chat: la IA puede equivocarse y sus respuestas no
             son una garantia ni una invitacion a apostar. */}

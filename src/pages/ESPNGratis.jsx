@@ -4,6 +4,8 @@ import Alineacion from "../components/Alineacion";
 import EstadisticasPartido from "../components/EstadisticasPartido";
 import AvisosPartido from "../components/AvisosPartido";
 import NbaBoxscore from "../components/NbaBoxscore";
+import AdSense from "../components/AdSense";
+import Confianza from "../components/Confianza";
 import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
 import { toProxyUrl } from "../utils/stream";
 
@@ -468,10 +470,14 @@ export default function ESPNGratis() {
                 period={match?.periodo}
                 status={match?.status}
                 goles={match?.goleadores || []}
+                invitarCuenta
               />
             </div>
           ) : null}
         </header>
+
+        {/* ANUNCIO SUPERIOR (solo si AdSense esta configurado) */}
+        <AdSense ubicacion="top" />
 
         {/* MARCADOR DEL PARTIDO (el backend elige el partido) */}
         {match?.teams?.length ? (
@@ -644,15 +650,22 @@ export default function ESPNGratis() {
             <div className="nav-cta">
               <div className="nav-cta-titulo">🎅 ¿Quieres ver TODOS los partidos?</div>
               <p className="nav-cta-texto">
-                Planes desde <strong>$10</strong> (15 días) ·
+                Todos los partidos, chat con IA y estadísticas en vivo.
+                Planes desde <strong>$10</strong> (15 días ≈ $0.67/día) ·
                 <strong> $15</strong> (30 días) ·
                 <strong> $25</strong> (60 días).
-                Pago con tarjeta o criptomonedas.
+                Pago seguro con tarjeta o criptomonedas.
               </p>
               <a href="/?page=credits" className="nav-cta-btn">
-                🎁 SUSCRÍBETE — Todo el fútbol en vivo
+                🎁 Ver planes y suscribirme
               </a>
+              <div style={{ marginTop: 10 }}>
+                <Confianza dark compacto />
+              </div>
             </div>
+
+            {/* ANUNCIO INFERIOR (solo si AdSense esta configurado) */}
+            <AdSense ubicacion="bottom" />
 
 
           </>

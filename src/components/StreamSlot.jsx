@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import Hls from "hls.js";
 import { resolveStreamUrl, needsProxy, puedeDirecto, transcoderUrl, channelSources, channelSourcesDetailed, esErrorDeCodec, primerNivelSoportado, describirErrorPlayer, hlsRequestConfig } from "../utils/stream";
 
-export default function StreamSlot({ channel, slotId = "1", muted: initialMuted = true }) {
+export default function StreamSlot({ channel, slotId = "1", muted: initialMuted = true, forzarProxy = false }) {
   const [loading, setLoading] = useState(false);
   const [playerError, setPlayerError] = useState("");
   const [viaProxy, setViaProxy] = useState(false);
@@ -67,7 +67,7 @@ export default function StreamSlot({ channel, slotId = "1", muted: initialMuted 
       // El proxy fallo con una fuente https: se intenta desde la IP del usuario.
       streamUrl = rawUrl;
     } else {
-      streamUrl = resolveStreamUrl(effChannel, viaProxy || needsProxyNow);
+      streamUrl = resolveStreamUrl(effChannel, viaProxy || forzarProxy || needsProxyNow);
     }
 
     const probarSiguienteFuenteRef = { current: () => false };
@@ -132,7 +132,7 @@ export default function StreamSlot({ channel, slotId = "1", muted: initialMuted 
 
       let networkRecoveryAttempts = 0;
       let mediaRecoveryAttempts = 0;
-      const usingProxy = !directo && (viaProxy || viaTranscoder || needsProxyNow);
+      const usingProxy = !directo && (viaProxy || forzarProxy || viaTranscoder || needsProxyNow);
 
       const probarSiguienteFuente = (motivo) => {
         const totalFuentes = channelSources(channel).length;
@@ -314,7 +314,7 @@ export default function StreamSlot({ channel, slotId = "1", muted: initialMuted 
       video.removeEventListener("loadeddata", marcarPintado);
       video.removeEventListener("playing", marcarPintado);
     };
-  }, [channel, slotId, reloadEpoch, viaProxy, viaTranscoder, directo, srcIdx, destroyHls]);
+  }, [channel, slotId, reloadEpoch, viaProxy, viaTranscoder, directo, srcIdx, destroyHls, forzarProxy]);
 
   useEffect(() => {
     if (!channel) return;

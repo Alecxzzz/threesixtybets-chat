@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { activarAvisoPush, desactivarAvisoPush, pushSoportado } from "../utils/avisosPush";
+import { getStoredSession } from "../services/api";
 
 /**
  * Boton de campana para recibir avisos del partido en el navegador.
@@ -66,7 +67,9 @@ export default function AvisosPartido({
   visitante = "",
   goles = [],
   compacto = false,
+  invitarCuenta = false,
 }) {
+  const [conSesion] = useState(() => Boolean(getStoredSession()?.access_token));
   const soportado = typeof window !== "undefined" && "Notification" in window;
   const [activo, setActivo] = useState(() => leerActivo(id));
   const [permiso, setPermiso] = useState(() => (soportado ? Notification.permission : "unsupported"));
@@ -267,7 +270,7 @@ export default function AvisosPartido({
         ? "Avisos activados: toca para desactivarlos"
         : "Avisarme de inicio, goles, cuartos y final";
 
-  return (
+  const boton = (
     <button
       type="button"
       onClick={alternar}
@@ -293,5 +296,22 @@ export default function AvisosPartido({
       <span aria-hidden="true">{avisando ? "🔔" : "🔕"}</span>
       {compacto ? null : <span>{avisando ? "Avisos activados" : "Avisarme del partido"}</span>}
     </button>
+  );
+
+  // Embudo suave: tras activar el aviso (o al terminar el partido) se ofrece
+  // crear cuenta, sin interrumpir ni tapar el video.
+  if (!invitarCuenta || !avisando || conSesion) return boton;
+
+  return (
+    <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
+      {boton}
+      <div style={{ fontSize: 11.5, color: "#CFE2D3", lineHeight: 1.4, textAlign: "right" }}>
+        {fase === "post" ? "¿Te gustó el partido? " : ""}
+        <a href="/?registro=1" style={{ color: "#FFD76A", fontWeight: 800, textDecoration: "none" }}>
+          Crea tu cuenta gratis
+        </a>{" "}
+        para ver picks y estadísticas.
+      </div>
+    </div>
   );
 }

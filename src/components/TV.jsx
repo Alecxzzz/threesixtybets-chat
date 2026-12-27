@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import Hls from "hls.js";
 import { channels as staticChannels } from "../data/channels";
-import { resolveStreamUrl, needsProxy, puedeDirecto, transcoderUrl, channelSources, channelSourcesDetailed, esErrorDeCodec, primerNivelSoportado, describirErrorPlayer, hlsRequestConfig } from "../utils/stream";
+import { resolveStreamUrl, needsProxy, puedeDirecto, transcoderUrl, conTokenSesion, channelSources, channelSourcesDetailed, esErrorDeCodec, primerNivelSoportado, describirErrorPlayer, hlsRequestConfig } from "../utils/stream";
 import ChannelLogo from "./ChannelLogo";
 import StreamSlot from "./StreamSlot";
 import { fetchAgendaHoy } from "../utils/agendaHoy";
@@ -51,7 +51,7 @@ function ordenarPorHora(lista) {
   });
 }
 
-function TV() {
+function TV({ forzarProxy = false } = {}) {
   const [channels, setChannels] = useState(() =>
     [...staticChannels].sort((a, b) => a.name.localeCompare(b.name))
   );
@@ -269,7 +269,7 @@ function TV() {
           });
           try {
             await player.attach(video);
-            await player.load(currentChannel.stream);
+            await player.load(conTokenSesion(currentChannel.stream));
             if (cancelado) return;
             setLoading(false);
             await video.play().catch(() => {});
@@ -314,9 +314,11 @@ function TV() {
       ? transcoderUrl(rawUrl, currentChannel.referer)
       : directo
         ? rawUrl
-        : resolveStreamUrl(effChannel, viaProxy);
+        : resolveStreamUrl(effChannel, viaProxy || forzarProxy);
+    // `forzarProxy` (prueba gratis de TV): todo pasa por el backend para que
+    // el limite de 5 minutos se aplique de verdad en el servidor.
     const alreadyProxied =
-      viaTranscoder || (!directo && (viaProxy || needsProxy(effChannel)));
+      viaTranscoder || (!directo && (viaProxy || forzarProxy || needsProxy(effChannel)));
     let hls;
     let cancelled = false;
     let mediaRecoveryAttempts = 0;
@@ -679,7 +681,7 @@ function TV() {
       video.removeEventListener("playing", marcarPintado);
       destroyHls();
     };
-  }, [currentChannel, viaProxy, viaTranscoder, directo, reloadEpoch, srcIdx, destroyHls]);
+  }, [currentChannel, viaProxy, viaTranscoder, directo, reloadEpoch, srcIdx, destroyHls, forzarProxy]);
 
   // Vigilante anti-congelamiento: si la imagen se queda quieta (stream cortado
   // sin error reportado por hls.js), fuerza la reconexión del mismo canal.
@@ -1073,7 +1075,7 @@ function TV() {
                     <span className={activeStream === 1 ? "mv-active-dot active" : "mv-active-dot"}>●</span>
                   ) : null}
                 </div>
-                <StreamSlot channel={channel1} slotId="1" muted={true} />
+                <StreamSlot channel={channel1} slotId="1" muted={true} forzarProxy={forzarProxy} />
               </div>
               <div className="mv-slot">
                 <div className="mv-slot-header">
@@ -1082,7 +1084,7 @@ function TV() {
                     <span className={activeStream === 2 ? "mv-active-dot active" : "mv-active-dot"}>●</span>
                   ) : null}
                 </div>
-                <StreamSlot channel={channel2} slotId="2" muted={true} />
+                <StreamSlot channel={channel2} slotId="2" muted={true} forzarProxy={forzarProxy} />
               </div>
             </div>
             {!channel1 && !channel2 && (
