@@ -454,8 +454,11 @@ export default function ESPNGratis() {
               Transmisión navideña del partido destacado 🎅
             </div>
           </div>
-          {match?.teams?.length ? (
-            <div style={{ marginLeft: "auto" }}>
+          <div style={{
+            marginLeft: "auto", display: "flex", alignItems: "center", gap: 8,
+            flexWrap: "wrap", justifyContent: "flex-end",
+          }}>
+            {match?.teams?.length ? (
               <AvisosPartido
                 id={`gratis:${home.name}-${away.name}`}
                 titulo={`${home.name} - ${away.name}`}
@@ -472,8 +475,20 @@ export default function ESPNGratis() {
                 goles={match?.goleadores || []}
                 invitarCuenta
               />
-            </div>
-          ) : null}
+            ) : null}
+            <a
+              href="/?entrar=1"
+              style={{
+                padding: "8px 13px", borderRadius: 999,
+                border: "1px solid rgba(242, 193, 78, 0.6)",
+                background: "rgba(242, 193, 78, 0.12)", color: "#FFE9B0",
+                fontWeight: 800, fontSize: 12.5, textDecoration: "none",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Entrar
+            </a>
+          </div>
         </header>
 
         {/* ANUNCIO SUPERIOR (solo si AdSense esta configurado) */}

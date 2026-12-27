@@ -18,7 +18,6 @@ import { sendChatMessage } from "./services/api";
 import Message from "./components/Message";
 import Input from "./components/Input";
 import LiveScoresWidget from "./components/LiveScoresWidget";
-import Landing from "./pages/Landing";
 import Confianza from "./components/Confianza";
 
 const PLANS = [
@@ -582,15 +581,16 @@ function App() {
     setPage(p);
   }
 
-  if (!session) {
-    if (!authMode) {
-      return (
-        <Landing
-          onEntrar={() => setAuthMode("signin")}
-          onCrearCuenta={() => setAuthMode("signup")}
-        />
-      );
+  // Sin sesion y sin enlace directo a login/registro: se muestra la pagina
+  // publica del partido gratis, no una portada nueva ni el registro forzado.
+  useEffect(() => {
+    if (!session && !authMode) {
+      window.location.replace("/espn-gratis");
     }
+  }, [session, authMode]);
+
+  if (!session) {
+    if (!authMode) return null;
     return <Auth onAuth={handleAuth} initialMode={authMode} />;
   }
 
