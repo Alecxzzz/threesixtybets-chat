@@ -2688,12 +2688,18 @@
 
 .cz-partido {
   display: grid;
-  grid-template-columns: 50px minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
   padding: 9px 12px;
   border-top: 1px solid rgba(var(--tsb-accent2-rgb), 0.05);
   cursor: pointer;
   transition: background 0.15s;
+}
+
+.cz-partido--vivo .cz-nombre,
+.cz-partido--vivo .cz-marcador {
+  font-weight: 800;
 }
 
 .cz-partido:hover {
@@ -2767,9 +2773,34 @@
   font-variant-numeric: tabular-nums;
 }
 
+.cz-odds {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+}
+
+/* Cabecera "1 X 2" alineada con las cajas de cuotas de cada partido */
+.cz-odds-cab {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 1px 12px 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: rgba(var(--tsb-accent2-rgb), 0.45);
+}
+
+.cz-odds-cab span {
+  width: 42px;
+  text-align: center;
+}
+
 .cz-cuota {
-  min-width: 46px;
-  padding: 2px 6px;
+  width: 42px;
+  min-width: 0;
+  padding: 3px 0;
   border-radius: 6px;
   background: rgba(var(--tsb-accent2-rgb), 0.05);
   border: 1px solid rgba(var(--tsb-accent2-rgb), 0.08);
@@ -2779,6 +2810,32 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
   flex: none;
+}
+
+.cz-cuota--vacia {
+  opacity: 0.35;
+}
+
+@media (max-width: 480px) {
+  .cz-partido {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 5px;
+    padding: 8px 9px;
+  }
+
+  .cz-odds-cab {
+    padding: 1px 9px 3px;
+  }
+
+  .cz-odds-cab span,
+  .cz-cuota {
+    width: 34px;
+  }
+
+  .cz-cuota {
+    font-size: 10.5px;
+    padding: 3px 0;
+  }
 }
 
 .cz-x {

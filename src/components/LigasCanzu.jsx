@@ -5,9 +5,8 @@ import { useMemo, useState } from "react";
  *
  *   Hoy · 12 partidos                       ● En vivo (2)
  *   ┌ BRA  Brasileirão                    3 ▾ ┐
- *   │ 22:00  [logo] Fluminense      1  [2.38] │
- *   │        [logo] São Paulo       0  [3.05] │
- *   │        O/U 2.5   Detalle -215           │
+ *   │ 22:00  [logo] Fluminense    1  2.38    │
+ *   │        [logo] São Paulo     0  3.05    │
  *   └─────────────────────────────────────────┘
  *
  * Solo pinta lo que llega del backend: si ESPN no publica cuotas, no se
@@ -74,7 +73,16 @@ function estadoRail(game) {
   return { vivo: false, texto: hora(game.date) || "—" };
 }
 
-function FilaEquipo({ equipo, marcador, odd, conMarcador, mostrarCuotas = true }) {
+function oddsDe(game) {
+  const o = game?.odds || {};
+  return {
+    local: cuota(o.home_odds),
+    empate: cuota(o.draw_odds ?? o.draw),
+    visita: cuota(o.away_odds),
+  };
+}
+
+function FilaEquipo({ equipo, marcador, conMarcador }) {
   return (
     <div className="cz-fila">
       {equipo?.logo ? (
@@ -83,22 +91,19 @@ function FilaEquipo({ equipo, marcador, odd, conMarcador, mostrarCuotas = true }
         <span className="cz-logo cz-logo--vacio" />
       )}
       <span className="cz-nombre">{equipo?.name || "?"}</span>
-      {equipo?.record ? <span className="cz-record">{equipo.record}</span> : null}
       {conMarcador && (
         <span className="cz-marcador">{marcador === null || marcador === undefined ? "-" : marcador}</span>
       )}
-      {mostrarCuotas && odd ? <span className="cz-cuota">{odd}</span> : null}
     </div>
   );
 }
 
-function Partido({ game, onOpen, mostrarCuotas = true }) {
+function Partido({ game, onOpen, mostrarCuotas = true, conEmpate = false }) {
   const rail = estadoRail(game);
   const odds = game.odds || {};
   const conMarcador = game.state === "in" || game.state === "post";
-  const oddLocal = cuota(odds.home_odds);
-  const oddVisitante = cuota(odds.away_odds);
-  const oddEmpate = cuota(odds.draw_odds ?? odds.draw);
+  const { local: oddLocal, empate: oddEmpate, visita: oddVisitante } = oddsDe(game);
+  const hayCuotas = mostrarCuotas && Boolean(oddLocal || oddEmpate || oddVisitante);
 
   const chips = [];
   if (odds.over_under !== null && odds.over_under !== undefined && odds.over_under !== "") {
@@ -108,7 +113,7 @@ function Partido({ game, onOpen, mostrarCuotas = true }) {
 
   return (
     <article
-      className="cz-partido"
+      className={rail.vivo ? "cz-partido cz-partido--vivo" : "cz-partido"}
       onClick={() => onOpen(game)}
       role="button"
       tabIndex={0}
@@ -125,21 +130,8 @@ function Partido({ game, onOpen, mostrarCuotas = true }) {
       </div>
 
       <div className="cz-centro">
-        <FilaEquipo
-          equipo={game.home}
-          marcador={game.home?.score}
-          odd={oddLocal}
-          conMarcador={conMarcador}
-          mostrarCuotas={mostrarCuotas}
-        />
-        {mostrarCuotas && oddEmpate ? <div className="cz-x">X {oddEmpate}</div> : null}
-        <FilaEquipo
-          equipo={game.away}
-          marcador={game.away?.score}
-          odd={oddVisitante}
-          conMarcador={conMarcador}
-          mostrarCuotas={mostrarCuotas}
-        />
+        <FilaEquipo equipo={game.home} marcador={game.home?.score} conMarcador={conMarcador} />
+        <FilaEquipo equipo={game.away} marcador={game.away?.score} conMarcador={conMarcador} />
         {chips.length > 0 ? (
           <div className="cz-chips">
             {chips.map((c) => (
@@ -151,6 +143,16 @@ function Partido({ game, onOpen, mostrarCuotas = true }) {
           </div>
         ) : null}
       </div>
+
+      {hayCuotas ? (
+        <div className="cz-odds">
+          <span className={oddLocal ? "cz-cuota" : "cz-cuota cz-cuota--vacia"}>{oddLocal || "—"}</span>
+          {conEmpate ? (
+            <span className={oddEmpate ? "cz-cuota" : "cz-cuota cz-cuota--vacia"}>{oddEmpate || "—"}</span>
+          ) : null}
+          <span className={oddVisitante ? "cz-cuota" : "cz-cuota cz-cuota--vacia"}>{oddVisitante || "—"}</span>
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -159,6 +161,10 @@ function CardLiga({ liga, juegos, onOpen, esFav, onToggleFav, mostrarCuotas = tr
   const [abierta, setAbierta] = useState(true);
   const enVivo = juegos.filter((g) => g.state === "in").length;
   const favorito = juegos.some((g) => esFav(g));
+  const conCuotas =
+    mostrarCuotas && juegos.some((g) => { const o = oddsDe(g); return Boolean(o.local || o.empate || o.visita); });
+  const conEmpate =
+    mostrarCuotas && juegos.some((g) => Boolean(oddsDe(g).empate));
 
   return (
     <div className="cz-card" data-abierta={abierta}>
@@ -190,10 +196,24 @@ function CardLiga({ liga, juegos, onOpen, esFav, onToggleFav, mostrarCuotas = tr
         </span>
       </div>
 
+      {abierta && conCuotas && (
+        <div className="cz-odds-cab" aria-hidden="true">
+          <span>1</span>
+          {conEmpate ? <span>X</span> : null}
+          <span>2</span>
+        </div>
+      )}
+
       {abierta && (
         <div className="cz-partidos">
           {juegos.map((g) => (
-            <Partido key={g.id} game={g} onOpen={onOpen} mostrarCuotas={mostrarCuotas} />
+            <Partido
+              key={g.id}
+              game={g}
+              onOpen={onOpen}
+              mostrarCuotas={mostrarCuotas}
+              conEmpate={conEmpate}
+            />
           ))}
         </div>
       )}
