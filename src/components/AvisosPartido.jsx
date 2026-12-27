@@ -77,12 +77,24 @@ export default function AvisosPartido({
 
   async function alternar() {
     const nuevo = !activo;
-    if (nuevo && soportado && Notification.permission === "default") {
-      try {
-        const p = await Notification.requestPermission();
-        setPermiso(p);
-      } catch {
-        /* el navegador no dejo pedir permiso */
+    if (nuevo && soportado) {
+      let p = Notification.permission;
+      if (p === "default") {
+        try {
+          p = await Notification.requestPermission();
+        } catch {
+          /* el navegador no dejo pedir permiso */
+        }
+      }
+      setPermiso(p);
+      if (p !== "granted") {
+        setActivo(false);
+        try {
+          localStorage.removeItem(claveAviso(id));
+        } catch {
+          /* sin almacenamiento */
+        }
+        return;
       }
     }
     setActivo(nuevo);
@@ -122,14 +134,41 @@ export default function AvisosPartido({
 
     const avisa = (linea1, linea2 = "") => {
       const cuerpo = linea2 ? `${linea1}\n${linea2}` : linea1;
-      try {
-        new Notification(titulo, {
-          body: cuerpo,
-          icon: "/logo.png",
-          tag: `partido-${id}-${Date.now()}`,
-        });
-      } catch {
-        /* notificaciones bloqueadas */
+      const opciones = {
+        body: cuerpo,
+        icon: "/logo.png",
+        badge: "/logo.png",
+        tag: `partido-${id}-${Date.now()}`,
+        data: { url: "/" },
+      };
+      // En Android y en iPhone el constructor `new Notification` no sirve
+      // (lanza "Illegal constructor"): hay que mostrar la notificacion a
+      // traves del service worker. En escritorio se usa el constructor
+      // normal cuando el service worker no esta listo.
+      const conSW = (sw) =>
+        sw.showNotification(titulo, opciones).then(() => true).catch(() => false);
+      const conNavegador = () => {
+        try {
+          new Notification(titulo, opciones);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      if (typeof navigator !== "undefined" && navigator.serviceWorker) {
+        Promise.resolve(navigator.serviceWorker.getRegistration())
+          .then((reg) => {
+            if (reg) return conSW(reg);
+            return navigator.serviceWorker.ready
+              .then((r) => conSW(r))
+              .catch(() => conNavegador());
+          })
+          .then((ok) => {
+            if (!ok) conNavegador();
+          })
+          .catch(() => conNavegador());
+      } else {
+        conNavegador();
       }
     };
     const conMarcador = (texto) => (marcador ? `${texto}: ${marcador}` : texto);
