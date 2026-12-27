@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { activarAvisoPush, desactivarAvisoPush, pushSoportado } from "../utils/avisosPush";
 
 /**
  * Boton de campana para recibir avisos del partido en el navegador.
@@ -56,6 +57,8 @@ export default function AvisosPartido({
   marcador = "",
   estado = "",
   sport = "soccer",
+  eventId = "",
+  league = "",
   state = "",
   period = null,
   status = "",
@@ -67,6 +70,7 @@ export default function AvisosPartido({
   const soportado = typeof window !== "undefined" && "Notification" in window;
   const [activo, setActivo] = useState(() => leerActivo(id));
   const [permiso, setPermiso] = useState(() => (soportado ? Notification.permission : "unsupported"));
+  const [pushActivo, setPushActivo] = useState(false);
   const previo = useRef(null);
 
   useEffect(() => {
@@ -97,6 +101,7 @@ export default function AvisosPartido({
         return;
       }
     }
+    if (!nuevo) desactivarAvisoPush({ sport, eventId });
     setActivo(nuevo);
     try {
       if (nuevo) localStorage.setItem(claveAviso(id), "1");
@@ -107,6 +112,23 @@ export default function AvisosPartido({
   }
 
   const avisando = activo && permiso === "granted";
+
+  // Con el aviso activo, el celular recibe las notificaciones por Web Push
+  // aunque la pagina este cerrada (las manda el backend). Al abrir la pagina
+  // se vuelve a registrar el aviso por si cambio la suscripcion.
+  useEffect(() => {
+    let vivo = true;
+    if (!activo || permiso !== "granted" || !eventId || !pushSoportado()) {
+      setPushActivo(false);
+      return undefined;
+    }
+    activarAvisoPush({ sport, eventId, league }).then((r) => {
+      if (vivo) setPushActivo(Boolean(r?.ok));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [activo, permiso, sport, eventId, league]);
 
   // "pre" | "in" | "post": el backend manda `state`; si no llega, se deduce
   // del texto de estado ("EN VIVO", "Finalizado").
@@ -124,7 +146,7 @@ export default function AvisosPartido({
       period: period === null || period === undefined || period === "" ? null : Number(period),
       medioTiempo: esFutbol && esMedioTiempo(status),
     };
-    if (!avisando) {
+    if (!avisando || pushActivo) {
       previo.current = actual;
       return;
     }
@@ -235,7 +257,7 @@ export default function AvisosPartido({
         avisa(conMarcador(`Empezó ${etiquetaCuarto(p)}`));
       }
     }
-  }, [avisando, fase, marcador, period, status, esFutbol, conCuartos, titulo, id, local, visitante, goles]);
+  }, [avisando, pushActivo, fase, marcador, period, status, esFutbol, conCuartos, titulo, id, local, visitante, goles]);
 
   const aviso = permiso === "denied"
     ? "El navegador bloqueó las notificaciones para esta web"

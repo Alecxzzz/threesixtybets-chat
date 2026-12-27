@@ -1002,3 +1002,40 @@ export async function adminDeleteKey(session, code) {
   return readJson(res);
 }
 
+/**
+ * AVISOS PUSH: clave publica VAPID del backend, o null si no esta activo.
+ */
+export async function fetchAvisosClave() {
+  try {
+    const res = await fetch(`${API_URL}/avisos/clave`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * AVISOS PUSH: registra la suscripcion del navegador para un partido.
+ */
+export async function suscribirAviso(datos) {
+  const res = await fetch(`${API_URL}/avisos/suscribir`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  return readJson(res, { authRequired: false });
+}
+
+/**
+ * AVISOS PUSH: quita el aviso del partido.
+ */
+export async function bajaAviso(datos) {
+  const res = await fetch(`${API_URL}/avisos/baja`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  return readJson(res, { authRequired: false });
+}
+

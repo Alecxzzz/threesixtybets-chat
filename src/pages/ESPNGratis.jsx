@@ -462,6 +462,8 @@ export default function ESPNGratis() {
                 marcador={`${home.score ?? "-"} : ${away.score ?? "-"}`}
                 estado={match.estado === "in" ? "EN VIVO" : match.estado === "post" ? "Finalizado" : "Programado"}
                 sport={match?.sport || "soccer"}
+                eventId={match?.event_id || ""}
+                league={match?.league_code || ""}
                 state={match?.estado}
                 period={match?.periodo}
                 status={match?.status}

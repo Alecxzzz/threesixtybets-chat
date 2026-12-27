@@ -27,3 +27,22 @@ self.addEventListener("notificationclick", (event) => {
     })
   );
 });
+
+// Avisos push de los partidos que manda el backend: llegan aunque la pagina
+// este cerrada o la pantalla apagada (inicio, goles, cuartos y final).
+self.addEventListener("push", (event) => {
+  let datos = {};
+  try {
+    datos = event.data ? event.data.json() : {};
+  } catch {
+    datos = { body: event.data ? event.data.text() : "" };
+  }
+  const opciones = {
+    body: datos.body || "",
+    icon: "/logo.png",
+    badge: "/logo.png",
+    data: { url: datos.url || "/" },
+  };
+  if (datos.tag) opciones.tag = datos.tag;
+  event.waitUntil(self.registration.showNotification(datos.title || "Partido", opciones));
+});
