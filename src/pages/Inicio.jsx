@@ -208,6 +208,24 @@ function Inicio() {
       || games[0];
   }, [games, selectedId]);
 
+  // globals.css pone body { overflow: hidden } por el layout del chat. La
+  // portada es una pagina larga: se reactiva el scroll y se restaura al salir.
+  useEffect(() => {
+    const body = document.body;
+    const html = document.documentElement;
+    const previo = { overflow: body.style.overflow, height: body.style.height };
+    body.style.overflow = "auto";
+    body.style.overflowX = "hidden";
+    body.style.height = "auto";
+    html.style.height = "auto";
+    return () => {
+      body.style.overflow = previo.overflow;
+      body.style.overflowX = "";
+      body.style.height = previo.height;
+      html.style.height = "";
+    };
+  }, []);
+
   const moverDia = (delta) => setDay((d) => Math.max(-1, Math.min(2, d + delta)));
 
   const oddsActivo = activo ? oddsDe(activo) : null;
