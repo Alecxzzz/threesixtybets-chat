@@ -5,6 +5,17 @@
 
 @import url("https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap");
 
+/* globals.css pone body { overflow: hidden } para el layout del chat (que
+   scrollea en su propio contenedor). La portada es una pagina larga: mientras
+   esta montada se devuelve el scroll vertical al documento. */
+html:has(.ih-root),
+body:has(.ih-root) {
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: var(--line-2, #3b3127) var(--ink, #0c0a08);
+}
+
 .ih-root {
   --void: #060504;
   --ink: #0c0a08;
@@ -27,6 +38,7 @@
 
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(1000px 520px at 8% -12%, rgba(255, 106, 36, 0.17), transparent 62%),
     radial-gradient(760px 420px at 96% -4%, rgba(255, 179, 71, 0.09), transparent 58%),
