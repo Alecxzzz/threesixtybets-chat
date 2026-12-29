@@ -445,9 +445,20 @@ function App() {
   });
 
   function handleAuth(nextSession) {
+    // Si el usuario entro desde un boton publico (Props, Dashboard, Planes),
+    // abrir esa seccion despues de iniciar sesion.
+    let destino = "dashboard";
+    try {
+      const pedida = (new URLSearchParams(window.location.search).get("page") || "").toLowerCase();
+      const validas = ["chat", "dashboard", "tv", "stats", "props", "credits",
+                       "admin", "transactions", "keys"];
+      if (validas.includes(pedida)) destino = pedida;
+    } catch {
+      /* sin URL valida: queda dashboard */
+    }
     setSession(nextSession);
     setAuthMode(null);
-    setPage("dashboard");
+    setPage(destino);
   }
 
   function handleSessionRefresh(updated) {

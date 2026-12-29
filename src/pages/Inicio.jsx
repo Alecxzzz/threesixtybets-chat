@@ -256,6 +256,8 @@ function Inicio() {
           </a>
           <nav className="ih-nav" aria-label="Principal">
             <span className="ih-nav-active">SCORES</span>
+            <a href="/?page=props">PROPS</a>
+            <a href="/?page=dashboard">DASHBOARD</a>
             <a href="/espn-gratis">TV GRATIS</a>
             <a href="/?page=credits">PLANES</a>
           </nav>
@@ -362,8 +364,14 @@ function Inicio() {
                 {leagues.length === 0 && <p className="ih-empty-text">Cargando competiciones…</p>}
               </div>
             ) : loading ? (
-              <div className="ih-loading">
-                <span className="ih-spinner" /> Cargando partidos…
+              <div className="ih-skel" aria-label="Cargando partidos" role="status">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div className="ih-skel-row" key={i}>
+                    <span className="ih-skel-box" />
+                    <span className="ih-skel-box ih-skel-team" />
+                    <span className="ih-skel-box ih-skel-odds" />
+                  </div>
+                ))}
               </div>
             ) : error ? (
               <div className="ih-empty"><p>{error}</p></div>
@@ -428,7 +436,7 @@ function Inicio() {
             )}
           </section>
 
-          <aside className="ih-panel ih-detail-panel">
+          <aside className="ih-panel ih-detail-panel" key={activo ? String(activo.id) : "vacio"}>
             {activo ? (
               <>
                 <div className="ih-detail-league">
