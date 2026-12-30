@@ -19,7 +19,6 @@ import Message from "./components/Message";
 import Input from "./components/Input";
 import LiveScoresWidget from "./components/LiveScoresWidget";
 import Confianza from "./components/Confianza";
-import Inicio from "./pages/Inicio";
 
 const PLANS = [
   { price: "$10", days: "15 dias", code: "plan15", perDay: "≈ $0.67/día" },
@@ -430,23 +429,20 @@ function App() {
   });
   const [session, setSession] = useState(getStoredSession);
   const [premiumBlocked, setPremiumBlocked] = useState(false);
-  // Sin sesion se muestra la portada publica, salvo que el enlace pida
-  // directamente entrar/registrarse (p. ej. /?page=credits o /?registro=1).
+  // Sin sesion se muestra la pantalla de entrar/registrarse.
   const [authMode, setAuthMode] = useState(() => {
     try {
       const q = new URLSearchParams(window.location.search);
       if (q.get("registro") === "1" || q.get("signup") === "1") return "signup";
-      if (q.get("entrar") === "1" || q.has("google_token") || q.has("google_error")
-          || q.has("page") || q.has("payment")) return "signin";
-      return null;
+      return "signin";
     } catch {
-      return null;
+      return "signin";
     }
   });
 
   function handleAuth(nextSession) {
-    // Si el usuario entro desde un boton publico (Props, Dashboard, Planes),
-    // abrir esa seccion despues de iniciar sesion.
+    // Si la URL trae ?page= (p. ej. desde /espn-gratis), abrir esa seccion
+    // despues de iniciar sesion.
     let destino = "dashboard";
     try {
       const pedida = (new URLSearchParams(window.location.search).get("page") || "").toLowerCase();
@@ -457,7 +453,6 @@ function App() {
       /* sin URL valida: queda dashboard */
     }
     setSession(nextSession);
-    setAuthMode(null);
     setPage(destino);
   }
 
@@ -593,10 +588,8 @@ function App() {
     setPage(p);
   }
 
-  // Sin sesion y sin enlace directo a login/registro: portada publica de
-  // marcadores estilo SofaScore. No fuerza registro ni manda al dashboard.
+  // La portada publica de marcadores se elimino: sin sesion se pide entrar.
   if (!session) {
-    if (!authMode) return <Inicio />;
     return <Auth onAuth={handleAuth} initialMode={authMode} />;
   }
 
