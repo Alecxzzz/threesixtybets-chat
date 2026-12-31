@@ -15,6 +15,13 @@ const API_URL = (
 const STREAM_ESPN = "http://168.228.194.242:48002/play/a0of/index.m3u8?checkedby:iptvcat.net";
 const STREAM_EMBED = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_ESPN)}`;
 
+// El backend ya entrega las señales pasadas por /hls-proxy; solo se envuelve
+// lo que venga crudo (respaldo). Envolver dos veces encadena proxies y la
+// señal no arranca.
+function urlHls(url) {
+  return /\/hls-proxy\?/i.test(String(url || "")) ? url : toProxyUrl(url);
+}
+
 // Logo de la liga en la tabla (CDN de ESPN, igual que el resto de la app).
 const LOGO_NBA = "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png";
 
