@@ -98,6 +98,19 @@ const EPD_CSS = `
   font-size: 14.5px; text-decoration: none; border: 0; cursor: pointer;
 }
 .epd-stream-btn:hover { background: #25c7d4; }
+.epd-stream-caja {
+  position: relative; width: 100%; aspect-ratio: 16/9;
+  border-radius: 10px; overflow: hidden; background: #0d1014;
+  border: 1px solid #1f2a35;
+}
+.epd-stream-caja iframe {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border: 0; display: block;
+}
+.epd-stream-link {
+  display: inline-block; margin-top: 10px; font-size: 12.5px;
+  color: #8fdce4; font-weight: 700; text-decoration: none;
+}
 .epd-nota { margin: 10px 0 0; font-size: 12px; color: #9aa3ad; line-height: 1.45; }
 .epd-espera { margin: 0; font-size: 13.5px; color: #aeb4bd; line-height: 1.5; }
 
@@ -505,18 +518,26 @@ export default function PartidoEspecial({ id }) {
           <div className="epd-bloque-tit">Stream</div>
           {partido.stream ? (
             <>
+              <div className="epd-stream-caja">
+                <iframe
+                  title={`Stream ${partido.local} vs ${partido.visitante}`}
+                  src={partido.stream}
+                  allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="origin"
+                />
+              </div>
+              <p className="epd-nota">
+                Si el stream no carga, ábrelo en una pestaña nueva:
+              </p>
               <a
-                className="epd-stream-btn"
+                className="epd-stream-link"
                 href={partido.stream}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                ▶ Ver stream
+                Abrir stream en pestaña nueva ›
               </a>
-              <p className="epd-nota">
-                El stream se abre en una pestaña nueva, porque la página del
-                canal no permite mostrarlo dentro de esta web.
-              </p>
             </>
           ) : (
             <p className="epd-espera">
