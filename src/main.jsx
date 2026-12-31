@@ -37,7 +37,7 @@ if ("serviceWorker" in navigator) {
 }
 
 // Rutas publicas que NO pasan por el App ni por la pantalla de Auth:
-//   /espn-gratis  -> reproductor ESPN Deportes gratis (2 horas)
+//   /especiales   -> reproductor ESPN Deportes gratis (2 horas)
 //   /privacidad   -> Politica de Privacidad
 //   /terminos     -> Terminos y Condiciones
 // Las legales deben poder leerse sin cuenta (antes de registrarse o pagar).
@@ -58,6 +58,9 @@ if (PARECE_ARCHIVO || ES_BOT) {
     </ErrorBoundary>
   );
 } else if (ruta.includes("espn-gratis")) {
+  // Ruta antigua: se manda a la nueva direccion.
+  window.location.replace("/especiales" + window.location.search + window.location.hash);
+} else if (ruta.includes("especiales")) {
   createRoot(document.getElementById("root")).render(
     <ErrorBoundary>
       <ESPNGratis />

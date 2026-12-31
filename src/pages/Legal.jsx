@@ -80,7 +80,7 @@ function Privacidad() {
         <li style={LI}><strong>Avisos del servicio</strong> (recuperación de contraseña, cambios de condiciones) — contrato e interés legítimo.</li>
       </ul>
       <p style={P}>
-        No vendemos tus datos personales. En la página pública /espn-gratis
+        No vendemos tus datos personales. En la página pública /especiales
         mostramos anuncios de Google AdSense (ver secciones 4 y 5).
       </p>
 
@@ -91,7 +91,7 @@ function Privacidad() {
         borrarlas desde tu navegador, aunque se cerrará la sesión.
       </p>
       <p style={P}>
-        Además, en la página pública /espn-gratis podemos mostrar anuncios de
+        Además, en la página pública /especiales podemos mostrar anuncios de
         Google AdSense. Para ello Google y sus socios pueden usar cookies e
         identificadores similares (por ejemplo, para mostrar anuncios, limitar
         su repetición y medir su rendimiento). Puedes consultar cómo funciona
@@ -117,7 +117,7 @@ function Privacidad() {
         <li style={LI}><strong>Frontend:</strong> Vercel (entrega del sitio web).</li>
         <li style={LI}><strong>Pagos:</strong> Pagadito y las redes de criptomonedas que elijas, que reciben lo necesario para procesar el cobro.</li>
         <li style={LI}><strong>Inteligencia artificial:</strong> proveedores de modelos de lenguaje que procesan el texto de tus consultas para generar el análisis. No les enviamos tu contraseña ni datos de pago.</li>
-        <li style={LI}><strong>Publicidad:</strong> Google AdSense, que en la página pública /espn-gratis puede tratar datos técnicos (IP, tipo de dispositivo, identificadores de cookies) para mostrar y medir anuncios.</li>
+        <li style={LI}><strong>Publicidad:</strong> Google AdSense, que en la página pública /especiales puede tratar datos técnicos (IP, tipo de dispositivo, identificadores de cookies) para mostrar y medir anuncios.</li>
         <li style={LI}><strong>Fuentes deportivas y de video:</strong> ESPN, FotMob y repositorios de señales de terceros, con los que no compartimos datos personales.</li>
       </ul>
       <p style={P}>
@@ -342,7 +342,7 @@ export default function Legal({ tipo = "privacidad" }) {
   // globals.css pone `body { overflow: hidden }` por el layout del chat (que
   // scrollea en su propio contenedor). En una pagina larga como esta eso deja
   // el texto cortado sin poder bajar: se reactiva el scroll y se restaura al
-  // salir (mismo arreglo que ya usa la pagina de /espn-gratis).
+  // salir (mismo arreglo que ya usa la pagina de /especiales).
   useEffect(() => {
     const body = document.body;
     const html = document.documentElement;

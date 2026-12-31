@@ -45,7 +45,7 @@ export default function NotFound() {
         </p>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
           <a href="/" style={LINK}>Ir al inicio</a>
-          <a href="/espn-gratis" style={LINK}>Partido gratis</a>
+          <a href="/especiales" style={LINK}>Partido gratis</a>
           <a href="/terminos" style={LINK}>Términos</a>
           <a href="/privacidad" style={LINK}>Privacidad</a>
         </div>

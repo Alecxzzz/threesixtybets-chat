@@ -3,7 +3,7 @@
 # aparecer en Google (dashboard, chat, TV, perfil, panel admin).
 User-agent: *
 Allow: /
-Allow: /espn-gratis
+Allow: /especiales
 Allow: /privacidad
 Allow: /terminos
 Disallow: /dashboard
