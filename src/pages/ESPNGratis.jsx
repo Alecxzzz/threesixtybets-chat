@@ -212,13 +212,6 @@ function useRelojAnioNuevo() {
 export default function ESPNGratis() {
   const reloj = useRelojAnioNuevo();
   const jugadorRef = useRef(null);
-  const [partidoElegido, setPartidoElegido] = useState(null);
-  const opcionesForzadas = useMemo(
-    () => (partidoElegido?.stream
-      ? [{ label: "SEÑAL 1", url: partidoElegido.stream, embed: true }]
-      : null),
-    [partidoElegido]
-  );
 
   useEffect(() => {
     document.body.style.overflow = "auto";
@@ -238,8 +231,14 @@ export default function ESPNGratis() {
     };
   }, []);
 
+  // El embed de gooz bloquea iframes de otros dominios (frame-ancestors), así
+  // que el partido con stream propio se abre en pestaña nueva. Los partidos
+  // sin stream todavía usan el reproductor de la página.
   function verAhora(p) {
-    setPartidoElegido(p);
+    if (p.stream) {
+      window.open(p.stream, "_blank", "noopener,noreferrer");
+      return;
+    }
     jugadorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -333,7 +332,7 @@ export default function ESPNGratis() {
         </div>
 
         <div ref={jugadorRef} style={{ scrollMarginTop: 12 }}>
-          <SenalGratis key={partidoElegido?.id || "base"} opcionesForzadas={opcionesForzadas} />
+          <SenalGratis />
         </div>
 
         <div className="nav-cta">
