@@ -152,16 +152,18 @@ const FONT = "system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
 
 // Cartelera de Año Nuevo (9 partidos NBA). Las horas van en UTC y el estado
 // se calcula con la hora del visitante.
+const GOOZ = "https://gooz.aapmains.net/new-stream-embed/";
+
 const PARTIDOS_ESPECIALES = [
-  { id: "hornets-spurs", liga: "NBA", local: "Hornets", visitante: "Spurs", inicio: "2026-12-31T19:40:00Z" },
-  { id: "hawks-bucks", liga: "NBA", local: "Hawks", visitante: "Bucks", inicio: "2026-12-31T20:25:00Z" },
-  { id: "cavaliers-clippers", liga: "NBA", local: "Cavaliers", visitante: "Clippers", inicio: "2026-12-31T20:35:00Z" },
-  { id: "pacers-magic", liga: "NBA", local: "Pacers", visitante: "Magic", inicio: "2026-12-31T20:45:00Z" },
-  { id: "timberwolves-nuggets", liga: "NBA", local: "Timberwolves", visitante: "Nuggets", inicio: "2026-12-31T21:05:00Z" },
-  { id: "kings-nets", liga: "NBA", local: "Kings", visitante: "Nets", inicio: "2026-12-31T22:05:00Z" },
-  { id: "pelicans-lakers", liga: "NBA", local: "Pelicans", visitante: "Lakers", inicio: "2027-01-01T00:05:00Z" },
-  { id: "thunder-heat", liga: "NBA", local: "Thunder", visitante: "Heat", inicio: "2027-01-01T00:05:00Z" },
-  { id: "suns-knicks", liga: "NBA", local: "Suns", visitante: "Knicks", inicio: "2027-01-01T01:05:00Z" },
+  { id: "hornets-spurs", liga: "NBA", local: "Hornets", visitante: "Spurs", inicio: "2026-12-31T19:40:00Z", stream: `${GOOZ}63765` },
+  { id: "hawks-bucks", liga: "NBA", local: "Hawks", visitante: "Bucks", inicio: "2026-12-31T20:25:00Z", stream: `${GOOZ}63777` },
+  { id: "cavaliers-clippers", liga: "NBA", local: "Cavaliers", visitante: "Clippers", inicio: "2026-12-31T20:35:00Z", stream: `${GOOZ}63776` },
+  { id: "pacers-magic", liga: "NBA", local: "Pacers", visitante: "Magic", inicio: "2026-12-31T20:45:00Z", stream: `${GOOZ}63774` },
+  { id: "timberwolves-nuggets", liga: "NBA", local: "Timberwolves", visitante: "Nuggets", inicio: "2026-12-31T21:05:00Z", stream: `${GOOZ}63787` },
+  { id: "kings-nets", liga: "NBA", local: "Kings", visitante: "Nets", inicio: "2026-12-31T22:05:00Z", stream: `${GOOZ}63782` },
+  { id: "pelicans-lakers", liga: "NBA", local: "Pelicans", visitante: "Lakers", inicio: "2027-01-01T00:05:00Z", stream: null },
+  { id: "thunder-heat", liga: "NBA", local: "Thunder", visitante: "Heat", inicio: "2027-01-01T00:05:00Z", stream: null },
+  { id: "suns-knicks", liga: "NBA", local: "Suns", visitante: "Knicks", inicio: "2027-01-01T01:05:00Z", stream: null },
 ];
 
 function textoEspera(ms) {
@@ -210,6 +212,13 @@ function useRelojAnioNuevo() {
 export default function ESPNGratis() {
   const reloj = useRelojAnioNuevo();
   const jugadorRef = useRef(null);
+  const [partidoElegido, setPartidoElegido] = useState(null);
+  const opcionesForzadas = useMemo(
+    () => (partidoElegido?.stream
+      ? [{ label: "SEÑAL 1", url: partidoElegido.stream, embed: true }]
+      : null),
+    [partidoElegido]
+  );
 
   useEffect(() => {
     document.body.style.overflow = "auto";
@@ -229,7 +238,8 @@ export default function ESPNGratis() {
     };
   }, []);
 
-  function verAhora() {
+  function verAhora(p) {
+    setPartidoElegido(p);
     jugadorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -311,7 +321,7 @@ export default function ESPNGratis() {
                       </span>
                     </td>
                     <td style={{ textAlign: "right" }}>
-                      <button type="button" className="esp-watch" onClick={verAhora}>
+                      <button type="button" className="esp-watch" onClick={() => verAhora(p)}>
                         Ver ›
                       </button>
                     </td>
@@ -323,7 +333,7 @@ export default function ESPNGratis() {
         </div>
 
         <div ref={jugadorRef} style={{ scrollMarginTop: 12 }}>
-          <SenalGratis />
+          <SenalGratis key={partidoElegido?.id || "base"} opcionesForzadas={opcionesForzadas} />
         </div>
 
         <div className="nav-cta">
