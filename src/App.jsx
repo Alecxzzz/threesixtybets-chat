@@ -417,7 +417,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [page, setPage] = useState(() => {
     // Permite abrir una seccion por enlace (ej. /?page=credits desde la pagina
-    // publica de /espn-gratis, para que el CTA de suscripcion funcione).
+    // publica de /especiales, para que el CTA de suscripcion funcione).
     try {
       const pedida = (new URLSearchParams(window.location.search).get("page") || "").toLowerCase();
       const validas = ["chat", "dashboard", "tv", "stats", "props", "credits",
@@ -441,7 +441,7 @@ function App() {
   });
 
   function handleAuth(nextSession) {
-    // Si la URL trae ?page= (p. ej. desde /espn-gratis), abrir esa seccion
+    // Si la URL trae ?page= (p. ej. desde /especiales), abrir esa seccion
     // despues de iniciar sesion.
     let destino = "dashboard";
     try {

@@ -810,7 +810,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
   const [tab, setTab] = useState("resumen"); // pestañas del detalle
   const [favs, setFavs] = useState({}); // clave "equipo:<id>" -> true
 
-  // Mismo aspecto que /espn-gratis: la ficha del partido va en modo oscuro.
+  // Mismo aspecto que /especiales: la ficha del partido va en modo oscuro.
   useEffect(() => {
     const previo = document.documentElement.dataset.theme;
     document.documentElement.dataset.theme = "dark";
@@ -983,7 +983,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
     gap: 8,
   });
 
-  // Goles del partido (keyEvents de ESPN): debajo del marcador, como en /espn-gratis.
+  // Goles del partido (keyEvents de ESPN): debajo del marcador, como en /especiales.
   const goleadores = [];
   if (sport === "soccer") {
     for (const ev of detail.key_events || []) {
@@ -1097,7 +1097,7 @@ function GameDetail({ sport, eventId, league, onBack, onOpenGame }) {
           />
         ) : null}
 
-        {/* Momentum arriba de la alineación (igual que en /espn-gratis) */}
+        {/* Momentum arriba de la alineación (igual que en /especiales) */}
         {sport === "soccer" ? (
           <EstadisticasPartido
             key={`mom-alz-${eventId}`}

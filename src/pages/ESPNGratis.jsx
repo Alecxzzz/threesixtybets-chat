@@ -14,7 +14,7 @@ const API_URL = (
   "https://api.threesixtybets.xyz"
 ).replace(/\/$/, "");
 
-// TEMA NAVIDAD DE /espn-gratis: verde abeto, rojo y oro, nieve cayendo y
+// TEMA NAVIDAD DE /especiales: verde abeto, rojo y oro, nieve cayendo y
 // luces que parpadean. Todo el CSS va aqui, con prefijo "nav-" para no
 // chocar con el resto de la app.
 const NAVIDAD_CSS = `
@@ -326,7 +326,7 @@ export default function ESPNGratis() {
     document.body.style.overflow = "auto";
     document.body.style.height = "auto";
     document.body.style.overflowX = "hidden";
-    // Modo oscuro en /espn-gratis.
+    // Modo oscuro en /especiales.
     const previo = document.documentElement.dataset.theme;
     document.documentElement.dataset.theme = "dark";
     // Titulo navideno de la pestana.

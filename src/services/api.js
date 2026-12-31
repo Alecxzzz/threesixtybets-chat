@@ -741,7 +741,7 @@ export async function fetchEstadisticasPartido(session, sport, eventId, league) 
 
 /*
  * Versiones PUBLICAS (sin cuenta) de alineacion, tracker y estadisticas: las
- * sirve /tv-live/* para el partido destacado de /espn-gratis, que se ve sin
+ * sirve /tv-live/* para el partido destacado de /especiales, que se ve sin
  * iniciar sesion. El backend decide el partido; aqui no se manda event_id.
  */
 export async function fetchAlineacionPublica() {

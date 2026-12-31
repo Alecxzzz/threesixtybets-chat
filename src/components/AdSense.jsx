@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Anuncios de Google AdSense para /espn-gratis.
+ * Anuncios de Google AdSense para /especiales.
  *
  * Se configura por variables de entorno (Vercel):
  *   VITE_ADSENSE_CLIENT      = ca-pub-XXXXXXXXXXXXXXXX

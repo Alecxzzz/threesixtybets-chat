@@ -4,7 +4,7 @@ import { fetchConfianza } from "../services/api";
 /**
  * Bloque de confianza para pagar: resultados verificables (los mismos del
  * dashboard), pago con tarjeta y soporte visible. Se usa en la portada,
- * /espn-gratis y en los avisos de cupo agotado.
+ * /especiales y en los avisos de cupo agotado.
  */
 export default function Confianza({ dark = false, compacto = false, style }) {
   const [datos, setDatos] = useState(null);
