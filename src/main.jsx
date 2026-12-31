@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import ESPNGratis from "./pages/ESPNGratis.jsx";
+import PartidoEspecial from "./pages/PartidoEspecial.jsx";
 import Legal from "./pages/Legal.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import { registrarVista } from "./utils/telemetria";
@@ -61,9 +62,14 @@ if (PARECE_ARCHIVO || ES_BOT) {
   // Ruta antigua: se manda a la nueva direccion.
   window.location.replace("/especiales" + window.location.search + window.location.hash);
 } else if (ruta.includes("especiales")) {
+  // /especiales/partido/<id> -> ficha del partido (marcador, stream y box score).
+  const enPartido = ruta.match(/^\/especiales\/partido\/([^/]+)/);
+  const idPartido = enPartido
+    ? decodeURIComponent(enPartido[1]).replace(/\/+$/, "")
+    : "";
   createRoot(document.getElementById("root")).render(
     <ErrorBoundary>
-      <ESPNGratis />
+      {enPartido ? <PartidoEspecial id={idPartido} /> : <ESPNGratis />}
     </ErrorBoundary>
   );
 } else if (esLegal) {

@@ -112,7 +112,7 @@ table.esp-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .esp-watch {
   display: inline-block; padding: 9px 16px; border-radius: 8px;
   background: #16b6c3; color: #04222a; font-weight: 800; font-size: 13px;
-  border: 0; cursor: pointer; white-space: nowrap;
+  border: 0; cursor: pointer; white-space: nowrap; text-decoration: none;
   box-shadow: 0 2px 10px rgba(22, 182, 195, 0.3);
 }
 .esp-watch:hover { background: #25c7d4; }
@@ -154,16 +154,16 @@ const FONT = "system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
 // se calcula con la hora del visitante.
 const GOOZ = "https://gooz.aapmains.net/new-stream-embed/";
 
-const PARTIDOS_ESPECIALES = [
-  { id: "hornets-spurs", liga: "NBA", local: "Hornets", visitante: "Spurs", inicio: "2026-12-31T19:40:00Z", stream: `${GOOZ}63765` },
-  { id: "hawks-bucks", liga: "NBA", local: "Hawks", visitante: "Bucks", inicio: "2026-12-31T20:25:00Z", stream: `${GOOZ}63777` },
-  { id: "cavaliers-clippers", liga: "NBA", local: "Cavaliers", visitante: "Clippers", inicio: "2026-12-31T20:35:00Z", stream: `${GOOZ}63776` },
-  { id: "pacers-magic", liga: "NBA", local: "Pacers", visitante: "Magic", inicio: "2026-12-31T20:45:00Z", stream: `${GOOZ}63774` },
-  { id: "timberwolves-nuggets", liga: "NBA", local: "Timberwolves", visitante: "Nuggets", inicio: "2026-12-31T21:05:00Z", stream: `${GOOZ}63787` },
-  { id: "kings-nets", liga: "NBA", local: "Kings", visitante: "Nets", inicio: "2026-12-31T22:05:00Z", stream: `${GOOZ}63782` },
-  { id: "pelicans-lakers", liga: "NBA", local: "Pelicans", visitante: "Lakers", inicio: "2027-01-01T00:05:00Z", stream: null },
-  { id: "thunder-heat", liga: "NBA", local: "Thunder", visitante: "Heat", inicio: "2027-01-01T00:05:00Z", stream: null },
-  { id: "suns-knicks", liga: "NBA", local: "Suns", visitante: "Knicks", inicio: "2027-01-01T01:05:00Z", stream: null },
+export const PARTIDOS_ESPECIALES = [
+  { id: "hornets-spurs", espnId: "401910226", liga: "NBA", local: "Hornets", visitante: "Spurs", inicio: "2026-12-31T18:00:00Z", stream: `${GOOZ}63765` },
+  { id: "hawks-bucks", espnId: "401910227", liga: "NBA", local: "Hawks", visitante: "Bucks", inicio: "2026-12-31T20:00:00Z", stream: `${GOOZ}63777` },
+  { id: "cavaliers-clippers", espnId: "401910228", liga: "NBA", local: "Cavaliers", visitante: "Clippers", inicio: "2026-12-31T20:00:00Z", stream: `${GOOZ}63776` },
+  { id: "pacers-magic", espnId: "401910229", liga: "NBA", local: "Pacers", visitante: "Magic", inicio: "2026-12-31T20:00:00Z", stream: `${GOOZ}63774` },
+  { id: "timberwolves-nuggets", espnId: "401910230", liga: "NBA", local: "Timberwolves", visitante: "Nuggets", inicio: "2026-12-31T21:00:00Z", stream: `${GOOZ}63787` },
+  { id: "kings-nets", espnId: "401910231", liga: "NBA", local: "Kings", visitante: "Nets", inicio: "2026-12-31T23:00:00Z", stream: `${GOOZ}63782` },
+  { id: "pelicans-lakers", espnId: "401910232", liga: "NBA", local: "Pelicans", visitante: "Lakers", inicio: "2027-01-01T01:00:00Z", stream: null },
+  { id: "thunder-heat", espnId: "401910233", liga: "NBA", local: "Thunder", visitante: "Heat", inicio: "2027-01-01T01:00:00Z", stream: null },
+  { id: "suns-knicks", espnId: "401910234", liga: "NBA", local: "Suns", visitante: "Knicks", inicio: "2027-01-01T02:00:00Z", stream: null },
 ];
 
 function textoEspera(ms) {
@@ -211,7 +211,6 @@ function useRelojAnioNuevo() {
 
 export default function ESPNGratis() {
   const reloj = useRelojAnioNuevo();
-  const jugadorRef = useRef(null);
 
   useEffect(() => {
     document.body.style.overflow = "auto";
@@ -230,17 +229,6 @@ export default function ESPNGratis() {
       else delete document.documentElement.dataset.theme;
     };
   }, []);
-
-  // El embed de gooz bloquea iframes de otros dominios (frame-ancestors), así
-  // que el partido con stream propio se abre en pestaña nueva. Los partidos
-  // sin stream todavía usan el reproductor de la página.
-  function verAhora(p) {
-    if (p.stream) {
-      window.open(p.stream, "_blank", "noopener,noreferrer");
-      return;
-    }
-    jugadorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
 
   const dos = (n) => String(n).padStart(2, "0");
   const cajas = [
@@ -320,9 +308,9 @@ export default function ESPNGratis() {
                       </span>
                     </td>
                     <td style={{ textAlign: "right" }}>
-                      <button type="button" className="esp-watch" onClick={() => verAhora(p)}>
+                      <a className="esp-watch" href={`/especiales/partido/${p.id}`}>
                         Ver ›
-                      </button>
+                      </a>
                     </td>
                   </tr>
                 );
@@ -331,7 +319,7 @@ export default function ESPNGratis() {
           </table>
         </div>
 
-        <div ref={jugadorRef} style={{ scrollMarginTop: 12 }}>
+        <div>
           <SenalGratis />
         </div>
 
