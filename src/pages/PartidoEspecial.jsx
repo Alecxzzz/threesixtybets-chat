@@ -561,7 +561,7 @@ export default function PartidoEspecial({ id }) {
 
         <div className="epd-hero">
           <div className="epd-liga">
-            {partido.liga} · {enVivo ? "EN VIVO" : terminado ? "FINAL" : "PRÓXIMO"}
+            {partido.liga} · {enVivo ? "EN VIVO" : terminado ? "FINALIZADO" : "PRÓXIMO"}
           </div>
 
           <div className="epd-equipos">
@@ -588,7 +588,7 @@ export default function PartidoEspecial({ id }) {
                   ) : null}
                 </>
               ) : terminado ? (
-                <span className="epd-estado-txt">FINAL</span>
+                <span className="epd-estado-txt">FINALIZADO</span>
               ) : (
                 <span className="epd-medio-vs">VS</span>
               )}
@@ -619,6 +619,7 @@ export default function PartidoEspecial({ id }) {
           ) : null}
         </div>
 
+        {!terminado ? (
         <div className="epd-bloque">
           <div className="epd-bloque-tit">Stream</div>
           {partido.stream ? (
@@ -633,6 +634,7 @@ export default function PartidoEspecial({ id }) {
             </p>
           )}
         </div>
+        ) : null}
 
         <div className="epd-bloque">
           <div className="epd-bloque-tit">Box score</div>

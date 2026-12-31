@@ -173,14 +173,54 @@ function textoEspera(ms) {
   return `en ${h} hora${h === 1 ? "" : "s"}`;
 }
 
-function estadoPartido(inicio, ahora) {
+// estadoEspn: "pre" | "in" | "post" (de ESPN) o undefined si aun no llega.
+function estadoPartido(inicio, ahora, estadoEspn) {
   const t = new Date(inicio).getTime();
+  if (estadoEspn === "post") return { texto: "Finalizado", tipo: "cuenta" };
+  if (estadoEspn === "in") return { texto: "En vivo", tipo: "vivo" };
   if (!Number.isFinite(t)) return { texto: "", tipo: "cuenta" };
   const falta = t - ahora;
   if (falta > 45 * 60000) return { texto: textoEspera(falta), tipo: "cuenta" };
-  if (falta > 0) return { texto: "Por empezar", tipo: "espera" };
+  if (falta > 0 || estadoEspn === "pre") return { texto: "Por empezar", tipo: "espera" };
   if (ahora - t < 3 * 60 * 60 * 1000) return { texto: "En vivo", tipo: "vivo" };
   return { texto: "Finalizado", tipo: "cuenta" };
+}
+
+// Estado real de cada partido segun ESPN (marcador publico), cada 30 s.
+function useEstadosEspn() {
+  const [estados, setEstados] = useState({});
+  useEffect(() => {
+    let vivo = true;
+    async function cargar() {
+      try {
+        const dias = ["20261231", "20270101"];
+        const res = await Promise.all(
+          dias.map((d) =>
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${d}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .catch(() => null)
+          )
+        );
+        const mapa = {};
+        for (const d of res) {
+          for (const ev of d?.events || []) {
+            const st = ev?.status?.type?.state;
+            if (ev?.id && st) mapa[ev.id] = st;
+          }
+        }
+        if (vivo && Object.keys(mapa).length) setEstados(mapa);
+      } catch {
+        // Sin ESPN: la tabla sigue con el calculo por hora.
+      }
+    }
+    cargar();
+    const id = setInterval(cargar, 30000);
+    return () => {
+      vivo = false;
+      clearInterval(id);
+    };
+  }, []);
+  return estados;
 }
 
 // Reloj del año nuevo: se refresca cada segundo.
@@ -211,6 +251,7 @@ function useRelojAnioNuevo() {
 
 export default function ESPNGratis() {
   const reloj = useRelojAnioNuevo();
+  const estadosEspn = useEstadosEspn();
 
   useEffect(() => {
     document.body.style.overflow = "auto";
@@ -289,7 +330,7 @@ export default function ESPNGratis() {
             </thead>
             <tbody>
               {PARTIDOS_ESPECIALES.map((p) => {
-                const est = estadoPartido(p.inicio, reloj.ahora);
+                const est = estadoPartido(p.inicio, reloj.ahora, estadosEspn[p.espnId]);
                 return (
                   <tr key={p.id}>
                     <td>
