@@ -1,6 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Hls from "hls.js";
 import Confianza from "../components/Confianza";
 import { PARTIDOS_ESPECIALES } from "./ESPNGratis";
+
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://api.threesixtybets.xyz"
+).replace(/\/$/, "");
+
+// El embed de gooz apunta a esta lista HLS. Pasa por /hls-proxy (con Referer
+// de gooz) porque los segmentos no traen CORS.
+const GOOZ_REFERER = "https://gooz.aapmains.net/";
+function urlStreamGooz(goozId) {
+  const lista = `https://chatgpt.hereisman.net/playlist/${goozId}/load-playlist`;
+  return `${API_URL}/hls-proxy?url=${encodeURIComponent(lista)}&referer=${encodeURIComponent(GOOZ_REFERER)}`;
+}
 
 const ESPN_SUMMARY =
   "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=";
@@ -107,10 +121,12 @@ const EPD_CSS = `
   position: absolute; inset: 0; width: 100%; height: 100%;
   border: 0; display: block;
 }
-.epd-stream-link {
-  display: inline-block; margin-top: 10px; font-size: 12.5px;
-  color: #8fdce4; font-weight: 700; text-decoration: none;
+.epd-stream-aviso {
+  position: absolute; left: 0; right: 0; bottom: 44px; text-align: center;
+  font-size: 12px; color: #cfd4da; pointer-events: none;
+  text-shadow: 0 1px 3px #000;
 }
+.epd-stream-mute { color: #5fe0ea; }
 .epd-nota { margin: 10px 0 0; font-size: 12px; color: #9aa3ad; line-height: 1.45; }
 .epd-espera { margin: 0; font-size: 13.5px; color: #aeb4bd; line-height: 1.5; }
 
@@ -376,6 +392,95 @@ function TablaEquipo({ equipo }) {
   );
 }
 
+function ReproStream({ goozId, titulo }) {
+  const videoRef = useRef(null);
+  const [estado, setEstado] = useState("cargando"); // cargando | listo | error
+  const [silencio, setSilencio] = useState(true);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !goozId) return undefined;
+    setEstado("cargando");
+    let hls = null;
+    let vivo = true;
+    const arrancar = () => {
+      video.muted = true;
+      video.play().catch(() => { /* siguiente intento */ });
+    };
+    const alVolumen = () => setSilencio(video.muted);
+    video.addEventListener("volumechange", alVolumen);
+
+    const url = urlStreamGooz(goozId);
+    if (Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (!vivo) return;
+        setEstado("listo");
+        arrancar();
+      });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (!vivo || !data?.fatal) return;
+        setEstado("error");
+        try { hls.destroy(); } catch { /* ya liberado */ }
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = url;
+      video.addEventListener("loadedmetadata", () => {
+        if (!vivo) return;
+        setEstado("listo");
+        arrancar();
+      });
+      video.addEventListener("error", () => { if (vivo) setEstado("error"); });
+    } else {
+      setEstado("error");
+    }
+
+    return () => {
+      vivo = false;
+      video.removeEventListener("volumechange", alVolumen);
+      if (hls) { try { hls.destroy(); } catch { /* ya liberado */ } }
+    };
+  }, [goozId]);
+
+  if (estado === "error") {
+    return (
+      <p className="epd-espera">
+        El stream no está disponible ahora. Suele activarse cuando empieza el
+        partido.
+      </p>
+    );
+  }
+
+  return (
+    <div className="epd-stream-caja">
+      <video
+        ref={videoRef}
+        title={titulo}
+        playsInline
+        muted
+        autoPlay
+        controls
+        poster=""
+        onClick={() => {
+          const v = videoRef.current;
+          if (!v) return;
+          v.muted = !v.muted;
+          if (!v.muted) v.play().catch(() => {});
+        }}
+        style={{ width: "100%", height: "100%", display: "block", background: "#0d1014", cursor: "pointer" }}
+      />
+      {estado === "cargando" ? (
+        <div className="epd-stream-aviso">Conectando con el stream...</div>
+      ) : null}
+      {estado === "listo" && silencio ? (
+        <div className="epd-stream-aviso epd-stream-mute">Toca el video para activar el sonido</div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function PartidoEspecial({ id }) {
   const partido = useMemo(
     () => PARTIDOS_ESPECIALES.find((p) => p.id === id) || null,
@@ -517,28 +622,10 @@ export default function PartidoEspecial({ id }) {
         <div className="epd-bloque">
           <div className="epd-bloque-tit">Stream</div>
           {partido.stream ? (
-            <>
-              <div className="epd-stream-caja">
-                <iframe
-                  title={`Stream ${partido.local} vs ${partido.visitante}`}
-                  src={partido.stream}
-                  allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                  referrerPolicy="origin"
-                />
-              </div>
-              <p className="epd-nota">
-                Si el stream no carga, ábrelo en una pestaña nueva:
-              </p>
-              <a
-                className="epd-stream-link"
-                href={partido.stream}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Abrir stream en pestaña nueva ›
-              </a>
-            </>
+            <ReproStream
+              goozId={String(partido.stream).split("/").pop()}
+              titulo={`Stream ${partido.local} vs ${partido.visitante}`}
+            />
           ) : (
             <p className="epd-espera">
               El stream de este partido todavía no está disponible. Vuelve a
