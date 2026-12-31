@@ -166,9 +166,9 @@ const PARTIDOS_ESPECIALES = [
 
 function textoEspera(ms) {
   const min = Math.max(1, Math.round(ms / 60000));
-  if (min < 60) return `${min} minute${min === 1 ? "" : "s"} from now`;
+  if (min < 60) return `en ${min} minuto${min === 1 ? "" : "s"}`;
   const h = Math.round(min / 60);
-  return `${h} hour${h === 1 ? "" : "s"} from now`;
+  return `en ${h} hora${h === 1 ? "" : "s"}`;
 }
 
 function estadoPartido(inicio, ahora) {
@@ -176,9 +176,9 @@ function estadoPartido(inicio, ahora) {
   if (!Number.isFinite(t)) return { texto: "", tipo: "cuenta" };
   const falta = t - ahora;
   if (falta > 45 * 60000) return { texto: textoEspera(falta), tipo: "cuenta" };
-  if (falta > 0) return { texto: "Not started", tipo: "espera" };
-  if (ahora - t < 3 * 60 * 60 * 1000) return { texto: "In Progress", tipo: "vivo" };
-  return { texto: "Final", tipo: "cuenta" };
+  if (falta > 0) return { texto: "Por empezar", tipo: "espera" };
+  if (ahora - t < 3 * 60 * 60 * 1000) return { texto: "En vivo", tipo: "vivo" };
+  return { texto: "Finalizado", tipo: "cuenta" };
 }
 
 // Reloj del año nuevo: se refresca cada segundo.
@@ -284,10 +284,10 @@ export default function ESPNGratis() {
             </colgroup>
             <thead>
               <tr>
-                <th>LEAGUE</th>
-                <th>MATCHUP</th>
-                <th>STATUS</th>
-                <th style={{ textAlign: "right" }}>TV GUIDE</th>
+                <th>LIGA</th>
+                <th>PARTIDO</th>
+                <th>ESTADO</th>
+                <th style={{ textAlign: "right" }}>VER</th>
               </tr>
             </thead>
             <tbody>
@@ -312,7 +312,7 @@ export default function ESPNGratis() {
                     </td>
                     <td style={{ textAlign: "right" }}>
                       <button type="button" className="esp-watch" onClick={verAhora}>
-                        Watch ›
+                        Ver ›
                       </button>
                     </td>
                   </tr>
@@ -414,7 +414,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const dashRef = useRef(null);
-  const [opciones, setOpciones] = useState([{ label: "STREAM 1", url: STREAM_EMBED }]);
+  const [opciones, setOpciones] = useState([{ label: "SEÑAL 1", url: STREAM_EMBED }]);
   const [idx, setIdx] = useState(0);
   const [estado, setEstado] = useState("cargando"); // cargando | listo | error
   const [aviso, setAviso] = useState("");
@@ -724,11 +724,11 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
             </button>
             <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
               <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#3DDC84", display: "inline-block", boxShadow: "0 0 8px #3DDC84" }} />
-              <span style={{ fontWeight: 800, fontSize: 14, letterSpacing: 0.6, color: "#FFFFFF" }}>LIVE</span>
+              <span style={{ fontWeight: 800, fontSize: 14, letterSpacing: 0.6, color: "#FFFFFF" }}>EN VIVO</span>
             </span>
             <span style={{ flex: 1 }} />
             {document.pictureInPictureEnabled ? (
-              <button type="button" onClick={alternarPip} aria-label="Picture-in-Picture" title="Picture-in-Picture" style={ICONO_BOTON}>
+              <button type="button" onClick={alternarPip} aria-label="Ventana flotante" title="Ventana flotante" style={ICONO_BOTON}>
                 <IconoPip />
               </button>
             ) : null}
