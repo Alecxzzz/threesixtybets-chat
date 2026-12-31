@@ -162,7 +162,7 @@ export const PARTIDOS_ESPECIALES = [
   { id: "timberwolves-nuggets", espnId: "401910230", liga: "NBA", local: "Timberwolves", visitante: "Nuggets", inicio: "2026-12-31T21:00:00Z", stream: `${GOOZ}63787` },
   { id: "kings-nets", espnId: "401910231", liga: "NBA", local: "Kings", visitante: "Nets", inicio: "2026-12-31T23:00:00Z", stream: `${GOOZ}63782` },
   { id: "pelicans-lakers", espnId: "401910232", liga: "NBA", local: "Pelicans", visitante: "Lakers", inicio: "2027-01-01T01:00:00Z", stream: null },
-  { id: "thunder-heat", espnId: "401910233", liga: "NBA", local: "Thunder", visitante: "Heat", inicio: "2027-01-01T01:00:00Z", stream: null },
+  { id: "thunder-heat", espnId: "401910233", liga: "NBA", local: "Thunder", visitante: "Heat", inicio: "2027-01-01T01:00:00Z", stream: `${GOOZ}63781` },
   { id: "suns-knicks", espnId: "401910234", liga: "NBA", local: "Suns", visitante: "Knicks", inicio: "2027-01-01T02:00:00Z", stream: null },
 ];
 
