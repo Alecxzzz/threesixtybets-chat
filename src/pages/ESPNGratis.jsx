@@ -1,9 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
-import Alineacion from "../components/Alineacion";
-import EstadisticasPartido from "../components/EstadisticasPartido";
-import AvisosPartido from "../components/AvisosPartido";
-import NbaBoxscore from "../components/NbaBoxscore";
 import AdSense from "../components/AdSense";
 import Confianza from "../components/Confianza";
 import { cargarShaka, describirErrorShaka } from "../utils/shakaPlayer";
@@ -14,324 +10,208 @@ const API_URL = (
   "https://api.threesixtybets.xyz"
 ).replace(/\/$/, "");
 
-// TEMA NAVIDAD DE /especiales: verde abeto, rojo y oro, nieve cayendo y
-// luces que parpadean. Todo el CSS va aqui, con prefijo "nav-" para no
-// chocar con el resto de la app.
-const NAVIDAD_CSS = `
-.espg-navidad {
-  position: relative;
-  min-height: 100vh;
-  background:
-    radial-gradient(circle at 12% 0%, rgba(255, 214, 120, 0.16), transparent 45%),
-    radial-gradient(circle at 88% 8%, rgba(216, 30, 30, 0.22), transparent 42%),
-    radial-gradient(circle at 50% 100%, #0d3b25 0%, #082418 55%, #061710 100%);
-  overflow-x: hidden;
-}
-.espg-navidad .nav-contenido { position: relative; z-index: 1; }
-.nav-copo {
-  position: fixed; top: -10vh; line-height: 1; color: #ffffff;
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.85); pointer-events: none;
-  animation: navNieve linear infinite; will-change: transform;
-}
-@keyframes navNieve {
-  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
-  100% { transform: translate3d(var(--nav-drift, 0px), 114vh, 0) rotate(360deg); }
-}
-@keyframes navParpadeo { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
-@keyframes navOro {
-  0%, 100% { text-shadow: 0 0 8px rgba(255, 204, 102, 0.55), 0 2px 0 #7a1010; }
-  50% { text-shadow: 0 0 22px rgba(255, 226, 150, 0.98), 0 2px 0 #7a1010; }
-}
-@keyframes navBalanceo { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-.nav-titulo {
-  font-weight: 900; font-size: 16px; letter-spacing: 0.4px; color: #ffe9b0;
-  animation: navOro 2.8s ease-in-out infinite;
-}
-.nav-estrella { display: inline-block; animation: navBalanceo 1.6s ease-in-out infinite; transform-origin: 50% 60%; }
-.marcador-navidad {
-  position: relative; overflow: hidden; border-radius: 18px;
-  padding: 18px 14px 16px; margin-bottom: 16px; color: #ffffff;
-  background:
-    radial-gradient(circle at 50% -40%, rgba(255, 214, 120, 0.4), transparent 62%),
-    linear-gradient(155deg, #b01818 0%, #8c1016 38%, #0f5a33 100%);
-  border: 2px solid #f2c14e;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06), 0 12px 34px rgba(0, 0, 0, 0.55),
-    inset 0 0 46px rgba(0, 0, 0, 0.35);
-}
-.marcador-navidad::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px;
-  background: repeating-linear-gradient(90deg, #f7f7f7 0 12px, #d81e1e 12px 24px);
-}
-.marcador-navidad::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
-  background: repeating-linear-gradient(90deg, #0f5a33 0 12px, #f2c14e 12px 24px);
-}
-.luces-nav { display: flex; justify-content: center; gap: 7px; margin: 2px 0 10px; }
-.luces-nav i {
-  width: 8px; height: 8px; border-radius: 50%; display: inline-block;
-  animation: navParpadeo 1.6s ease-in-out infinite;
-}
-.nav-equipo-nombre { font-weight: 800; font-size: 14.5px; color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65); }
-.nav-equipo-record { font-size: 11px; color: #ffe9b0; }
-.nav-score {
-  font-weight: 900; font-size: 38px; letter-spacing: 3px; line-height: 46px;
-  color: #ffffff; font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 16px rgba(255, 215, 120, 0.9), 0 3px 0 #3d0a0a;
-}
-.nav-vs {
-  font-weight: 900; font-size: 32px; letter-spacing: 2px; line-height: 46px;
-  color: #ffe9b0; text-shadow: 0 0 16px rgba(255, 215, 120, 0.9), 0 3px 0 #3d0a0a;
-}
-.nav-envivo { font-size: 12.5px; color: #ffd76a; font-weight: 800; }
-.nav-estado { font-size: 12px; color: #ffe9b0; font-weight: 700; }
-.nav-liga { font-size: 11px; color: #cfe2d3; margin-top: 3px; }
-.nav-panel {
-  background: linear-gradient(180deg, rgba(16, 66, 42, 0.94), rgba(9, 36, 24, 0.94));
-  border: 1px solid rgba(242, 193, 78, 0.45);
-  border-radius: 14px; padding: 10px 12px; margin-bottom: 14px;
-  color: #f7ecd4; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
-}
-.nav-panel-titulo { font-weight: 800; font-size: 13px; color: #ffe9b0; margin: 0 0 8px; }
-.nav-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
-.nav-tabla th { color: #ffd76a; font-weight: 800; font-size: 11px; padding: 2px 6px; }
-.nav-tabla td { padding: 5px 6px; color: #fff7e6; }
-.nav-cta {
-  border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
-  background: linear-gradient(160deg, rgba(176, 24, 24, 0.55), rgba(15, 90, 51, 0.55));
-  border: 1px solid #f2c14e; color: #fff7e6;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
-}
-.nav-cta-titulo { font-weight: 900; font-size: 14.5px; color: #ffe9b0; margin-bottom: 4px; }
-.nav-cta-texto { margin: 0 0 10px; font-size: 12.5px; color: #d9ead9; line-height: 1.5; }
-.nav-cta-texto strong { color: #ffd76a; }
-.nav-cta-btn {
-  display: inline-block; padding: 10px 18px; border-radius: 10px;
-  background: rgba(242, 193, 78, 0.16); border: 1px solid #f2c14e;
-  color: #ffe9b0; font-weight: 900; font-size: 13px; text-decoration: none;
-}
-.nav-boxscore .pl-panel, .nav-boxscore .pl-equipo { border-color: rgba(242, 193, 78, 0.3); }
-.nav-boxscore .pl-equipo-cab { background: rgba(255, 255, 255, 0.06); color: #ffe9b0; }
-.nav-boxscore .pl-equipo-meta { color: #cfe2d3; }
-.nav-boxscore .bs-barra {
-  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px;
-}
-.nav-boxscore .bs-live { color: #ffd76a; font-weight: 800; font-size: 12.5px; }
-.nav-boxscore .bs-live i {
-  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-  background: #ff4d4d; margin-right: 6px; animation: navParpadeo 1.2s ease-in-out infinite;
-}
-.nav-boxscore .bs-final { color: #ffe9b0; font-weight: 800; font-size: 12.5px; }
-.nav-boxscore .pl-intro { color: #cfe2d3; }
-.nav-boxscore .nba-tabla td { color: #f7ecd4; border-top-color: rgba(242, 193, 78, 0.18); }
-.nav-boxscore .nba-tabla th { color: #ffd76a; }
-.nav-boxscore .nba-tabla th.activa { color: #ffffff; }
-.nav-boxscore .nba-tabla tr:hover td { background: rgba(255, 255, 255, 0.06); }
-.nav-boxscore .nba-td-nombre { color: #ffffff; }
-.nav-boxscore .nba-titular { color: #ffd76a; }
-.nav-boxscore .nba-ts { color: #ffd76a; }
-.nav-boxscore .bs-totales td { color: #ffd76a; font-weight: 800; }
-`;
-
-const NAVIDAD = {
-  minHeight: "100vh",
-  color: "#F7ECD4",
-  fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-  boxSizing: "border-box",
-};
-
-// Nieve: copos que caen de arriba abajo por toda la pagina.
-function Nieve() {
-  const copos = useMemo(
-    () =>
-      Array.from({ length: 44 }, (_, i) => {
-        const r = (n) => {
-          const x = Math.sin((i + 1) * n) * 10000;
-          return x - Math.floor(x);
-        };
-        return {
-          left: `${Math.round(r(12.9898) * 100)}%`,
-          size: `${9 + Math.round(r(78.233) * 15)}px`,
-          duracion: `${8 + Math.round(r(37.719) * 12)}s`,
-          retraso: `-${Math.round(r(93.989) * 20)}s`,
-          drift: `${Math.round((r(45.164) - 0.5) * 120)}px`,
-          opacidad: 0.35 + r(23.14) * 0.55,
-        };
-      }),
-    [],
-  );
-  return (
-    <div aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }}>
-      {copos.map((c, i) => (
-        <span
-          key={i}
-          className="nav-copo"
-          style={{
-            left: c.left,
-            fontSize: c.size,
-            animationDuration: c.duracion,
-            animationDelay: c.retraso,
-            "--nav-drift": c.drift,
-            opacity: c.opacidad,
-          }}
-        >
-          ❄
-        </span>
-      ))}
-    </div>
-  );
-}
-
-// Luces de colores que parpadean en la parte de arriba del marcador.
-const COLORES_LUCES = ["#ff3b3b", "#ffd76a", "#3ddc84", "#58a6ff"];
-
-function LucesNav() {
-  return (
-    <div className="luces-nav" aria-hidden="true">
-      {Array.from({ length: 11 }, (_, i) => {
-        const color = COLORES_LUCES[i % COLORES_LUCES.length];
-        return (
-          <i
-            key={i}
-            style={{
-              background: color,
-              boxShadow: `0 0 8px ${color}`,
-              animationDelay: `${(i % 4) * 0.25}s`,
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
-// Escudo del peleador/equipo: si el partido no trae logo (los eventos fijos
-// de boxeo no lo traen), se pinta un cuadro con sus iniciales en vez del
-// icono de imagen rota.
-function Escudo({ name = "", logo, size = 44, recorte = false }) {
-  if (logo) {
-    return (
-      <img
-        src={logo}
-        alt=""
-        width={size}
-        height={size}
-        style={{
-          display: "block", margin: "0 auto 6px", boxSizing: "border-box",
-          objectFit: recorte ? "cover" : "contain",
-          borderRadius: recorte ? "50%" : 12,
-          border: "2px solid #F2C14E", padding: recorte ? 0 : 3,
-          background: "rgba(255, 255, 255, 0.14)",
-          boxShadow: "0 0 14px rgba(242, 193, 78, 0.45)",
-        }}
-      />
-    );
-  }
-  const iniciales = (name || "?")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((parte) => parte[0])
-    .join("")
-    .toUpperCase();
-  return (
-    <div
-      style={{
-        width: size, height: size, margin: "0 auto 6px", borderRadius: 12,
-        background: "#FFE9B0", border: "2px solid #F2C14E", color: "#7A1010",
-        boxShadow: "0 0 14px rgba(242, 193, 78, 0.45)",
-        fontWeight: 800, fontSize: 16, letterSpacing: 1,
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}
-    >
-      {iniciales || "?"}
-    </div>
-  );
-}
-
-function fmtHora(iso) {
-  try {
-    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "--:--";
-  }
-}
-
-function restar(iso) {
-  const t = new Date(iso).getTime() - Date.now();
-  return Number.isFinite(t) ? Math.max(0, t) : 0;
-}
-
-// Señal de respaldo: mismo Stream 1 que sirve el backend.
-const STREAM_FIJO = "https://barinaslive1.boldmss.com/ESPN_2/ESPN_2.isml/ESPN_2.m3u8";
-const FALLBACK_STREAM = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_FIJO)}`;
-
-// Señal del partido destacado: ESPN Deportes por iptvcat. Es http, así que
-// pasa por /hls-proxy. Es la única señal de la página.
+// Senal de la pagina: ESPN Deportes por iptvcat. Es http, asi que pasa por
+// /hls-proxy. Es la unica senal de la pagina.
 const STREAM_ESPN = "http://168.228.194.242:48002/play/a0of/index.m3u8?checkedby:iptvcat.net";
 const STREAM_EMBED = `${API_URL}/hls-proxy?url=${encodeURIComponent(STREAM_ESPN)}`;
 
-// Respaldo del partido programado: si el backend no responde con un partido
-// (deploy pendiente o agenda caida), la pagina pinta Deportivo vs Real Madrid
-// con sus senales. bigboss.bemtv.cn es la se\u00f1al principal (HLS).
-const PARTIDO_RESPALDO = {
-  inicio: "2026-12-20T20:00:00Z",
-  liga: "LaLiga",
-  home: { name: "Deportivo", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/90.png" },
-  away: { name: "Real Madrid", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/86.png" },
-  opciones: [
-    { label: "STREAM 1", url: STREAM_ESPN },
-  ],
-};
+// Logo de la liga en la tabla (CDN de ESPN, igual que el resto de la app).
+const LOGO_NBA = "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png";
 
-function partidoRespaldo() {
-  const kickoff = new Date(PARTIDO_RESPALDO.inicio).getTime();
-  if (!Number.isFinite(kickoff)) return null;
-  const ahora = Date.now();
-  const apertura = kickoff - 15 * 60 * 1000;
-  const cierre = kickoff + 300 * 60 * 1000;
-  if (ahora > cierre) return null;
-  const estado = ahora < apertura ? "pre" : (ahora < kickoff ? "pre" : "in");
-  return {
-    estado,
-    status: estado === "in" ? "EN VIVO" : "Programado",
-    liga: PARTIDO_RESPALDO.liga,
-    sport: "soccer",
-    teams: [
-      { ...PARTIDO_RESPALDO.home, score: undefined },
-      { ...PARTIDO_RESPALDO.away, score: undefined },
-    ],
-  };
+// TEMA OSCURO de /especiales (estilo tabla de streams): fondo casi negro,
+// filas con linea fina y botones turquesa. Todo va aqui, con prefijo "esp-".
+const ESP_CSS = `
+.esp-root {
+  min-height: 100vh; background: #0b0c10; color: #e6e6e6;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  box-sizing: border-box;
+}
+.esp-wrap { max-width: 980px; margin: 0 auto; padding: 16px 12px 0; }
+.esp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.esp-logo { width: 38px; height: 38px; border-radius: 10px; border: 1px solid #1f8e99; }
+.esp-marca { font-weight: 900; font-size: 16px; color: #ffffff; letter-spacing: 0.4px; }
+.esp-sub { font-size: 12px; color: #8b9099; }
+.esp-entrar {
+  margin-left: auto; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid #1fb9c6; background: rgba(31, 185, 198, 0.12);
+  color: #5fe0ea; font-weight: 800; font-size: 12.5px; text-decoration: none;
+  white-space: nowrap;
 }
 
-// El backend ya entrega las señales pasadas por /hls-proxy; solo se envuelve
-// lo que venga crudo (respaldo). Envolver dos veces encadena proxies y la
-// señal no arranca.
-function urlHls(url) {
-  return /\/hls-proxy\?/i.test(String(url || "")) ? url : toProxyUrl(url);
+.esp-anio {
+  position: relative; overflow: hidden; border-radius: 14px;
+  border: 1px solid #1f2a35; padding: 14px 16px; margin-bottom: 14px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(31, 185, 198, 0.25), transparent 55%),
+    radial-gradient(circle at 85% 100%, rgba(255, 196, 80, 0.14), transparent 50%),
+    #10141b;
+}
+.esp-anio-tit {
+  font-size: 11.5px; letter-spacing: 2px; text-transform: uppercase;
+  color: #8fdce4; font-weight: 800; margin-bottom: 9px;
+}
+.esp-anio-reloj { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.esp-anio-caja {
+  min-width: 76px; padding: 8px 6px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.esp-anio-num {
+  font-size: 26px; font-weight: 900; color: #ffffff; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.esp-anio-lbl {
+  font-size: 10px; letter-spacing: 1.4px; color: #9aa3ad;
+  text-transform: uppercase; margin-top: 3px;
 }
 
-// DASH: se reproduce con Shaka (se baja del CDN solo si el partido trae una
-// opcion .mpd). dash.js se probo y no sirve para estas señales: el .mpd
-// declara Widevine/PlayReady y pide Widevine, pero la llave que manda el
-// backend es ClearKey; Shaka la fuerza y descifra sin servidor de licencias.
+.esp-tabla-env {
+  border-radius: 12px; overflow: hidden; border: 1px solid #1c1f26;
+  background: #101217; margin-bottom: 16px;
+}
+table.esp-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.esp-tabla th {
+  font-size: 11px; letter-spacing: 1.2px; color: #8b9099; font-weight: 700;
+  text-align: left; padding: 12px 14px; background: #14161c;
+  border-bottom: 1px solid #1c1f26;
+}
+.esp-tabla td {
+  padding: 12px 14px; border-bottom: 1px solid #1a1c22;
+  vertical-align: middle; font-size: 14px;
+}
+.esp-tabla tr:last-child td { border-bottom: 0; }
+.esp-liga {
+  display: flex; align-items: center; gap: 10px; color: #b9bec7;
+  font-weight: 600; font-size: 12.5px; letter-spacing: 0.4px;
+}
+.esp-liga img { width: 30px; height: 30px; object-fit: contain; }
+.esp-matchup { font-weight: 800; color: #ffffff; font-size: 14.5px; }
+.esp-pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+  border-radius: 8px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+.esp-pill.vivo, .esp-pill.espera {
+  background: #3a1418; border: 1px solid #5a1e24; color: #ff6b6b;
+}
+.esp-pill.vivo i, .esp-pill.espera i {
+  width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d;
+  box-shadow: 0 0 8px #ff4d4d; display: inline-block;
+  animation: espPulso 1.2s ease-in-out infinite;
+}
+.esp-pill.cuenta {
+  background: #24262d; border: 1px solid #2e3139; color: #aeb4bd;
+}
+@keyframes espPulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.esp-watch {
+  display: inline-block; padding: 9px 16px; border-radius: 8px;
+  background: #16b6c3; color: #04222a; font-weight: 800; font-size: 13px;
+  border: 0; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(22, 182, 195, 0.3);
+}
+.esp-watch:hover { background: #25c7d4; }
+.esp-pie {
+  margin-top: 22px; padding-top: 14px; display: flex; gap: 14px;
+  flex-wrap: wrap; justify-content: center; font-size: 12px;
+}
+.esp-pie a { color: #5fe0ea; font-weight: 700; }
+.esp-pie span { color: #8b9099; }
+.nav-cta {
+  border-radius: 14px; padding: 14px 16px; margin: 14px 0;
+  background: linear-gradient(160deg, rgba(22, 182, 195, 0.16), rgba(16, 20, 27, 0.8));
+  border: 1px solid #1f8e99; color: #e6e6e6;
+}
+.nav-cta-titulo { font-weight: 900; font-size: 14.5px; color: #ffffff; margin-bottom: 4px; }
+.nav-cta-texto { margin: 0 0 10px; font-size: 12.5px; color: #b9bec7; line-height: 1.5; }
+.nav-cta-texto strong { color: #5fe0ea; }
+.nav-cta-btn {
+  display: inline-block; padding: 10px 18px; border-radius: 10px;
+  background: #16b6c3; color: #04222a; font-weight: 900; font-size: 13px;
+  text-decoration: none;
+}
+@media (max-width: 640px) {
+  .esp-tabla th { padding: 10px 8px; font-size: 10px; letter-spacing: 0.6px; }
+  .esp-tabla td { padding: 10px 8px; }
+  .esp-liga img { width: 24px; height: 24px; }
+  .esp-liga { font-size: 11px; gap: 6px; }
+  .esp-matchup { font-size: 12.5px; }
+  .esp-pill { font-size: 11px; padding: 5px 8px; }
+  .esp-watch { font-size: 12px; padding: 8px 10px; }
+  .esp-anio-num { font-size: 22px; }
+  .esp-anio-caja { min-width: 62px; }
+}
+`;
+
+const FONT = "system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+
+// Cartelera de Año Nuevo (9 partidos NBA). Las horas van en UTC y el estado
+// se calcula con la hora del visitante.
+const PARTIDOS_ESPECIALES = [
+  { id: "hornets-spurs", liga: "NBA", local: "Hornets", visitante: "Spurs", inicio: "2026-12-31T19:40:00Z" },
+  { id: "hawks-bucks", liga: "NBA", local: "Hawks", visitante: "Bucks", inicio: "2026-12-31T20:25:00Z" },
+  { id: "cavaliers-clippers", liga: "NBA", local: "Cavaliers", visitante: "Clippers", inicio: "2026-12-31T20:35:00Z" },
+  { id: "pacers-magic", liga: "NBA", local: "Pacers", visitante: "Magic", inicio: "2026-12-31T20:45:00Z" },
+  { id: "timberwolves-nuggets", liga: "NBA", local: "Timberwolves", visitante: "Nuggets", inicio: "2026-12-31T21:05:00Z" },
+  { id: "kings-nets", liga: "NBA", local: "Kings", visitante: "Nets", inicio: "2026-12-31T22:05:00Z" },
+  { id: "pelicans-lakers", liga: "NBA", local: "Pelicans", visitante: "Lakers", inicio: "2027-01-01T00:05:00Z" },
+  { id: "thunder-heat", liga: "NBA", local: "Thunder", visitante: "Heat", inicio: "2027-01-01T00:05:00Z" },
+  { id: "suns-knicks", liga: "NBA", local: "Suns", visitante: "Knicks", inicio: "2027-01-01T01:05:00Z" },
+];
+
+function textoEspera(ms) {
+  const min = Math.max(1, Math.round(ms / 60000));
+  if (min < 60) return `${min} minute${min === 1 ? "" : "s"} from now`;
+  const h = Math.round(min / 60);
+  return `${h} hour${h === 1 ? "" : "s"} from now`;
+}
+
+function estadoPartido(inicio, ahora) {
+  const t = new Date(inicio).getTime();
+  if (!Number.isFinite(t)) return { texto: "", tipo: "cuenta" };
+  const falta = t - ahora;
+  if (falta > 45 * 60000) return { texto: textoEspera(falta), tipo: "cuenta" };
+  if (falta > 0) return { texto: "Not started", tipo: "espera" };
+  if (ahora - t < 3 * 60 * 60 * 1000) return { texto: "In Progress", tipo: "vivo" };
+  return { texto: "Final", tipo: "cuenta" };
+}
+
+// Reloj del año nuevo: se refresca cada segundo.
+function useRelojAnioNuevo() {
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const datos = useMemo(() => {
+    const d = new Date(ahora);
+    const esDiaUno = d.getMonth() === 0 && d.getDate() === 1;
+    let objetivo = new Date(d.getFullYear(), 0, 1, 0, 0, 0).getTime();
+    if (objetivo <= ahora) objetivo = new Date(d.getFullYear() + 1, 0, 1, 0, 0, 0).getTime();
+    const restante = Math.max(0, objetivo - ahora);
+    const seg = Math.floor(restante / 1000);
+    return {
+      esDiaUno,
+      anio: esDiaUno ? d.getFullYear() : new Date(objetivo).getFullYear(),
+      dias: Math.floor(seg / 86400),
+      horas: Math.floor((seg % 86400) / 3600),
+      minutos: Math.floor((seg % 3600) / 60),
+      segundos: seg % 60,
+    };
+  }, [ahora]);
+  return { ahora, ...datos };
+}
 
 export default function ESPNGratis() {
-  const [match, setMatch] = useState(null);
-  const [respaldo, setRespaldo] = useState(false);
-  const [cargando, setCargando] = useState(true);
+  const reloj = useRelojAnioNuevo();
+  const jugadorRef = useRef(null);
 
-  // El CSS global de la app pone body { overflow: hidden } (layout del chat):
-  // en esta pagina independiente lo reactivamos para que se pueda scrollear.
   useEffect(() => {
     document.body.style.overflow = "auto";
     document.body.style.height = "auto";
     document.body.style.overflowX = "hidden";
-    // Modo oscuro en /especiales.
     const previo = document.documentElement.dataset.theme;
     document.documentElement.dataset.theme = "dark";
-    // Titulo navideno de la pestana.
     const tituloPrevio = document.title;
-    document.title = "🎄 Partido en vivo | ESPN Gratis";
+    document.title = "Especiales | Partidos en vivo";
     return () => {
       document.body.style.overflow = "";
       document.body.style.height = "";
@@ -342,360 +222,125 @@ export default function ESPNGratis() {
     };
   }, []);
 
-  // Marcador y estadisticas de la final: el partido lo decide el backend desde
-  // su programacion (FREE_ESPN_EVENTOS); la pagina solo pinta.
-  useEffect(() => {
-    let alive = true;
-    async function cargarPartido() {
-      try {
-        const r = await fetch(`${API_URL}/tv-live/match`, { cache: "no-store" });
-        const d = await r.json().catch(() => ({}));
-        if (!alive || !r.ok) return;
-        if (d?.teams?.length) {
-          setMatch(d);
-          setRespaldo(false);
-          return;
-        }
-      } catch {
-        /* backend/ESPN caidos: se prueba el respaldo */
-      }
-      if (!alive) return;
-      const alt = partidoRespaldo();
-      if (alt) {
-        setMatch(alt);
-        setRespaldo(true);
-      }
-    }
-    cargarPartido();
-    const id = setInterval(cargarPartido, 5000);
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
-  }, []);
+  function verAhora() {
+    jugadorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
-  useEffect(() => { setCargando(false); }, []);
-
-  const home = match?.teams?.[0] || {};
-  const away = match?.teams?.[1] || {};
-  // Goles separados por equipo: dos columnas bajo el marcador, una por equipo.
-  const golesDe = (team, lado) =>
-    (match?.goleadores || []).filter((g) => {
-      if (g.lado) return g.lado === lado;
-      return Boolean(g.equipo) && (g.equipo === team?.name || g.equipo === team?.short_name);
-    });
-  const agruparGoles = (lista) => {
-    const porJugador = new Map();
-    for (const g of lista || []) {
-      const clave = g.jugador || "?";
-      if (!porJugador.has(clave)) porJugador.set(clave, []);
-      porJugador.get(clave).push(g.minuto || "");
-    }
-    return [...porJugador.entries()]
-      .map(([jugador, minutos]) => {
-        const orden = [...minutos].sort((a, b) => (parseFloat(b) || 0) - (parseFloat(a) || 0));
-        return { jugador, minutos: orden, max: Math.max(0, ...minutos.map((m) => parseFloat(m) || 0)) };
-      })
-      .sort((a, b) => b.max - a.max);
-  };
-  const enVivo = match?.estado === "in";
-  // Cuartos y boxscore SOLO con el partido ya iniciado (antes no existen).
-  const iniciado = match?.estado === "in" || match?.estado === "post";
-  // Periodo en espanol para el marcador en vivo (NBA/NFL): "1er cuarto".
-  const periodoTexto = (() => {
-    const n = Number(match?.periodo);
-    if (!Number.isFinite(n) || n <= 0) return "";
-    if (match?.sport === "soccer") return n <= 2 ? `${n}ª parte` : `Prórroga ${n - 2}`;
-    if (n <= 4) return `${n}${n === 1 ? "er" : "º"} cuarto`;
-    return `Prórroga ${n - 4}`;
-  })();
-  // Futbol: alineaciones y estadisticas/tracker de FotMob. La pagina es
-  // publica, asi que se piden a /tv-live/* (sin sesion).
-  const esFutbol = (match?.sport || "soccer") === "soccer";
-  // Boxeo: las fotos de los peleadores van en redondo (recorte tipo retrato).
-  const esBoxeo = match?.sport === "boxing";
-  // Respaldo: la tabla plana de ESPN que ya trae /tv-live/match, para cuando
-  // FotMob no publica el partido.
-  const respaldoStats = home.statistics?.length
-    ? {
-        Estadisticas: (home.statistics || []).map((st, i) => ({
-          name: (st.name || "")
-            .replace(/([A-Z])/g, " $1")
-            .replace(/^./, (c) => c.toUpperCase())
-            .trim(),
-          home: st.label ?? "-",
-          away: away.statistics?.[i]?.label ?? "-",
-        })),
-      }
-    : null;
+  const dos = (n) => String(n).padStart(2, "0");
+  const cajas = [
+    ["Días", reloj.dias],
+    ["Horas", dos(reloj.horas)],
+    ["Minutos", dos(reloj.minutos)],
+    ["Segundos", dos(reloj.segundos)],
+  ];
 
   return (
-    <div className="espg-navidad" style={NAVIDAD}>
-      <style>{NAVIDAD_CSS}</style>
-      <Nieve />
-      <div className="nav-contenido" style={{ maxWidth: 900, margin: "0 auto", padding: "16px 12px 0" }}>
-        <header style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-          <img
-            src="/logo.png"
-            alt=""
-            width={38}
-            height={38}
-            style={{
-              borderRadius: 12, border: "2px solid #F2C14E",
-              boxShadow: "0 0 14px rgba(242, 193, 78, 0.5)",
-            }}
-          />
+    <div className="esp-root">
+      <style>{ESP_CSS}</style>
+      <div className="esp-wrap">
+        <header className="esp-head">
+          <img src="/logo.png" alt="" width={38} height={38} className="esp-logo" />
           <div>
-            <div className="nav-titulo">
-              <span className="nav-estrella">⭐</span> 🎄 Partido en vivo 🎄{" "}
-              <span className="nav-estrella">⭐</span>
-            </div>
-            <div style={{ fontSize: 12, color: "#CFE2D3" }}>
-              Transmisión navideña del partido destacado 🎅
-            </div>
+            <div className="esp-marca">3SIXTYBETS</div>
+            <div className="esp-sub">Especiales · Partidos en vivo</div>
           </div>
-          <div style={{
-            marginLeft: "auto", display: "flex", alignItems: "center", gap: 8,
-            flexWrap: "wrap", justifyContent: "flex-end",
-          }}>
-            {match?.teams?.length ? (
-              <AvisosPartido
-                id={`gratis:${home.name}-${away.name}`}
-                titulo={`${home.name} - ${away.name}`}
-                local={home.name}
-                visitante={away.name}
-                marcador={`${home.score ?? "-"} : ${away.score ?? "-"}`}
-                estado={match.estado === "in" ? "EN VIVO" : match.estado === "post" ? "Finalizado" : "Programado"}
-                sport={match?.sport || "soccer"}
-                eventId={match?.event_id || ""}
-                league={match?.league_code || ""}
-                state={match?.estado}
-                period={match?.periodo}
-                status={match?.status}
-                goles={match?.goleadores || []}
-                invitarCuenta
-              />
-            ) : null}
-            <a
-              href="/?entrar=1"
-              style={{
-                padding: "8px 13px", borderRadius: 999,
-                border: "1px solid rgba(242, 193, 78, 0.6)",
-                background: "rgba(242, 193, 78, 0.12)", color: "#FFE9B0",
-                fontWeight: 800, fontSize: 12.5, textDecoration: "none",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Entrar
-            </a>
-          </div>
+          <a href="/?entrar=1" className="esp-entrar">Entrar</a>
         </header>
 
-        {/* ANUNCIO SUPERIOR (solo si AdSense esta configurado) */}
+        <div className="esp-anio">
+          <div className="esp-anio-tit">
+            {reloj.esDiaUno ? `¡Feliz Año Nuevo!` : `Cuenta regresiva · Año Nuevo ${reloj.anio}`}
+          </div>
+          {reloj.esDiaUno ? (
+            <div className="esp-anio-num">🎉 {reloj.anio}</div>
+          ) : (
+            <div className="esp-anio-reloj">
+              {cajas.map(([etiqueta, valor]) => (
+                <div className="esp-anio-caja" key={etiqueta}>
+                  <div className="esp-anio-num">{valor}</div>
+                  <div className="esp-anio-lbl">{etiqueta}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         <AdSense ubicacion="top" />
 
-        {/* MARCADOR DEL PARTIDO (el backend elige el partido) */}
-        {match?.teams?.length ? (
-          <>
-            <div className="marcador-navidad">
-              <LucesNav />
-              <div style={{
-                display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
-              }}>
-                <div style={{ flex: 1, textAlign: "center" }}>
-                  <Escudo name={home.name} logo={home.logo} size={esBoxeo ? 76 : 54} recorte={esBoxeo} />
-                  <div className="nav-equipo-nombre">🎄 {home.name}</div>
-                  {home.record ? (
-                    <div className="nav-equipo-record">{home.record}</div>
-                  ) : null}
-                </div>
-                <div style={{ textAlign: "center" }}>
-                  {esBoxeo || home.score == null || away.score == null ? (
-                    <div className="nav-vs">VS</div>
-                  ) : (
-                    <div className="nav-score">
-                      {home.score} <span style={{ color: "#FFD76A" }}>:</span> {away.score}
-                    </div>
-                  )}
-                  <div className={enVivo ? "nav-envivo" : "nav-estado"}>
-                    {enVivo
-                      ? `● EN VIVO ${[periodoTexto, match.reloj].filter(Boolean).join(" ")}`
-                      : match.status || match.estado}
-                  </div>
-                  {esBoxeo && (match.boxeo?.asalto_max || match.boxeo?.peso) ? (
-                    <div className="nav-liga">
-                      {[match.boxeo?.asalto_max ? `${match.boxeo.asalto_max} asaltos` : null, match.boxeo?.peso]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                  ) : null}
-                  <div className="nav-liga">⭐ {match.liga} ⭐</div>
-                </div>
-                <div style={{ flex: 1, textAlign: "center" }}>
-                  <Escudo name={away.name} logo={away.logo} size={esBoxeo ? 76 : 54} recorte={esBoxeo} />
-                  <div className="nav-equipo-nombre">{away.name} 🎄</div>
-                  {away.record ? (
-                    <div className="nav-equipo-record">{away.record}</div>
-                  ) : null}
-                </div>
-              </div>
-            </div>
+        <div className="esp-tabla-env">
+          <table className="esp-tabla">
+            <colgroup>
+              <col style={{ width: "22%" }} />
+              <col style={{ width: "39%" }} />
+              <col style={{ width: "23%" }} />
+              <col style={{ width: "16%" }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>LEAGUE</th>
+                <th>MATCHUP</th>
+                <th>STATUS</th>
+                <th style={{ textAlign: "right" }}>TV GUIDE</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PARTIDOS_ESPECIALES.map((p) => {
+                const est = estadoPartido(p.inicio, reloj.ahora);
+                return (
+                  <tr key={p.id}>
+                    <td>
+                      <span className="esp-liga">
+                        <img src={LOGO_NBA} alt="NBA" width={30} height={30} />
+                        {p.liga}
+                      </span>
+                    </td>
+                    <td className="esp-matchup">
+                      {p.local} vs {p.visitante}
+                    </td>
+                    <td>
+                      <span className={`esp-pill ${est.tipo}`}>
+                        {est.tipo === "vivo" || est.tipo === "espera" ? <i /> : null}
+                        {est.texto}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: "right" }}>
+                      <button type="button" className="esp-watch" onClick={verAhora}>
+                        Watch ›
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
-            {/* Marcador por cuartos (NBA/NFL): debajo del marcador principal. */}
-            {!esFutbol && iniciado ? <Cuartos equipos={match.teams || []} /> : null}
+        <div ref={jugadorRef} style={{ scrollMarginTop: 12 }}>
+          <SenalGratis />
+        </div>
 
-            {/* Goleadores: dos columnas bajo el marcador, una por equipo. */}
-            {esFutbol && (match?.goleadores?.length ?? 0) > 0 ? (
-              <div style={{
-                display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 8,
-                alignItems: "start", margin: "-4px 0 14px",
-              }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 2, textAlign: "right" }}>
-                  {agruparGoles(golesDe(home, "home")).map((g, i) => (
-                    <div key={i} style={{ fontSize: 12, color: "var(--tsb-text-3)", lineHeight: 1.3 }}>
-                      {g.jugador} {g.minutos.join(", ")}
-                    </div>
-                  ))}
-                </div>
-                <span aria-hidden="true" style={{ fontSize: 12, marginTop: 1 }}>🎁</span>
-                <div style={{ display: "flex", flexDirection: "column", gap: 2, textAlign: "left" }}>
-                  {agruparGoles(golesDe(away, "away")).map((g, i) => (
-                    <div key={i} style={{ fontSize: 12, color: "var(--tsb-text-3)", lineHeight: 1.3 }}>
-                      {g.jugador} {g.minutos.join(", ")}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+        <div className="nav-cta">
+          <div className="nav-cta-titulo">¿Quieres ver TODOS los partidos?</div>
+          <p className="nav-cta-texto">
+            Todos los partidos, chat con IA y estadísticas en vivo.
+            Planes desde <strong>$10</strong> (15 días ≈ $0.67/día) ·
+            <strong> $15</strong> (30 días) ·
+            <strong> $25</strong> (60 días).
+            Pago seguro con tarjeta o criptomonedas.
+          </p>
+          <a href="/?page=credits" className="nav-cta-btn">Ver planes y suscribirme</a>
+          <div style={{ marginTop: 10 }}>
+            <Confianza dark compacto />
+          </div>
+        </div>
 
+        <AdSense ubicacion="bottom" />
 
-
-            {/* ESTADISTICAS DE LA PELEA (UFC): golpes, takedowns y control
-                vienen de la API core de ESPN; solo hay datos con la pelea ya
-                empezada, asi que antes no se pinta la tabla. */}
-            {match?.mma?.filas?.length ? (
-              <div className="nav-panel">
-                <div className="nav-panel-titulo">🎁 Estadísticas de la pelea</div>
-                <table className="nav-tabla">
-                  <thead>
-                    <tr>
-                      <th style={{ padding: "2px 6px" }} />
-                      <th style={{ padding: "2px 6px" }}>
-                        {home.short_name || home.name}
-                      </th>
-                      <th style={{ padding: "2px 6px" }}>
-                        {away.short_name || away.name}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {match.mma.filas.map((f) => (
-                      <tr key={f.label}>
-                        <td style={{ color: "#FFE9B0", textAlign: "left" }}>{f.label}</td>
-                        <td style={{ textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.home}</td>
-                        <td style={{ textAlign: "center", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{f.away}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-
-            {/* STREAM DEL PARTIDO: las señales las decide el backend según el
-                evento programado (HLS, DASH+ClearKey o página embed). */}
-            <SenalGratis opcionesForzadas={respaldo ? PARTIDO_RESPALDO.opciones : null} />
-
-            {/* BOX SCORE (NBA): caja de jugadores del partido, en vivo. */}
-            {match?.sport === "nba" && (match?.boxscore || []).some((b) => (b.jugadores || []).length) ? (
-              <div className="nav-panel nav-boxscore" style={{ marginTop: 16 }}>
-                <h3 style={{ margin: "0 0 8px", fontSize: 15, color: "#FFE9B0" }}>🎄 Box score 🎁</h3>
-                <NbaBoxscore
-                  playersBox={match.boxscore || []}
-                  equipos={match.teams || []}
-                  estado={match.estado}
-                  status={match.status}
-                  clock={match.reloj}
-                />
-              </div>
-            ) : match?.sport === "nba" ? (
-              <div className="nav-panel" style={{ marginTop: 16, textAlign: "center", fontSize: 13 }}>
-                🎁 El box score aparece cuando empieza el partido.
-              </div>
-            ) : null}
-
-            {/* ALINEACIONES + ESTADISTICAS (FotMob, respaldo de la tabla de ESPN) */}
-            {esFutbol && match.event_id ? (
-              <>\n                {/* Momentum arriba de la alineación */}
-                {match.event_id && match.league_code && (
-                  <EstadisticasPartido
-                    eventId={match.event_id}
-                    league={match.league_code || null}
-                    respaldo={respaldoStats}
-                    publico
-                    dataTab="resumen"
-                    soloMomentum
-                  />
-                )}\n\n                <h3 style={{ margin: "4px 0 8px", fontSize: 15 }}>👥 Alineaciones</h3>
-                <Alineacion
-                  sport="soccer"
-                  eventId={match.event_id}
-                  league={match.league_code || null}
-                  publico
-                />
-
-                <h3 style={{ margin: "16px 0 8px", fontSize: 15 }}>📊 Estadisticas del partido</h3>
-                <EstadisticasPartido
-                  eventId={match.event_id}
-                  league={match.league_code || null}
-                  respaldo={respaldoStats}
-                  publico
-                />
-              </>
-            ) : null}
-          </>
-        ) : null}
-
-        {cargando ? (
-          <p style={{ color: "#CFE2D3" }}>🎄 Cargando el partido... 🎅</p>
-        ) : (
-          <>
-
-
-            {/* CTA SUSCRIPCION: aqui se ve gratis; el resto del dia es Premium */}
-            <div className="nav-cta">
-              <div className="nav-cta-titulo">🎅 ¿Quieres ver TODOS los partidos?</div>
-              <p className="nav-cta-texto">
-                Todos los partidos, chat con IA y estadísticas en vivo.
-                Planes desde <strong>$10</strong> (15 días ≈ $0.67/día) ·
-                <strong> $15</strong> (30 días) ·
-                <strong> $25</strong> (60 días).
-                Pago seguro con tarjeta o criptomonedas.
-              </p>
-              <a href="/?page=credits" className="nav-cta-btn">
-                🎁 Ver planes y suscribirme
-              </a>
-              <div style={{ marginTop: 10 }}>
-                <Confianza dark compacto />
-              </div>
-            </div>
-
-            {/* ANUNCIO INFERIOR (solo si AdSense esta configurado) */}
-            <AdSense ubicacion="bottom" />
-
-
-          </>
-        )}
-
-        {/* PIE LEGAL: enlaces obligatorios, siempre accesibles sin login */}
-        <div className="nav-pie" style={{
-          marginTop: 22, paddingTop: 14,
-          display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center",
-          fontSize: 12,
-        }}>
-          <a href="/terminos" style={{ color: "#FFD76A", fontWeight: 700 }}>🎄 Términos y Condiciones</a>
-          <a href="/privacidad" style={{ color: "#FFD76A", fontWeight: 700 }}>Política de Privacidad</a>
-          <a href="mailto:3sixtybets@gmail.com" style={{ color: "#FFD76A", fontWeight: 700 }}>Soporte</a>
-          <span style={{ color: "#CFE2D3" }}>🎅 Solo mayores de 18 años</span>
+        <div className="esp-pie">
+          <a href="/terminos">Términos y Condiciones</a>
+          <a href="/privacidad">Política de Privacidad</a>
+          <a href="mailto:3sixtybets@gmail.com">Soporte</a>
+          <span>Solo mayores de 18 años</span>
         </div>
       </div>
     </div>
@@ -1008,8 +653,8 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
         ref={cajaRef}
         style={{
           position: "relative", borderRadius: pantalla ? 0 : 14, overflow: "hidden",
-          border: pantalla ? "none" : "2px solid #F2C14E", background: "#241D20",
-          boxShadow: pantalla ? "none" : "0 0 22px rgba(242, 193, 78, 0.25)",
+          border: pantalla ? "none" : "2px solid #16b6c3", background: "#0d1014",
+          boxShadow: pantalla ? "none" : "0 0 22px rgba(22, 182, 195, 0.25)",
           width: pantalla ? "100vw" : "100%", height: pantalla ? "100vh" : "auto",
         }}
       >
@@ -1036,7 +681,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
           style={{
             width: "100%", aspectRatio: pantalla ? "auto" : "16/9",
             height: pantalla ? "100%" : "auto", objectFit: pantalla ? "contain" : "fill",
-            display: op?.embed ? "none" : "block", background: "#241D20", backgroundColor: "#241D20", cursor: "pointer",
+            display: op?.embed ? "none" : "block", background: "#0d1014", backgroundColor: "#0d1014", cursor: "pointer",
           }}
           // Atributos obligatorios para iOS y Android: evitan que el video
           // se abra en pantalla completa o se bloquee por politica de autoplay.
@@ -1047,7 +692,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
           <iframe
             title="Stream del partido"
             src={op.url}
-            style={{ width: "100%", aspectRatio: "16/9", display: "block", border: 0, background: "#241D20" }}
+            style={{ width: "100%", aspectRatio: "16/9", display: "block", border: 0, background: "#0d1014" }}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="origin"
@@ -1095,7 +740,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
           <div style={{
             position: "absolute", inset: 0, zIndex: 3, display: "flex", flexDirection: "column",
             alignItems: "center", justifyContent: "center", gap: 8, padding: 16, textAlign: "center",
-            background: "rgba(8, 36, 24, 0.9)", color: "#F7ECD4",
+            background: "rgba(8, 16, 22, 0.92)", color: "#F7ECD4",
           }}>
             {estado === "cargando" ? (
               <p style={{ margin: 0 }}>Conectando con la señal...</p>
@@ -1106,7 +751,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
                 <button
                   type="button"
                   onClick={() => setIntento((n) => n + 1)}
-                  style={{ padding: "10px 18px", borderRadius: 10, border: "1px solid #F2C14E", background: "rgba(242, 193, 78, 0.14)", color: "#FFE9B0", fontWeight: 800, cursor: "pointer" }}
+                  style={{ padding: "10px 18px", borderRadius: 10, border: "1px solid #16b6c3", background: "rgba(22, 182, 195, 0.14)", color: "#bfeff4", fontWeight: 800, cursor: "pointer" }}
                 >
                   Reintentar
                 </button>
@@ -1117,7 +762,7 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
       </div>
 
       {estado === "listo" && aviso ? (
-        <p style={{ margin: "8px 0 0", fontSize: 12, color: "#FFD76A", textAlign: "center" }}>{aviso}</p>
+        <p style={{ margin: "8px 0 0", fontSize: 12, color: "#5fe0ea", textAlign: "center" }}>{aviso}</p>
       ) : null}
 
       {opciones.length > 1 ? (
@@ -1129,9 +774,9 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
               onClick={() => cambiar(i)}
               style={{
                 padding: "8px 14px", borderRadius: 9, fontWeight: 800, fontSize: 12.5, cursor: "pointer",
-                border: i === idx ? "1px solid #F2C14E" : "1px solid rgba(242, 193, 78, 0.35)",
-                background: i === idx ? "rgba(242, 193, 78, 0.18)" : "transparent",
-                color: i === idx ? "#FFE9B0" : "#CFE2D3",
+                border: i === idx ? "1px solid #16b6c3" : "1px solid rgba(22, 182, 195, 0.35)",
+                background: i === idx ? "rgba(22, 182, 195, 0.18)" : "transparent",
+                color: i === idx ? "#bfeff4" : "#b9bec7",
               }}
             >
               {o.label || `Opción ${i + 1}`}
@@ -1143,268 +788,3 @@ function SenalGratis({ streamUrl = "", opcionesForzadas = null }) {
   );
 }
 
-/** Reproductor HLS sencillo con selector de señales y salto automatico a la
- *  siguiente opcion si la actual muere (mismo criterio que el reproductor
- *  principal de la pagina). */
-function StreamSimple({ titulo, subtitulo, opciones = [] }) {
-  const videoRef = useRef(null);
-  const hlsRef = useRef(null);
-  const [idx, setIdx] = useState(0);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    const op = opciones[idx];
-    if (!video || !op) return undefined;
-    setError(false);
-    if (hlsRef.current) {
-      hlsRef.current.destroy();
-      hlsRef.current = null;
-    }
-    const siguiente = () => {
-      if (opciones.length > 1) setIdx((prev) => (prev + 1) % opciones.length);
-      else setError(true);
-    };
-    if (Hls.isSupported()) {
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
-      hlsRef.current = hls;
-      hls.loadSource(toProxyUrl(op.url));
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        video.play().catch(() => { /* autoplay bloqueado: el usuario da play */ });
-      });
-      hls.on(Hls.Events.ERROR, (_e, data) => {
-        if (data?.fatal) siguiente();
-      });
-    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = toProxyUrl(op.url);
-      video.play().catch(() => {});
-    } else {
-      setError(true);
-    }
-    return () => {
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, opciones]);
-
-  return (
-    <div style={{ marginBottom: 18, textAlign: "center" }}>
-      <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 2 }}>{titulo}</div>
-      <div style={{ fontSize: 12, color: "#7E7176", marginBottom: 8 }}>{subtitulo}</div>
-      <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: "1px solid #EFDCD2", background: "#241D20" }}>
-        <video
-          ref={videoRef}
-          controls
-          playsInline
-          style={{ width: "100%", aspectRatio: "16/9", display: "block", background: "#241D20" }}
-        />
-        {error && (
-          <div style={{
-            position: "absolute", inset: 0, display: "flex", flexDirection: "column",
-            alignItems: "center", justifyContent: "center", gap: 8, padding: 16,
-            background: "rgba(184, 92, 66, 0.75)",
-          }}>
-            <p style={{ margin: 0 }}>No se pudo conectar con la señal.</p>
-            <button
-              type="button"
-              onClick={() => { setError(false); setIdx((prev) => (prev + 1) % Math.max(1, opciones.length)); }}
-              style={{ padding: "10px 18px", border: "1px solid #6F8F7A", borderRadius: 10, background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A", fontWeight: 800, cursor: "pointer" }}
-            >
-              Reintentar
-            </button>
-          </div>
-        )}
-      </div>
-      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
-        {opciones.map((o, i) => (
-          <button
-            key={o.label || i}
-            type="button"
-            onClick={() => setIdx(i)}
-            style={{
-              padding: "9px 16px", borderRadius: 9, fontWeight: 800, fontSize: 13, cursor: "pointer",
-              border: i === idx ? "1px solid #6F8F7A" : "1px solid #E0CCC2",
-              background: i === idx ? "rgba(111, 143, 122, 0.15)" : "transparent",
-              color: i === idx ? "#6F8F7A" : "#7E7176",
-            }}
-          >
-            {o.label || `Opción ${i + 1}`}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Marcador por cuartos (Q1..Q4 y prorrogas) debajo del marcador principal. */
-function Cuartos({ equipos = [] }) {
-  const filas = equipos.filter((t) => (t.linescores || []).length);
-  if (!filas.length) return null;
-  const cuartos = Math.max(...filas.map((t) => (t.linescores || []).length));
-
-  const cabecera = { color: "#FFD76A", fontWeight: 800, fontSize: 11, padding: "2px 6px" };
-  const celda = { textAlign: "center", padding: "4px 6px", fontVariantNumeric: "tabular-nums" };
-
-  return (
-    <div className="nav-panel">
-      <div className="nav-panel-titulo">🎄 Marcador por cuartos 🎁</div>
-      <table className="nav-tabla">
-        <thead>
-          <tr>
-            <th style={{ ...cabecera, textAlign: "left" }} />
-            {Array.from({ length: cuartos }, (_, i) => (
-              <th key={i} style={cabecera}>{i < 4 ? `Q${i + 1}` : `P${i - 3}`}</th>
-            ))}
-            <th style={{ ...cabecera, color: "#FFFFFF" }}>T</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((t, idx) => (
-            <tr key={t.id || t.name || idx}>
-              <td style={{ padding: "4px 0" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  {t.logo ? <img src={t.logo} alt="" width={16} height={16} /> : null}
-                  <span style={{ fontWeight: 700, color: "#FFFFFF" }}>{t.short_name || t.abbr || t.name}</span>
-                </span>
-              </td>
-              {Array.from({ length: cuartos }, (_, i) => {
-                const q = (t.linescores || [])[i];
-                // El backend normaliza, pero por si llega un string crudo.
-                const texto = q?.displayValue ?? q?.value ?? (typeof q === "string" ? q : "-");
-                return (
-                  <td key={i} style={{ ...celda, color: "#FFF7E6" }}>
-                    {texto}
-                  </td>
-                );
-              })}
-              <td style={{ ...celda, fontWeight: 900, color: "#FFD76A" }}>{t.score ?? "-"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-
-function PlayerBox({ playerState, match, videoRef, opciones = [], opcionActiva = 0, onCambiar, embedUrl = "" }) {
-  return (
-    <div style={{ marginBottom: 14 }}>
-    <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: "1px solid #EFDCD2", background: "#241D20" }}>
-      <video
-        ref={videoRef}
-        controls
-        playsInline
-        style={{ width: "100%", aspectRatio: "16/9", display: embedUrl ? "none" : "block", background: "#241D20" }}
-      />
-      {embedUrl ? (
-        <iframe
-          title="Stream del partido"
-          src={embedUrl}
-          style={{ width: "100%", aspectRatio: "16/9", display: "block", border: 0, background: "#241D20" }}
-          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="origin"
-        />
-      ) : null}
-      {playerState !== "listo" && (
-        <div style={{
-          position: "absolute", inset: 0, display: "flex", flexDirection: "column",
-          alignItems: "center", justifyContent: "center", gap: 8, textAlign: "center",
-          background: "rgba(184, 92, 66, 0.75)", padding: 16,
-        }}>
-          {playerState === "cargando" && <p>Conectando con la senal...</p>}
-          {playerState === "antes" && (
-            <>
-              <div style={{ fontSize: 40 }}>⏳</div>
-              <p style={{ margin: 0 }}>
-                El acceso gratis abre 15 min antes del partido
-                {match.kickoff ? ` (${fmtHora(match.kickoff)})` : ""}.
-              </p>
-              {match.apertura && (
-                <p style={{ margin: 0, color: "#B85C42", fontWeight: 800 }}>
-                  Faltan {Math.max(0, Math.ceil(restar(match.apertura) / 60000))} min
-                </p>
-              )}
-            </>
-          )}
-          {playerState === "fuera" && (
-            <>
-              <div style={{ fontSize: 40 }}>🔒</div>
-              <p style={{ margin: 0 }}>Las 2 horas de acceso gratis terminaron.</p>
-            </>
-          )}
-          {playerState === "error" && (
-            <>
-              <div style={{ fontSize: 40 }}>⚠️</div>
-              <p style={{ margin: 0 }}>No se pudo conectar con el stream.</p>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                style={{ padding: "10px 18px", border: "1px solid #6F8F7A", borderRadius: 10, background: "rgba(111, 143, 122, 0.12)", color: "#6F8F7A", fontWeight: 800, cursor: "pointer" }}
-              >
-                Reintentar
-              </button>
-            </>
-          )}
-        </div>
-      )}
-      </div>
-
-      {/* SELECTOR DE SENAL: Opcion 1 / 2 */}
-      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
-        {!embedUrl && (
-        <button
-          type="button"
-          onClick={async () => {
-            const video = document.querySelector('video');
-            if (!video) return;
-            try {
-              if (document.pictureInPictureElement) {
-                await document.exitPictureInPicture();
-              } else if (document.pictureInPictureEnabled) {
-                await video.requestPictureInPicture();
-              }
-            } catch(e) {}
-          }}
-          style={{
-            padding: "9px 16px",
-            borderRadius: 9,
-            fontWeight: 800,
-            fontSize: 13,
-            cursor: "pointer",
-            border: "1px solid #E0CCC2",
-            background: "transparent",
-            color: "#241D20",
-          }}
-        >
-          ⛶ Picture-in-Picture
-        </button>
-        )}
-        {opciones.length > 1 && opciones.map((o, i) => (
-          <button
-            key={o.url || i}
-            type="button"
-            onClick={() => onCambiar?.(i)}
-            style={{
-              padding: "9px 16px",
-              borderRadius: 9,
-              fontWeight: 800,
-              fontSize: 13,
-              cursor: "pointer",
-              border: i === opcionActiva ? "1px solid #6F8F7A" : "1px solid #E0CCC2",
-              background: i === opcionActiva ? "rgba(111, 143, 122, 0.15)" : "transparent",
-              color: i === opcionActiva ? "#6F8F7A" : "#7E7176",
-            }}
-          >
-            {o.label || `Opción ${i + 1}`}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
