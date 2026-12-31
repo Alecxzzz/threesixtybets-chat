@@ -73,19 +73,27 @@ const ESP_CSS = `
 }
 
 .esp-tabla-env {
-  border-radius: 12px; overflow: hidden; border: 1px solid #1c1f26;
-  background: #101217; margin-bottom: 16px;
+  border-radius: 14px; overflow: hidden;
+  border: 2px solid #d9a441;
+  background:
+    linear-gradient(180deg, rgba(16, 34, 28, 0.9), rgba(24, 14, 14, 0.92));
+  margin-bottom: 16px;
+  box-shadow: 0 0 24px rgba(217, 164, 65, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 table.esp-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .esp-tabla th {
-  font-size: 11px; letter-spacing: 1.2px; color: #8b9099; font-weight: 700;
-  text-align: left; padding: 12px 14px; background: #14161c;
-  border-bottom: 1px solid #1c1f26;
+  font-size: 11px; letter-spacing: 1.6px; color: #ffd36b; font-weight: 800;
+  text-align: left; padding: 12px 14px;
+  background: linear-gradient(90deg, #7a1c1c, #14532d);
+  border-bottom: 2px solid #d9a441;
 }
 .esp-tabla td {
-  padding: 12px 14px; border-bottom: 1px solid #1a1c22;
+  padding: 12px 14px; border-bottom: 1px solid rgba(217, 164, 65, 0.22);
   vertical-align: middle; font-size: 14px;
 }
+.esp-tabla tbody tr:nth-child(odd) td { background: rgba(122, 28, 28, 0.14); }
+.esp-tabla tbody tr:nth-child(even) td { background: rgba(20, 83, 45, 0.16); }
+.esp-tabla tbody tr:hover td { background: rgba(217, 164, 65, 0.14); }
 .esp-tabla tr:last-child td { border-bottom: 0; }
 .esp-liga {
   display: flex; align-items: center; gap: 10px; color: #b9bec7;
@@ -98,7 +106,7 @@ table.esp-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
   border-radius: 8px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
 }
 .esp-pill.vivo, .esp-pill.espera {
-  background: #3a1418; border: 1px solid #5a1e24; color: #ff6b6b;
+  background: rgba(160, 22, 22, 0.35); border: 1px solid #e04545; color: #ffb3b3;
 }
 .esp-pill.vivo i, .esp-pill.espera i {
   width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d;
@@ -106,16 +114,18 @@ table.esp-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
   animation: espPulso 1.2s ease-in-out infinite;
 }
 .esp-pill.cuenta {
-  background: #24262d; border: 1px solid #2e3139; color: #aeb4bd;
+  background: rgba(217, 164, 65, 0.12); border: 1px solid rgba(217, 164, 65, 0.55);
+  color: #ffd36b;
 }
 @keyframes espPulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .esp-watch {
   display: inline-block; padding: 9px 16px; border-radius: 8px;
-  background: #16b6c3; color: #04222a; font-weight: 800; font-size: 13px;
-  border: 0; cursor: pointer; white-space: nowrap; text-decoration: none;
-  box-shadow: 0 2px 10px rgba(22, 182, 195, 0.3);
+  background: linear-gradient(180deg, #ffd36b, #d9a441); color: #3a1c0a;
+  font-weight: 900; font-size: 13px;
+  border: 1px solid #ffecb3; cursor: pointer; white-space: nowrap; text-decoration: none;
+  box-shadow: 0 2px 12px rgba(217, 164, 65, 0.45);
 }
-.esp-watch:hover { background: #25c7d4; }
+.esp-watch:hover { background: linear-gradient(180deg, #ffe38f, #e8b54e); }
 .esp-pie {
   margin-top: 22px; padding-top: 14px; display: flex; gap: 14px;
   flex-wrap: wrap; justify-content: center; font-size: 12px;
@@ -358,10 +368,6 @@ export default function ESPNGratis() {
               })}
             </tbody>
           </table>
-        </div>
-
-        <div>
-          <SenalGratis />
         </div>
 
         <div className="nav-cta">

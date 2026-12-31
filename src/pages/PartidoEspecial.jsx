@@ -43,12 +43,16 @@ const EPD_CSS = `
 .epd-volver:hover { color: #b9f1f6; }
 
 .epd-hero {
-  border-radius: 14px; border: 1px solid #1f2a35; padding: 18px 16px;
+  border-radius: 14px; border: 2px solid #d9a441; padding: 18px 16px;
   margin-bottom: 14px; text-align: center;
   background:
-    radial-gradient(circle at 15% 0%, rgba(31, 185, 198, 0.22), transparent 55%),
+    radial-gradient(circle at 15% 0%, rgba(122, 28, 28, 0.55), transparent 55%),
+    radial-gradient(circle at 85% 100%, rgba(20, 83, 45, 0.55), transparent 55%),
     #10141b;
+  box-shadow: 0 0 24px rgba(217, 164, 65, 0.18);
 }
+.epd-hero .epd-liga { color: #ffd36b; }
+.epd-hero .epd-eq-pts.gana { color: #ffd36b; }
 .epd-liga {
   font-size: 11.5px; letter-spacing: 2px; text-transform: uppercase;
   color: #8fdce4; font-weight: 800; margin-bottom: 12px;
